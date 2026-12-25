@@ -2,8 +2,8 @@
 ## NEXT UP
 - [x] ~~FIRST GRADLE BUILD of atlc_core~~ DONE 2026-12-25 — BUILD SUCCESSFUL 3m33s, jar at build/libs/atlc_core-0.1.0.jar
 - [x] ~~Control panel app~~ DONE 2026-12-25 — tools/panel/, http://localhost:8765
-- [ ] Connect GitHub remote + first push (user choosing: connect card vs PAT)
-- [ ] Create GitHub repo + push (needs user: repo creation or PAT)
+- [x] ~~Connect GitHub remote + first push~~ DONE 2026-12-25 — fine-grained PAT (Code R/W + Workflows R/W), force-pushed 6 commits over remote Initial commit, token saved in panel .gh_token (gitignored)
+- [x] ~~Create GitHub repo + push~~ DONE 2026-12-25 — github.com/ifixitihopees/all-the-little-choices-, CI "Build" workflow: SUCCESS on 21453f3
 - [ ] Add Create 6.0 as compileOnly dep — proves dependency procedure
 - [x] ~~Set up dev toolchain~~ DONE 2026-12-25 — JDK 21 + NeoForge MDK 1.21.1 + CI workflow, see 09_DEV_WORKFLOW.md
 - [x] ~~Verify mod compatibility table~~ DONE 2026-12-25 — everything verified OK, see 02_MOD_LIST.md
@@ -34,6 +34,11 @@
 - [x] Initial design doc captured (01_GDD.md)
 - [x] Project bible structure created
 
+
+### 2026-12-25 (late evening)
+- ✅ FIRST PUSH DONE — PAT via chat → token verified → saved to panel .gh_token → force-push main (21453f3)
+- ✅ CI GREEN — "Build" workflow SUCCESS (~3.5 min) on GitHub Actions
+- ⏭ NEXT: add Create 6.0 as compileOnly dep; MineColonies+Create seat dev-env spike
 
 ### 2026-12-25 (evening)
 - ✅ Panel app built (checklist/code-viewer/build/push) + error-handled
