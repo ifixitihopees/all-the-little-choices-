@@ -19,6 +19,7 @@ Goal: longer & more enjoyable than GTNH via tech progression + worker/civilizati
 - 09_DEV_WORKFLOW.md — Repo layout, sandbox env quirks, build cmds, GitHub setup
 - 10_MOD_CANDIDATES.md — Researched candidate mods (MC ecosystem, seasons, energy, food) — verify before promoting
 - 11_MINECOLONIES_EXTENSION_IDEAS.md — Brainstorm: what we add to MineColonies (life stages, needs, policy, commuting, bg sim)
+- 12_PROCEDURAL_CITY_IDEAS.md — Brainstorm: procedural buildings, quality effects, era upgrades/teardown, degradation & collapse, Aviate angle, moddability audit list
 
 ## Rules of the bible
 - Any new decision goes into 04_DECISION_LOG.md same day.

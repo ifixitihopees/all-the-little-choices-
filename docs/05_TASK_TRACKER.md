@@ -11,7 +11,10 @@
 - [ ] License loose ends: check CF distribution rights for Waterworks + Sable Physics Compat (ARR); check Create: Aviate license on CF page (bot-blocked)
 - [ ] DECISION: license for our own custom addons (recommend MIT)
 - [ ] Dev-env spike: MineColonies citizen sitting on Create seat inside Loconautics train car
-- [ ] REVIEW 10_MOD_CANDIDATES.md + 11_MINECOLONIES_EXTENSION_IDEAS.md (new brainstorm docs, 2026-12-25) → promote picks to 02_MOD_LIST + 04_DECISION_LOG
+- [ ] REVIEW 10_MOD_CANDIDATES.md + 11_MINECOLONIES_EXTENSION_IDEAS.md + 12_PROCEDURAL_CITY_IDEAS.md (brainstorm docs, 2026-12-25) → promote picks to 02_MOD_LIST + 04_DECISION_LOG
+- [ ] P0 spike: Structurize runtime-generated blueprints (feasibility gate for procedural buildings, doc 12 §2)
+- [ ] P0: moddability audit of liked mods (Trade Post, SupplyLines, KubeJS MC Events, Serene Seasons, C&A, Central Kitchen, Pathfinding Ed, JadeColonies, mycolonies template) → append table to 10_MOD_CANDIDATES.md
+- [ ] Watch Create: Aviate channel; note mechanics; test contraption scaffolds in dev world (doc 12 §6)
 - [ ] DECISION: raid policy (fantasy mobs vs plausible bandits; The Hordes Addon?)
 - [ ] DECISION: train canon — Loconautics-only vs Steam 'n' Rails port + Loconautics physics (test matrix)
 - [ ] DECISION: logistics glue — SupplyLines vs Colony Logistics vs MCxCreate vs KubeJS homegrown
