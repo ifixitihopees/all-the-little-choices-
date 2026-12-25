@@ -14,6 +14,30 @@ STATE_FILE = os.path.join(HERE, "state.json")
 FEATURES_FILE = os.path.join(HERE, "features.json")
 BUILD_LOG = os.path.join(HERE, "build.log")
 JDK = os.path.join(os.path.dirname(REPO), "amazon-corretto-21.0.13.1.2-linux-x64")
+WRAPPER_JAR = os.path.join(REPO, "gradle", "wrapper", "gradle-wrapper.jar")
+
+
+def ensure_wrapper_jar():
+    """The gradle wrapper jar is a binary and is not stored in git (text-only push).
+    Fetch it on demand so ./gradlew and the panel's Build button always work."""
+    if os.path.exists(WRAPPER_JAR):
+        return True
+    try:
+        conn = http.client.HTTPSConnection("raw.githubusercontent.com", timeout=120)
+        conn.request("GET", "/gradle/gradle/master/gradle/wrapper/gradle-wrapper.jar")
+        resp = conn.getresponse()
+        if resp.status != 200:
+            return False
+        data = resp.read()
+        if not data.startswith(b"PK"):
+            return False
+        os.makedirs(os.path.dirname(WRAPPER_JAR), exist_ok=True)
+        with open(WRAPPER_JAR, "wb") as f:
+            f.write(data)
+        return True
+    except Exception:
+        return False
+
 
 build_state = {"running": False, "last_exit": None, "last_time": None, "tail": []}
 build_lock = threading.Lock()
@@ -74,6 +98,12 @@ def run_build():
         env = dict(os.environ)
         if os.path.isdir(JDK):
             env["JAVA_HOME"] = JDK
+        if not ensure_wrapper_jar():
+            with build_lock:
+                build_state.update(running=False, last_exit=-1,
+                                   tail=["[panel] ERROR: gradle-wrapper.jar missing and could not be downloaded"],
+                                   last_time=None)
+            return
         t0 = time.time()
         code, out = (None, "")
         try:

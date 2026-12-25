@@ -1,7 +1,8 @@
 # gradle
 .gradle/
 build/
-!gradle/wrapper/gradle-wrapper.jar
+# binary wrapper jar: not committed; auto-downloaded by tools/panel/server.py
+gradle/wrapper/gradle-wrapper.jar
 
 # runs / dev env
 run/

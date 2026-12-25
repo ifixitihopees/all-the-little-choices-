@@ -20,7 +20,11 @@ progression and a living workforce, not grind walls.
 
 ## Building
 
-Requires JDK 21.
+Requires JDK 21. Note: the gradle **wrapper jar is not committed** (it's a binary
+and this repo is pushed as text). The Control Panel downloads it automatically
+before building. For manual `./gradlew` use on a fresh clone, restore it once with:
+
+curl -L -o gradle/wrapper/gradle-wrapper.jar https://raw.githubusercontent.com/gradle/gradle/master/gradle/wrapper/gradle-wrapper.jar
 
 ```bash
 ./gradlew build        # compile + test -> build/libs/atlc_core-0.1.0.jar

@@ -40,6 +40,9 @@
   #fileview { margin-top:10px; }
   .row { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
   .muted { color:var(--dim); font-size:12px; }
+  #banner { display:none; background:#3a2b12; border-bottom:2px solid var(--accent); color:#f0c878; padding:10px 20px; font-size:13px; }
+  #banner code { background:#12141a; padding:2px 6px; border-radius:4px; color:var(--accent); }
+  #banner.show { display:block; }
 </style>
 </head>
 <body>
@@ -50,6 +53,7 @@
   <span class="pill" id="pill-dirty"></span>
   <span class="pill" style="margin-left:auto" id="pill-refresh"></span>
 </header>
+<div id="banner"></div>
 <main>
   <section>
     <h2>Feature checklist</h2>
@@ -84,9 +88,20 @@
 let STATE = null;
 const $ = id => document.getElementById(id);
 
+function showBanner(html) { const b = $("banner"); b.innerHTML = html; b.classList.add("show"); }
+function hideBanner() { $("banner").classList.remove("show"); }
+
 async function api(path, opts) {
-  const r = await fetch(path, opts);
-  return r.json();
+  try {
+    const r = await fetch(path, opts);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } catch (e) {
+    showBanner("⚠ Cannot reach the panel server (<code>" + path + "</code> failed). " +
+      "Start it with <code>python3 tools/panel/server.py</code> and open " +
+      "<code>http://localhost:8765</code> — the page must be served by the server, not opened as a file. Retrying every 10s.");
+    return null;
+  }
 }
 
 function render() {
@@ -107,8 +122,8 @@ function render() {
       lab.className = "feat" + (f.done ? " done" : "");
       lab.innerHTML = `<input type="checkbox" ${f.done ? "checked" : ""}><span>${f.label}</span>`;
       lab.querySelector("input").onchange = async e => {
-        await api("/api/toggle", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({id: f.id, done: e.target.checked})});
-        refresh();
+        const ok = await api("/api/toggle", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({id: f.id, done: e.target.checked})});
+        if (ok) refresh();
       };
       div.appendChild(lab);
     }
@@ -157,32 +172,43 @@ function render() {
 
 async function showFile(path) {
   const r = await api("/api/file?path=" + encodeURIComponent(path));
+  if (!r) return;
   const pre = $("filecontent");
   pre.style.display = "block";
   pre.textContent = r.error ? ("⚠ " + r.error) : ("— " + path + " —\n\n" + r.content);
 }
 
 async function refresh() {
-  STATE = await api("/api/state");
+  const s = await api("/api/state");
+  if (!s) return;
+  hideBanner();
+  STATE = s;
   render();
 }
 
 $("btn-build").onclick = async () => {
   $("action-out").textContent = "starting build…";
   $("action-out").dataset.keep = "1";
-  await api("/api/build", {method:"POST"});
+  const ok = await api("/api/build", {method:"POST"});
+  if (!ok) $("action-out").textContent = "server unreachable — see banner above";
 };
 $("btn-push").onclick = async () => {
   const msg = $("commit-msg").value || "panel update";
   $("action-out").textContent = "committing + pushing…";
   const r = await api("/api/push", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({message: msg})});
-  $("action-out").textContent = r.output;
-  refresh();
+  $("action-out").textContent = r ? r.output : "server unreachable — see banner above";
+  if (r) refresh();
 };
 $("btn-refresh").onclick = refresh;
 
-refresh();
-setInterval(refresh, 5000);
+if (location.protocol === "file:") {
+  showBanner("⚠ This page was opened directly as a file. The Control Panel needs its server: " +
+    "run <code>python3 tools/panel/server.py</code> in the project folder, then open " +
+    "<code>http://localhost:8765</code> in your browser.");
+} else {
+  refresh();
+  setInterval(refresh, 10000);
+}
 </script>
 </body>
 </html>
