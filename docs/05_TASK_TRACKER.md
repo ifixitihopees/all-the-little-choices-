@@ -12,7 +12,9 @@
 - [ ] DECISION: license for our own custom addons (recommend MIT)
 - [ ] Dev-env spike: MineColonies citizen sitting on Create seat inside Loconautics train car
 - [ ] REVIEW 10_MOD_CANDIDATES.md + 11_MINECOLONIES_EXTENSION_IDEAS.md + 12_PROCEDURAL_CITY_IDEAS.md (brainstorm docs, 2026-12-25) → promote picks to 02_MOD_LIST + 04_DECISION_LOG
-- [ ] P0 spike: Structurize runtime-generated blueprints (feasibility gate for procedural buildings, doc 12 §2)
+- [ ] P0 spike: Structurize runtime-generated blueprints (feasibility gate for procedural buildings, doc 12 §2) — MUST be public-API only per DEC-013
+- [ ] P0 spike: ghost-citizen cost model (DEC-014 / Spec E v2) — measure tick+save cost of N data-only citizens before promising thousands
+- [ ] DEC-012/013/014 locked 2026-12-25: no MC rewrite (addon layer only, GPL fork = last resort) · no mixins/coremods/invasive reflection in our code · tiered citizen sim (Tier 0 physical ≤100 / Tier 1 ghost / Tier 2 background)
 - [ ] P0: moddability audit of liked mods (Trade Post, SupplyLines, KubeJS MC Events, Serene Seasons, C&A, Central Kitchen, Pathfinding Ed, JadeColonies, mycolonies template) → append table to 10_MOD_CANDIDATES.md
 - [ ] Watch Create: Aviate channel; note mechanics; test contraption scaffolds in dev world (doc 12 §6)
 - [ ] DECISION: raid policy (fantasy mobs vs plausible bandits; The Hordes Addon?)
