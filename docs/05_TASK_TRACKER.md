@@ -1,6 +1,8 @@
 # Task Tracker
 ## NEXT UP
-- [ ] FIRST GRADLE BUILD of atlc_core (running: bg-2yrxwzzg) — then push to GitHub + watch CI
+- [x] ~~FIRST GRADLE BUILD of atlc_core~~ DONE 2026-12-25 — BUILD SUCCESSFUL 3m33s, jar at build/libs/atlc_core-0.1.0.jar
+- [x] ~~Control panel app~~ DONE 2026-12-25 — tools/panel/, http://localhost:8765
+- [ ] Connect GitHub remote + first push (user choosing: connect card vs PAT)
 - [ ] Create GitHub repo + push (needs user: repo creation or PAT)
 - [ ] Add Create 6.0 as compileOnly dep — proves dependency procedure
 - [x] ~~Set up dev toolchain~~ DONE 2026-12-25 — JDK 21 + NeoForge MDK 1.21.1 + CI workflow, see 09_DEV_WORKFLOW.md

@@ -28,3 +28,8 @@ Thumbs.db
 
 # local libs
 libs/
+
+# panel runtime
+runs/
+tools/panel/build.log
+tools/panel/state.json

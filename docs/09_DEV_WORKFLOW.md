@@ -54,6 +54,16 @@ JAVA_HOME=... ./gradlew build        # jar -> build/libs/atlc_core-0.1.0.jar
 3. After first push: CI runs automatically; check the Actions tab.
 4. Recommended branch protection: require the Build check on `main`.
 
+## Control Panel (tools/panel/)
+A small local web app for the user — feature checklist, code browser, git log,
+and Build / Commit+Push buttons.
+- Start: `python3 tools/panel/server.py` → open http://localhost:8765
+- Features live in `tools/panel/features.json` (edit there to add/change items;
+  checkbox states persist in `tools/panel/state.json`, gitignored).
+- The panel's Push button runs `git add -A && git commit -m <msg> && git push -u origin HEAD`
+  — it will show an error until a GitHub remote is connected (expected).
+- Server binds 127.0.0.1 only (not exposed to the network).
+
 ## Next milestones
 - [ ] First successful `./gradlew build` (in progress: task bg-2yrxwzzg)
 - [ ] Push to GitHub + green CI

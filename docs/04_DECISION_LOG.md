@@ -9,5 +9,5 @@ Format: DEC-### | date | decision | rationale | alternatives rejected
 - DEC-006 | 2026-12-25 | Include Create Simulated explicitly (bundled w/ Aeronautics; hard dep of Loconautics) | Loconautics requires Create 6.0 + Sable 2.0 + Simulated 1.3 | hoping Aeronautics bundle covers it (verify in dev env)
 - DEC-008 | 2026-12-25 | Monorepo `all-the-little-choices` with docs/ bible inside; single Gradle project (atlc_core) until addon #2 exists, then split modules | Simplest path to first green build; module split is a clean refactor later | separate repos per addon; multi-module day one
 - DEC-009 | 2026-12-25 | Dev base = official NeoForge MDK archive/1.21 (Neo 21.1.176, Gradle 8.14.2, Parchment) | Official, minimal, MIT template | ModDevGradle template; hand-rolled build
-- DEC-010 | 2026-12-25 | PROPOSED (pending user confirm): our addon code = MIT | matches Create/Aeronautics/Loconautics code licenses; friendly | ARR default (MDK default)
+- DEC-010 | 2026-12-25 | CONFIRMED by user: our addon code = MIT | matches Create/Aeronautics/Loconautics code licenses; friendly | ARR default (MDK default)
 - DEC-007 | 2026-12-25 | Rail layer = Create: Loconautics (trains as Sable sub-levels) | Verified rider/dock/schedule APIs in source (Spec G); matches physics-first vision | plain Create trains (no physics bodies)
