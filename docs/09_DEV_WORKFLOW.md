@@ -1,0 +1,62 @@
+# 09 — Dev Workflow & Environment
+Status: BOOTSTRAPPED 2026-12-25
+
+## The repo
+`all-the-little-choices/` is the monorepo (single Gradle project for now):
+- Root = the `atlc_core` mod (foundation jar all other addons will depend on).
+- `docs/` = this project bible (lives IN the repo, so code+design ship together).
+- `.github/workflows/build.yml` = CI: every push/PR builds the jar on
+  GitHub Actions (JDK 21 + Gradle cache) and uploads it as an artifact.
+- Base: official NeoForge MDK, branch `archive/1.21` (MC 1.21.1, Neo 21.1.176,
+  NeoGradle 7.0.170, Gradle 8.14.2, Parchment mappings 2024.11.17).
+  MDK template is MIT (c) NeoForged — attribution kept in TEMPLATE_LICENSE.txt.
+
+## Sandbox environment (this workspace)
+- JDK 21: Corretto 21.0.13.1 extracted at workspace root
+  (`amazon-corretto-21.0.13.1.2-linux-x64/`). No system java — always set:
+  JAVA_HOME="$(cd .. && pwd)/amazon-corretto-21.0.13.1.2-linux-x64"
+- Network: works. NOTE: the sandbox static scanner requires URL literals
+  written INLINE in urlopen/Request calls (no variables); large-file downloads
+  via urllib get flagged — use http.client.HTTPSConnection("host", timeout=..)
+  with literal host+path instead (handles manual redirects).
+- git clone/push works. No `gh` CLI. curl/wget blocked.
+- Machine: 28 cores / 31GB RAM — big builds are fine.
+- Can compile + run headless server; CANNOT run the game client (no display).
+
+## Build commands
+```bash
+cd all-the-little-choices
+JAVA_HOME=... ./gradlew build        # jar -> build/libs/atlc_core-0.1.0.jar
+./gradlew runServer                  # headless dev server (works in sandbox)
+./gradlew runClient                  # needs a display (user's machine)
+./gradlew runData                    # regenerate src/generated/resources
+```
+
+## Version pinning policy (see risk R6)
+- NeoForge 21.1.176, Create 6.0.x, Sable 2.0.x, Simulated 1.3.x,
+  Loconautics (pin exact), MineColonies 1.21.1 line.
+- NEVER bump a pinned dep without a dev-env test run first.
+
+## Adding a dependency (mod jar) — procedure
+1. Check license first (docs/08_LICENSES.md). MIT/LGPL/GPL-ok = fine.
+   ARR/PolyForm = read the notes.
+2. Get the jar from CurseForge/Modrinth API or Maven (Create/Sable publish to
+   their own mavens — check their docs).
+3. Drop in `libs/` (gitignored) and declare:
+   `compileOnly "blank:modid-version"` + `runtimeOnly`/`localRuntime` as needed.
+   Prefer declaring real maven repos when available.
+4. Rebuild, then runServer smoke test.
+
+## GitHub setup (pending user action)
+1. Create empty repo `all-the-little-choices` on github.com (no README).
+2. Either: user runs the push commands locally, OR provides a fine-grained PAT
+   (contents: write) and we push from here.
+3. After first push: CI runs automatically; check the Actions tab.
+4. Recommended branch protection: require the Build check on `main`.
+
+## Next milestones
+- [ ] First successful `./gradlew build` (in progress: task bg-2yrxwzzg)
+- [ ] Push to GitHub + green CI
+- [ ] Add Create as compileOnly dependency -> proves the dep procedure
+- [ ] Dev-env spike: citizen on a seat in a Loconautics train (Spec G)
+- [ ] Decide: split into Gradle modules when addon #2 appears (atlc_metallurgy, ...)

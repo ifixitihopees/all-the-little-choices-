@@ -1,0 +1,33 @@
+# Task Tracker
+## NEXT UP
+- [ ] FIRST GRADLE BUILD of atlc_core (running: bg-2yrxwzzg) — then push to GitHub + watch CI
+- [ ] Create GitHub repo + push (needs user: repo creation or PAT)
+- [ ] Add Create 6.0 as compileOnly dep — proves dependency procedure
+- [x] ~~Set up dev toolchain~~ DONE 2026-12-25 — JDK 21 + NeoForge MDK 1.21.1 + CI workflow, see 09_DEV_WORKFLOW.md
+- [x] ~~Verify mod compatibility table~~ DONE 2026-12-25 — everything verified OK, see 02_MOD_LIST.md
+- [x] ~~Investigate Create-Loconautics source~~ DONE 2026-12-25 — rider API EXISTS (entity-generic), IDockable cargo API, CC:Tweaked schedule API. See Spec G + 08_LICENSES.md
+- [ ] License loose ends: check CF distribution rights for Waterworks + Sable Physics Compat (ARR); check Create: Aviate license on CF page (bot-blocked)
+- [ ] DECISION: license for our own custom addons (recommend MIT)
+- [ ] Dev-env spike: MineColonies citizen sitting on Create seat inside Loconautics train car
+- [ ] Check Sable: Physics Compat coverage vs our Spec B (may save months of work)
+- [ ] Pick between: Coasters 2.0 vs Coasters Simulated; Buoyancy Tweaks vs High Seas
+- [ ] Define the 7 sub-level slot types (03_PROGRESSION.md)
+- [ ] Write first addon spec in detail: A. Parametric Metallurgy (06_ADDON_SPECS/A_parametric_metallurgy.md)
+
+## Blocked
+- (none)
+
+## Backlog
+- [ ] Spec B: Universal Realistic Properties (fatigue, drag, mass)
+- [ ] Spec C: Modular colony segments (Core + Socket JSON schema)
+- [ ] Spec D: Citizen stats & inheritance (attachment schema)
+- [ ] Spec E: Thread-safe background sim (architecture doc)
+- [ ] Spec F: Segmented construction & structural collapse rules
+- [ ] Quest framework decision (FTB Quests + KubeJS?)
+- [ ] Spec G implementation plan (research done; building list in 06_ADDON_SPECS/G_minecolonies_trains.md)
+- [ ] Region/resource scarcity generation approach (worldgen config vs datapack)
+- [ ] Policy sliders UI approach (KubeJS screens vs custom addon)
+
+## Done
+- [x] Initial design doc captured (01_GDD.md)
+- [x] Project bible structure created

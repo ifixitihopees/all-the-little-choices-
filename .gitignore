@@ -1,0 +1,30 @@
+# gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# runs / dev env
+run/
+run-data/
+run-server/
+
+# generated (regenerate with ./gradlew runData)
+src/generated/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# local libs
+libs/
