@@ -17,6 +17,8 @@ Goal: longer & more enjoyable than GTNH via tech progression + worker/civilizati
 - 07_RISK_REGISTER.md — Feasibility risks & mitigations
 - 08_LICENSES.md — Full license audit (Sable PolyForm Shield, ARR mods, GPL mods)
 - 09_DEV_WORKFLOW.md — Repo layout, sandbox env quirks, build cmds, GitHub setup
+- 10_MOD_CANDIDATES.md — Researched candidate mods (MC ecosystem, seasons, energy, food) — verify before promoting
+- 11_MINECOLONIES_EXTENSION_IDEAS.md — Brainstorm: what we add to MineColonies (life stages, needs, policy, commuting, bg sim)
 
 ## Rules of the bible
 - Any new decision goes into 04_DECISION_LOG.md same day.

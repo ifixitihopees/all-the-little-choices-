@@ -11,6 +11,10 @@
 - [ ] License loose ends: check CF distribution rights for Waterworks + Sable Physics Compat (ARR); check Create: Aviate license on CF page (bot-blocked)
 - [ ] DECISION: license for our own custom addons (recommend MIT)
 - [ ] Dev-env spike: MineColonies citizen sitting on Create seat inside Loconautics train car
+- [ ] REVIEW 10_MOD_CANDIDATES.md + 11_MINECOLONIES_EXTENSION_IDEAS.md (new brainstorm docs, 2026-12-25) → promote picks to 02_MOD_LIST + 04_DECISION_LOG
+- [ ] DECISION: raid policy (fantasy mobs vs plausible bandits; The Hordes Addon?)
+- [ ] DECISION: train canon — Loconautics-only vs Steam 'n' Rails port + Loconautics physics (test matrix)
+- [ ] DECISION: logistics glue — SupplyLines vs Colony Logistics vs MCxCreate vs KubeJS homegrown
 - [ ] Check Sable: Physics Compat coverage vs our Spec B (may save months of work)
 - [ ] Pick between: Coasters 2.0 vs Coasters Simulated; Buoyancy Tweaks vs High Seas
 - [ ] Define the 7 sub-level slot types (03_PROGRESSION.md)
@@ -34,6 +38,11 @@
 - [x] Initial design doc captured (01_GDD.md)
 - [x] Project bible structure created
 
+
+### 2026-12-25 (late evening, cont. 2)
+- ✅ Researched mod candidates → 10_MOD_CANDIDATES.md (Trade Post, SupplyLines, KubeJS MC Events, Spice of MC Life, Serene Seasons, Crafts & Additions, Central Kitchen, SNR port, + MC addon ecosystem list)
+- ✅ Brainstormed MineColonies extensions → 11_MINECOLONIES_EXTENSION_IDEAS.md (9 systems: life stages, needs, shifts/strikes, policy, education, commuting, diagnostics, bg sim, era skins)
+- ⏭ NEXT: user reviews both docs → decisions → promote to 02/04
 
 ### 2026-12-25 (late evening, cont.)
 - ✅ Create 6.0.10-280 compileOnly dep wired + verified locally (probe class) + CI green
