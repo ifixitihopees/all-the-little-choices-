@@ -34,3 +34,5 @@ libs/
 runs/
 tools/panel/build.log
 tools/panel/state.json
+tools/panel/.gh_token
+tools/panel/.gh_config.json

@@ -4,6 +4,7 @@ Serves a feature checklist, code viewer, git log, and build/commit/push buttons.
 Run:  python3 tools/panel/server.py   (binds 127.0.0.1:8765, then open in browser)
 """
 import http.client  # noqa (kept for parity with sandbox conventions)
+import base64
 import json, os, subprocess, threading, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -13,6 +14,10 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 STATE_FILE = os.path.join(HERE, "state.json")
 FEATURES_FILE = os.path.join(HERE, "features.json")
 BUILD_LOG = os.path.join(HERE, "build.log")
+GH_TOKEN_FILE = os.path.join(HERE, ".gh_token")       # gitignored, chmod 600
+GH_CONFIG_FILE = os.path.join(HERE, ".gh_config.json") # gitignored
+DEFAULT_OWNER = "ifixitihopees"
+DEFAULT_REPO = "all-the-little-choices-"
 JDK = os.path.join(os.path.dirname(REPO), "amazon-corretto-21.0.13.1.2-linux-x64")
 WRAPPER_JAR = os.path.join(REPO, "gradle", "wrapper", "gradle-wrapper.jar")
 
@@ -129,17 +134,58 @@ def run_build():
     threading.Thread(target=worker, daemon=True).start()
 
 
+# ---- GitHub (token stays on this machine, never in chat) ----
+
+def gh_config():
+    cfg = load_json(GH_CONFIG_FILE, {})
+    cfg.setdefault("owner", DEFAULT_OWNER)
+    cfg.setdefault("repo", DEFAULT_REPO)
+    return cfg
+
+
+def gh_token():
+    try:
+        with open(GH_TOKEN_FILE) as f:
+            return f.read().strip() or None
+    except Exception:
+        return None
+
+
+def ensure_remote():
+    cfg = gh_config()
+    url = "https://github.com/%s/%s.git" % (cfg["owner"], cfg["repo"])
+    code, _ = git("remote", "get-url", "origin")
+    if code != 0:
+        git("remote", "add", "origin", url)
+    else:
+        git("remote", "set-url", "origin", url)
+
+
+def gh_auth_args():
+    tok = gh_token()
+    if not tok:
+        return []
+    basic = base64.b64encode(("x-access-token:" + tok).encode()).decode()
+    return ["-c", "http.extraheader=AUTHORIZATION: basic " + basic]
+
+
+def gh_test():
+    ensure_remote()
+    code, out = git(*gh_auth_args(), "ls-remote", "origin")
+    if code != 0:
+        return False, out or "ls-remote failed (exit %d)" % code
+    return True, "connected to origin (" + gh_config()["owner"] + "/" + gh_config()["repo"] + ")" + (" — repo is empty, first push will create main" if out == "" else "")
+
+
 def do_push(message):
+    ensure_remote()
     out = []
-    code, res = git("add", "-A")
-    out.append("git add: " + (res or "ok"))
-    _, diff = git("diff", "--cached", "--quiet")
-    if diff != "" or code != 0:
-        pass
-    # commit only if there is something staged
+    git("add", "-A")
     code, res = git("commit", "-m", message or "panel update")
     out.append("git commit: " + (res or "ok"))
-    code, res = git("push", "-u", "origin", "HEAD")
+    if not gh_token():
+        return "\n".join(out) + "\n\n⚠ No GitHub token saved yet — paste one in the GitHub section and hit Save & Test first."
+    code, res = git(*gh_auth_args(), "push", "-u", "origin", "HEAD")
     out.append("git push: " + (res or "ok") + ("" if code == 0 else " (exit %d)" % code))
     return "\n".join(out)
 
@@ -203,8 +249,11 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(HERE, "panel.html"), "rb") as f:
                 self._send(200, f.read(), "text/html; charset=utf-8")
         elif u.path == "/api/state":
+            cfg = gh_config()
             self._send(200, {"features": features_state(), "git": git_state(),
-                             "build": build_state, "tree": file_tree()})
+                             "build": build_state, "tree": file_tree(),
+                             "github": {"owner": cfg["owner"], "repo": cfg["repo"],
+                                        "has_token": gh_token() is not None}})
         elif u.path == "/api/file":
             rel = parse_qs(u.query).get("path", [""])[0]
             self._send(200, read_file(rel))
@@ -227,6 +276,29 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path == "/api/push":
             out = do_push(str(body.get("message", "")))
             self._send(200, {"output": out})
+        elif u.path == "/api/github":
+            action = body.get("action")
+            if action == "save":
+                tok = str(body.get("token") or "").strip()
+                if tok:
+                    with open(GH_TOKEN_FILE, "w") as f:
+                        f.write(tok)
+                    try:
+                        os.chmod(GH_TOKEN_FILE, 0o600)
+                    except OSError:
+                        pass
+                cfg = gh_config()
+                cfg["owner"] = str(body.get("owner") or cfg["owner"]).strip()
+                cfg["repo"] = str(body.get("repo") or cfg["repo"]).strip()
+                with open(GH_CONFIG_FILE, "w") as f:
+                    json.dump(cfg, f)
+                ensure_remote()
+                self._send(200, {"ok": True})
+            elif action == "test":
+                ok, msg = gh_test()
+                self._send(200, {"ok": ok, "message": msg})
+            else:
+                self._send(404, {"error": "unknown action"})
         else:
             self._send(404, {"error": "not found"})
 

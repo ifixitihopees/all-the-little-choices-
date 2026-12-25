@@ -11,3 +11,5 @@ Format: DEC-### | date | decision | rationale | alternatives rejected
 - DEC-009 | 2026-12-25 | Dev base = official NeoForge MDK archive/1.21 (Neo 21.1.176, Gradle 8.14.2, Parchment) | Official, minimal, MIT template | ModDevGradle template; hand-rolled build
 - DEC-010 | 2026-12-25 | CONFIRMED by user: our addon code = MIT | matches Create/Aeronautics/Loconautics code licenses; friendly | ARR default (MDK default)
 - DEC-007 | 2026-12-25 | Rail layer = Create: Loconautics (trains as Sable sub-levels) | Verified rider/dock/schedule APIs in source (Spec G); matches physics-first vision | plain Create trains (no physics bodies)
+
+DEC-011 | 2026-12-25 | Repo = github.com/ifixitihopees/all-the-little-choices- (public, user-created). Push method = control panel + locally-stored fine-grained PAT (studio GitHub integration is read-only). Wrapper jar stays out of git; auto-downloaded.

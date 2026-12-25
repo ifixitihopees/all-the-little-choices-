@@ -70,3 +70,19 @@ and Build / Commit+Push buttons.
 - [ ] Add Create as compileOnly dependency -> proves the dep procedure
 - [ ] Dev-env spike: citizen on a seat in a Loconautics train (Spec G)
 - [ ] Decide: split into Gradle modules when addon #2 appears (atlc_metallurgy, ...)
+
+
+## GitHub & Control Panel (added 2026-12-25)
+
+- **Remote repo:** https://github.com/ifixitihopees/all-the-little-choices- (public, created by user)
+- **My GitHub MCP integration is READ-ONLY** (403 on create/push) → pushes go through the panel instead.
+- **Control panel** (`tools/panel/server.py`, open http://localhost:8765):
+  - Feature checklist (35 items), code browser, commit feed, Build button, Commit+Push button.
+  - **GitHub section:** paste a fine-grained PAT (Contents: Read and write, repo-scoped).
+    Token is stored ONLY on this machine: `tools/panel/.gh_token` (chmod 600, git-ignored).
+    Never paste tokens in chat.
+  - Opening panel.html directly as a file shows an explanatory banner (all API calls fail without the server).
+- **Wrapper jar:** `gradle/wrapper/gradle-wrapper.jar` is NOT committed (binary). The panel auto-downloads it
+  from raw.githubusercontent.com/gradle/gradle/master before building. CI uses `gradle build` with
+  gradle-version 8.14.2 pinned (gradle/actions/setup-gradle) instead of ./gradlew.
+- **Restart panel:** stop the background task, then `python3 all-the-little-choices/tools/panel/server.py`

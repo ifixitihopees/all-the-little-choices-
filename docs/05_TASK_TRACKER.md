@@ -33,3 +33,10 @@
 ## Done
 - [x] Initial design doc captured (01_GDD.md)
 - [x] Project bible structure created
+
+
+### 2026-12-25 (evening)
+- ✅ Panel app built (checklist/code-viewer/build/push) + error-handled
+- ✅ GitHub repo created by user; integration verified read-only
+- ✅ Panel GitHub section (token push) added; wrapper jar auto-download; CI fixed (no wrapper needed)
+- ⏭ NEXT: user creates fine-grained PAT → paste in panel → Save & Test → first push → watch CI go green

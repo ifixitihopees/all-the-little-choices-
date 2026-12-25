@@ -62,6 +62,20 @@
   </section>
   <div>
     <section style="margin-bottom:16px">
+      <h2>GitHub</h2>
+      <div class="muted" style="margin-bottom:8px">Create a <b>Fine-grained token</b> on github.com → Settings → Developer settings → Fine-grained tokens: repository = <code id="gh-repo-hint">this repo</code>, permission <b>Contents: Read and write</b>. Paste it below — it is stored only on this computer (chmod 600, git-ignored) and used for git push. It never goes through the chat.</div>
+      <div class="row">
+        <input type="text" id="gh-owner" placeholder="owner (e.g. your username)" style="flex:1">
+        <input type="text" id="gh-repo" placeholder="repository name" style="flex:1">
+      </div>
+      <div class="row">
+        <input type="password" id="gh-token" placeholder="paste token (ghp_... / github_pat_...)" style="flex:2">
+        <button id="btn-gh-save" class="secondary">💾 Save</button>
+        <button id="btn-gh-test">🔌 Test</button>
+      </div>
+      <div class="muted" id="gh-status" style="margin-top:6px"></div>
+    </section>
+    <section style="margin-bottom:16px">
       <h2>Actions</h2>
       <div class="row">
         <button id="btn-build">▶ Build (gradlew)</button>
@@ -136,6 +150,12 @@ function render() {
   $("pill-git").className = "pill " + (g.remote ? "ok" : "warn");
   $("pill-dirty").textContent = g.dirty ? g.dirty + " uncommitted change(s)" : "clean";
   $("pill-dirty").className = "pill " + (g.dirty ? "warn" : "ok");
+  // github
+  const gh = STATE.github || {};
+  if (!$("gh-owner").value) $("gh-owner").value = gh.owner || "";
+  if (!$("gh-repo").value) $("gh-repo").value = gh.repo || "";
+  $("gh-repo-hint").textContent = (gh.owner || "?") + "/" + (gh.repo || "?");
+  $("gh-status").textContent = gh.has_token ? "✅ token saved — the Commit + Push button will work" : "no token saved yet";
   // build
   const b = STATE.build;
   const pb = $("pill-build");
@@ -200,6 +220,17 @@ $("btn-push").onclick = async () => {
   if (r) refresh();
 };
 $("btn-refresh").onclick = refresh;
+
+$("btn-gh-save").onclick = async () => {
+  const r = await api("/api/github", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({action:"save", owner: $("gh-owner").value, repo: $("gh-repo").value, token: $("gh-token").value})});
+  if (r && r.ok) { $("gh-token").value = ""; $("gh-status").textContent = "saved — hit Test to verify"; refresh(); }
+};
+$("btn-gh-test").onclick = async () => {
+  $("gh-status").textContent = "testing connection…";
+  const r = await api("/api/github", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({action:"test"})});
+  $("gh-status").textContent = r ? (r.ok ? "✅ " + r.message : "❌ " + r.message) : "server unreachable";
+};
 
 if (location.protocol === "file:") {
   showBanner("⚠ This page was opened directly as a file. The Control Panel needs its server: " +
