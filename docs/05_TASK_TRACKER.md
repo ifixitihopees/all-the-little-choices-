@@ -4,7 +4,7 @@
 - [x] ~~Control panel app~~ DONE 2026-12-25 — tools/panel/, http://localhost:8765
 - [x] ~~Connect GitHub remote + first push~~ DONE 2026-12-25 — fine-grained PAT (Code R/W + Workflows R/W), force-pushed 6 commits over remote Initial commit, token saved in panel .gh_token (gitignored)
 - [x] ~~Create GitHub repo + push~~ DONE 2026-12-25 — github.com/ifixitihopees/all-the-little-choices-, CI "Build" workflow: SUCCESS on 21453f3
-- [ ] Add Create 6.0 as compileOnly dep — proves dependency procedure
+- [x] ~~Add Create 6.0 as compileOnly dep~~ DONE 2026-12-25 — create-1.21.1:6.0.10-280:slim via maven.createmod.net, transitive=false; probe class compiles vs AllBlocks; CI SUCCESS on 36ec6f2
 - [x] ~~Set up dev toolchain~~ DONE 2026-12-25 — JDK 21 + NeoForge MDK 1.21.1 + CI workflow, see 09_DEV_WORKFLOW.md
 - [x] ~~Verify mod compatibility table~~ DONE 2026-12-25 — everything verified OK, see 02_MOD_LIST.md
 - [x] ~~Investigate Create-Loconautics source~~ DONE 2026-12-25 — rider API EXISTS (entity-generic), IDockable cargo API, CC:Tweaked schedule API. See Spec G + 08_LICENSES.md
@@ -34,6 +34,10 @@
 - [x] Initial design doc captured (01_GDD.md)
 - [x] Project bible structure created
 
+
+### 2026-12-25 (late evening, cont.)
+- ✅ Create 6.0.10-280 compileOnly dep wired + verified locally (probe class) + CI green
+- ⏭ NEXT: MineColonies+Create seat dev-env spike; license loose ends (Waterworks/Sable on CF)
 
 ### 2026-12-25 (late evening)
 - ✅ FIRST PUSH DONE — PAT via chat → token verified → saved to panel .gh_token → force-push main (21453f3)
