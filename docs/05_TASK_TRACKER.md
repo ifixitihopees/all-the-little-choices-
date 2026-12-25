@@ -12,8 +12,10 @@
 - [ ] DECISION: license for our own custom addons (recommend MIT)
 - [ ] Dev-env spike: MineColonies citizen sitting on Create seat inside Loconautics train car
 - [ ] REVIEW 10_MOD_CANDIDATES.md + 11_MINECOLONIES_EXTENSION_IDEAS.md + 12_PROCEDURAL_CITY_IDEAS.md (brainstorm docs, 2026-12-25) → promote picks to 02_MOD_LIST + 04_DECISION_LOG
-- [ ] P0 spike: Structurize runtime-generated blueprints (feasibility gate for procedural buildings, doc 12 §2) — MUST be public-API only per DEC-013
-- [ ] P0 spike: ghost-citizen cost model (DEC-014 / Spec E v2) — measure tick+save cost of N data-only citizens before promising thousands
+- [x] ~~P0 spike: Structurize runtime-generated blueprints~~ DONE 2026-12-25 — **PASSED, public-API only (DEC-013 OK)**: Route 1 = bundle/generate a structure pack (auto-discovered from mod jar via `discoverPackAtPath`) + custom buildings via `BuildingEntry`+`DeferredRegister`; Route 2 = in-memory `Blueprint` ctor + public `AbstractWorkOrder.setBlueprint()`. Details + caveats: `13_P0_SPIKE_RESULTS.md`
+- [x] ~~P0 spike: ghost-citizen cost model~~ DONE 2026-12-25 — **PASSED**: data layer is NOT the bottleneck — 10k ghosts = 0.216 ms/tick (0.4% of budget), 50k = 0.877 ms, ~393 B RAM each; binary saves ~176 B/citizen (chunked dirty-flag saves mandatory ≥25k). Details: `13_P0_SPIKE_RESULTS.md`
+- [ ] P0 (new, from Spike A): dev-env end-to-end proof — custom structure pack in jar + one `BuildingEntry` building + runtime `.blueprint` round-trip test
+- [ ] P0 (new, from Spike B): re-measure ghost tick cost WITH Minecraft objects/attachments in dev env before first scale milestone
 - [ ] DEC-012/013/014 locked 2026-12-25: no MC rewrite (addon layer only, GPL fork = last resort) · no mixins/coremods/invasive reflection in our code · tiered citizen sim (Tier 0 physical ≤100 / Tier 1 ghost / Tier 2 background)
 - [ ] P0: moddability audit of liked mods (Trade Post, SupplyLines, KubeJS MC Events, Serene Seasons, C&A, Central Kitchen, Pathfinding Ed, JadeColonies, mycolonies template) → append table to 10_MOD_CANDIDATES.md
 - [ ] Watch Create: Aviate channel; note mechanics; test contraption scaffolds in dev world (doc 12 §6)

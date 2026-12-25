@@ -20,6 +20,7 @@ Goal: longer & more enjoyable than GTNH via tech progression + worker/civilizati
 - 10_MOD_CANDIDATES.md — Researched candidate mods (MC ecosystem, seasons, energy, food) — verify before promoting
 - 11_MINECOLONIES_EXTENSION_IDEAS.md — Brainstorm: what we add to MineColonies (life stages, needs, policy, commuting, bg sim)
 - 12_PROCEDURAL_CITY_IDEAS.md — Brainstorm: procedural buildings, quality effects, era upgrades/teardown, degradation & collapse, Aviate angle, moddability audit list
+- 13_P0_SPIKE_RESULTS.md — Spike results 2026-12-25: runtime blueprints PASSED (public-API routes traced in source) · ghost-citizen benchmark PASSED (10k = 0.22 ms/tick) · new dev-env P0s
 
 ## Rules of the bible
 - Any new decision goes into 04_DECISION_LOG.md same day.
