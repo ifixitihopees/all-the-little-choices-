@@ -12,6 +12,9 @@
 - [x] ~~DECISION: license for our own custom addons~~ DONE 2026-12-26 — **GPL-3.0-only (DEC-015)**, user directive "match MineColonies" (verified GPL-3.0 via GitHub API). Supersedes DEC-010 (MIT). Files flipped: LICENSE (full GPL text), gradle.properties, README, docs 04/08.
 - [ ] Dev-env spike: MineColonies citizen sitting on Create seat inside Loconautics train car
 - [x] ~~REVIEW 10/11/12 (+14)~~ DONE 2026-12-26 — reviews in `15_REVIEW_10_14.md`; **user decisions received (D1-D6, D8-D11) → logged DEC-016..025, picks promoted to 02_MOD_LIST**. **D7 CONFIRMED (DEC-026): room-level sockets + dual-mode composition** — manual room picking w/ add-later renovations AND "meet requirements" auto-compose, same blueprint pipeline; addendum in Spec C
+- [ ] Spec H (DEC-027): mega-structure assembly stub drafted — prereqs: Aeronautics scaffold test (existing task below), Spec F load paths, Spec C segment schema; sequenced Era 6-7, NOT before room-system MVP
+- [ ] Utility retrofit design (DEC-027): energy-type retrofit work orders (rewire steam->FE per room, cheap vs structural renovation) — Spec C addendum 2
+- [ ] Per-room state schema (DEC-027): room = state unit (furniture quality/wear/cleanliness/heating/occupancy), aggregate+bottleneck building score, Tier-2-cheap struct — feed into Spec D/E detail design
 - [ ] Spec C build order (DEC-026): medieval room-module catalog (~8-12 rooms) -> socket schema -> graph generator (weighted sampling first) -> flatten-to-blueprint via Spike A pipeline; manual mode = same graph, hand-authored
 - [ ] P0 spike (DEC-021a): citizen stat attachments minimal slice — 3 stats (job XP/morale/fatigue), save/load round-trip + one KubeJS MC Events hook proof — KILL CRITERIA: attachment API must survive round-trip
 - [ ] P0 spike (DEC-021b): Spec G train-commute — citizen on Create seat inside Loconautics car (existing tracker spike, now formally kill-criteria)
@@ -44,7 +47,8 @@
 - ✅ **Reviews delivered** → `15_REVIEW_10_14.md` (docs 10/11/12/14 verdicts + decision list D1-D11 with recommendations) → user to approve/edit
 - ✅ **License flipped to GPL-3.0-only (DEC-015)** per user directive "match MineColonies" — LICENSE (full GPL text), gradle.properties, README, docs 04/08 updated; DEC-010 (MIT) superseded
 - ✅ **User decisions D1-D10 received + logged (DEC-016..025)**; doc 10 picks promoted to 02_MOD_LIST; D4 "soft eras" directive recorded in 03_PROGRESSION.md; D7 explanation delivered in chat (pending confirm)
-- ⏭ NEXT: (1) D7 confirm → Spec C granularity locked; (2) implement the BuildingEntry building (recon done, straight to code); (3) moddability audit of promoted mods (gates Trade Post + SupplyLines/KubeJS API pins)
+- ✅ **D7 CONFIRMED (DEC-026)** + user Q&A design directions logged (DEC-027): mixed-era energy, vertical sockets/stairs, per-room semi-separate stats, Spec H mega-structure stub (rocket factories + era-dependent gantry cranes)
+- ⏭ NEXT: (1) implement the BuildingEntry building (recon done, straight to code); (2) moddability audit of promoted mods; (3) citizen-stat spike (DEC-021a)
 
 ## Backlog
 - [ ] Spec B: Universal Realistic Properties (fatigue, drag, mass)

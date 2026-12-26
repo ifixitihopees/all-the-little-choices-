@@ -38,3 +38,49 @@ socket schema stays stable while the catalog is era-gated/era-adaptive to the pl
 - Renovation structural interface: load path through a NEW socket connection (Spec F integration).
 - Catalog size per era (how many room modules before variety feels exhausted?).
 - Auto mode for EXISTING buildings ("colony needs 2 more bedrooms") vs new builds only at first?
+
+---
+
+## Addendum 2 (2026-12-26): mixed-era energy, vertical sockets, per-room state
+
+### Two parallel connection layers
+Structural sockets (walls/floors/roofs — load paths, Spec F) AND utility sockets
+(power/heat/water — a separate graph). Rooms snap structurally; utilities connect
+independently. A retrofit can rewire utilities WITHOUT touching structure.
+
+### Mixed-era energy = first-class (user question 2026-12-26: steam + electricity together)
+- Utility sockets carry an energy TYPE: steam heat, SU, FE, HD conduit...
+- Rooms declare accepted types; ONE building may run a MIX (Era-2 steam core + Era-7
+  electric additions) — exactly how real buildings are retrofitted.
+- Converter rooms (heat exchanger, boiler-turbine, transformer) are the ONLY bridges
+  between types; no direct steam->FE flow.
+- Shortfalls are per-type: an unfueled boiler kills steam heat even if the FE grid is
+  fine — unless a converter path exists.
+- Retrofit work order = replace utility segments (cheap) vs structural renovation
+  (expensive). Soft-era (DEC-019): old rooms keep old energy until the player rewires.
+
+### Vertical circulation (stairs)
+- Sockets are 3D: floor/ceiling as well as wall. Stairs/shafts/elevators = modules with
+  vertical sockets; an Era-6+ elevator fills the SAME shaft socket as a stairwell.
+- Generator constraint: every room must be REACHABLE (graph connectivity check);
+  manual mode gets a validator warning on unreachable rooms (citizen pathfinding —
+  Spec G / Pathfinding Edition dependency).
+- Storey count bounded by Spec F load paths + bracing modules.
+
+### Per-room semi-separate state (user question 2026-12-26 — YES, room = state unit)
+- Each room carries: furniture quality (data components — Spec A pattern applies to
+  furniture too), wear/maintenance state, cleanliness, heating source, occupancy.
+- Building-level score = AGGREGATE: weighted average + BOTTLENECK rule — the worst room
+  caps specific effects (a squalid bedroom hurts that sleeper's morale, not the whole
+  building; a rat-infested storage drags overall hygiene).
+- Spec D consumption: citizen morale/sickness computed from their ROOM (sleep) and
+  workplace — not one building number. JadeColonies tooltip shows the per-room breakdown.
+- Maintenance = per-room repair work orders (janitor job); cost scales with furniture tier.
+- Perf (Spec E): room state = small fixed struct (quality/wear ints + flags),
+  event-driven + low-frequency updates, chunked saves — Spike B precedent (~393 B per
+  citizen) says thousands of rooms are affordable.
+
+### Scale ceiling
+Room graphs cover houses -> workshops -> small factories. "Absolutely massive"
+(rocket assembly halls) = a HIGHER tier: mega-structure assembly -> **Spec H**
+(new stub, sequenced Era 6-7).
