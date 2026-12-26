@@ -11,7 +11,8 @@
 - [ ] License loose ends: check CF distribution rights for Waterworks + Sable Physics Compat (ARR); check Create: Aviate license on CF page (bot-blocked)
 - [x] ~~DECISION: license for our own custom addons~~ DONE 2026-12-26 — **GPL-3.0-only (DEC-015)**, user directive "match MineColonies" (verified GPL-3.0 via GitHub API). Supersedes DEC-010 (MIT). Files flipped: LICENSE (full GPL text), gradle.properties, README, docs 04/08.
 - [ ] Dev-env spike: MineColonies citizen sitting on Create seat inside Loconautics train car
-- [x] ~~REVIEW 10/11/12 (+14)~~ DONE 2026-12-26 — reviews in `15_REVIEW_10_14.md`; **user decisions received (D1-D6, D8-D11) → logged DEC-016..025, picks promoted to 02_MOD_LIST**. D7 (module granularity) OPEN: explanation delivered in chat, awaiting confirm
+- [x] ~~REVIEW 10/11/12 (+14)~~ DONE 2026-12-26 — reviews in `15_REVIEW_10_14.md`; **user decisions received (D1-D6, D8-D11) → logged DEC-016..025, picks promoted to 02_MOD_LIST**. **D7 CONFIRMED (DEC-026): room-level sockets + dual-mode composition** — manual room picking w/ add-later renovations AND "meet requirements" auto-compose, same blueprint pipeline; addendum in Spec C
+- [ ] Spec C build order (DEC-026): medieval room-module catalog (~8-12 rooms) -> socket schema -> graph generator (weighted sampling first) -> flatten-to-blueprint via Spike A pipeline; manual mode = same graph, hand-authored
 - [ ] P0 spike (DEC-021a): citizen stat attachments minimal slice — 3 stats (job XP/morale/fatigue), save/load round-trip + one KubeJS MC Events hook proof — KILL CRITERIA: attachment API must survive round-trip
 - [ ] P0 spike (DEC-021b): Spec G train-commute — citizen on Create seat inside Loconautics car (existing tracker spike, now formally kill-criteria)
 - [ ] Test matrix (DEC-017): SNR + Loconautics + Sable in one dev world, shared track → then canonize trains

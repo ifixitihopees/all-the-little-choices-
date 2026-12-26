@@ -85,4 +85,4 @@ Status legend: OK = verified on 1.21.1 NeoForge | ? = needs verification | X = k
 - [ ] Create Coasters 2.0 vs Create: Coasters Simulated — pick one
 - [ ] Buoyancy Tweaks vs High Seas vs Aero Ship Buoyancy — pick or combine (test in dev env)
 - [ ] Include Rubberworks? (rubber => airships/tires, fits progression)
-- [ ] D7 module granularity — room-level sockets recommended, user asked for explanation 2026-12-26, pending confirm
+- [x] ~~D7 module granularity~~ DECIDED 2026-12-26 — room-level sockets CONFIRMED + dual-mode (manual pick w/ add-later rooms AND "meet requirements" auto-compose), DEC-026, see Spec C addendum
