@@ -1,0 +1,9 @@
+{
+  "name": "atlc_proto",
+  "icon": "atlc_core:text/block/prototype_icon",
+  "authors": ["ATLC Team"],
+  "desc": "Spike A prototype pack (bible doc 13): bundled structure packs for the lived-in-world procedural building pipeline. Placeholder pack - real blueprints are generated at runtime by ATLCBlueprintLab.",
+  "mods": ["atlc_core"],
+  "version": 1.0,
+  "pack-format": 1
+}

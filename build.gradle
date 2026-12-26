@@ -21,6 +21,10 @@ group = mod_group_id
 repositories {
     mavenLocal()
     maven { url = "https://maven.createmod.net" } // Create, Ponder, Flywheel
+    maven {
+        name = 'LDTTeam - Modding' // MineColonies + Structurize (Spike A prototype)
+        url = 'https://ldtteam.jfrog.io/ldtteam/modding/'
+    }
 }
 
 base {
@@ -102,6 +106,18 @@ dependencies {
     // Create 6.0 — compile-time API only (users get it from the modpack).
     // 'slim' classifier + transitive=false per https://wiki.createmod.net/developers/depend-on-create/neoforge-1.21.1
     compileOnly("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+
+    // MineColonies + Structurize — compile-time API only (Spike A prototype, bible doc 13).
+    // Pinned per R6. MC 1.1.1457-1.21.1-snapshot == the git tag whose source we traced;
+    // its POM requires structurize 1.0.837-1.21.1-snapshot. transitive=false keeps the
+    // classpath slim (blockui/domum_ornamentum/multipiston get added when the dev run needs them).
+    compileOnly("com.ldtteam:minecolonies:${minecolonies_version}") { transitive = false }
+    compileOnly("com.ldtteam:structurize:${structurize_version}") { transitive = false }
+    // LDTTeam companions pinned by the minecolonies POM — structurize Blueprint signatures
+    // reference com.ldtteam.common.fakelevel.IFakeLevelBlockGetter, which lives in these.
+    compileOnly("com.ldtteam:blockui:${blockui_version}") { transitive = false }
+    compileOnly("com.ldtteam:domum-ornamentum:${domum_ornamentum_version}") { transitive = false }
+    compileOnly("com.ldtteam:multipiston:${multipiston_version}") { transitive = false }
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime

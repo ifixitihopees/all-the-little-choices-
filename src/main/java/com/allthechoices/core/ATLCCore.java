@@ -6,9 +6,12 @@ import com.mojang.logging.LogUtils;
 
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 /**
  * All the Little Choices — core module.
@@ -24,7 +27,21 @@ public class ATLCCore {
     public ATLCCore(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener(this::commonSetup);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        // Spike A prototype lab (bible doc 13): blueprint round-trip at server start, dev-only.
+        NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
+    }
+
+    private void onServerStarted(final ServerStartedEvent event) {
+        if (!Config.BLUEPRINT_LAB.get())
+            return;
+        if (!ModList.get().isLoaded("structurize")) {
+            LOGGER.warn("[ATLC Core] structurize not loaded — blueprint lab skipped (add MineColonies+Structurize jars to the dev run).");
+            return;
+        }
+        // ATLCBlueprintLab is only class-loaded inside this guard, so its Structurize
+        // imports never resolve when the mod is absent.
+        ATLCBlueprintLab.runRoundTrip(event.getServer().overworld());
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

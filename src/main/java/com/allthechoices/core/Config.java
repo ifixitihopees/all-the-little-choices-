@@ -13,6 +13,10 @@ public class Config {
             .comment("Log the ATLC Core boot message")
             .define("logBootMessage", true);
 
+    public static final ModConfigSpec.BooleanValue BLUEPRINT_LAB = BUILDER
+            .comment("[DEV] Run the Spike A blueprint round-trip lab at server start (bible doc 13). Set false for production.")
+            .define("blueprintLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}
