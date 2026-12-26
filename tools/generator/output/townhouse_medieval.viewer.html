@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ATLC townhouse_medieval (medieval)</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#1a1a1a; color:#e0e0e0; overflow:hidden; }
+#header { padding:10px 18px; background:#252525; border-bottom:2px solid #4a9eff; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+#header h1 { font-size:15px; color:#4a9eff; }
+#header .info { font-size:12px; color:#999; }
+#viewport { width:100vw; height:calc(100vh - 44px); }
+.panel { position:absolute; background:rgba(37,37,37,.95); padding:10px 12px; border-radius:6px; border:1px solid #444; font-size:12px; }
+#controls { top:56px; right:16px; width:190px; }
+#controls label { display:block; margin:6px 0 2px; color:#aaa; }
+#controls input[type=range] { width:100%; }
+#legend { bottom:16px; left:16px; max-height:40vh; overflow:auto; }
+#legend .swatch { display:inline-block; width:13px; height:13px; margin-right:6px; border:1px solid #666; vertical-align:middle; }
+#roominfo { top:56px; left:16px; display:none; max-width:240px; line-height:1.5; }
+#roominfo b { color:#4a9eff; }
+.status-ok { color:#7ec97e; } .status-bad { color:#e07c7c; }
+</style>
+</head>
+<body>
+<div id="header">
+  <h1>ATLC townhouse_medieval (medieval)</h1>
+  <div class="info" id="hinfo"></div>
+</div>
+<div id="viewport"></div>
+<div class="panel" id="controls">
+  <label>Layer (Y): <span id="layer-label">all</span></label>
+  <input type="range" id="layer-slider" min="0" max="1" value="1">
+  <label><input type="checkbox" id="roof-toggle" checked> show roof</label>
+  <label><input type="checkbox" id="wireframe"> wireframe</label>
+  <label>Opacity <span id="op-label">100%</span></label>
+  <input type="range" id="opacity" min="10" max="100" value="100">
+</div>
+<div class="panel" id="legend"></div>
+<div class="panel" id="roominfo"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const DATA = {"name": "townhouse_medieval", "era": "medieval", "report": {"status": "PASS", "rooms": 5, "zones": 1, "supports": 0}, "warnings": ["R15: hall_0:E: door overlaps window", "R12: zone_0 underheated: demand 6153W > source 3500W"], "bounds_size": [14, 9, 11], "materials": [{"name": "atlc:oak_beam", "color": "#9a7848", "roof": false}, {"name": "atlc:thatch", "color": "#c9a959", "roof": true}, {"name": "atlc:wattle_and_daub", "color": "#c9b287", "roof": false}, {"name": "minecraft:bricks", "color": "#965c4a", "roof": false}, {"name": "minecraft:cobblestone", "color": "#7d7d7d", "roof": false}, {"name": "minecraft:glass_pane", "color": "#a0d0e0", "roof": false}, {"name": "minecraft:oak_planks", "color": "#b8945f", "roof": false}, {"name": "minecraft:packed_mud", "color": "#9c7c5e", "roof": false}, {"name": "minecraft:spruce_stairs[facing=east,half=bottom]", "color": "#6f5238", "roof": true}, {"name": "minecraft:spruce_stairs[facing=north,half=bottom]", "color": "#6f5238", "roof": true}, {"name": "minecraft:spruce_stairs[facing=south,half=bottom]", "color": "#6f5238", "roof": true}, {"name": "minecraft:spruce_stairs[facing=west,half=bottom]", "color": "#6f5238", "roof": true}], "cells": [[4, 0, 5, 4], [4, 0, 6, 4], [4, 0, 7, 4], [4, 0, 8, 4], [4, 0, 9, 4], [4, 0, 10, 4], [5, 0, 5, 4], [5, 0, 6, 6], [5, 0, 7, 6], [5, 0, 8, 6], [5, 0, 9, 6], [5, 0, 10, 4], [6, 0, 5, 4], [6, 0, 6, 6], [6, 0, 7, 6], [6, 0, 8, 6], [6, 0, 9, 6], [6, 0, 10, 4], [7, 0, 5, 4], [7, 0, 6, 6], [7, 0, 7, 6], [7, 0, 8, 6], [7, 0, 9, 6], [7, 0, 10, 4], [8, 0, 5, 4], [8, 0, 6, 6], [8, 0, 7, 6], [8, 0, 8, 6], [8, 0, 9, 6], [8, 0, 10, 4], [9, 0, 5, 4], [9, 0, 6, 4], [9, 0, 7, 4], [9, 0, 8, 4], [9, 0, 9, 4], [9, 0, 10, 4], [4, 0, 0, 4], [4, 0, 1, 4], [4, 0, 2, 4], [4, 0, 3, 4], [4, 0, 4, 4], [5, 0, 0, 4], [5, 0, 1, 6], [5, 0, 2, 6], [5, 0, 3, 6], [5, 0, 4, 6], [6, 0, 0, 4], [6, 0, 1, 6], [6, 0, 2, 6], [6, 0, 3, 6], [6, 0, 4, 6], [7, 0, 0, 4], [7, 0, 1, 6], [7, 0, 2, 6], [7, 0, 3, 6], [7, 0, 4, 6], [8, 0, 0, 4], [8, 0, 1, 6], [8, 0, 2, 6], [8, 0, 3, 6], [8, 0, 4, 6], [9, 0, 0, 4], [9, 0, 1, 4], [9, 0, 2, 4], [9, 0, 3, 4], [9, 0, 4, 4], [0, 0, 5, 4], [0, 0, 6, 4], [0, 0, 7, 4], [0, 0, 8, 4], [0, 0, 9, 4], [1, 0, 5, 4], [1, 0, 6, 3], [1, 0, 7, 3], [1, 0, 8, 3], [1, 0, 9, 4], [2, 0, 5, 4], [2, 0, 6, 3], [2, 0, 7, 3], [2, 0, 8, 3], [2, 0, 9, 4], [3, 0, 5, 4], [3, 0, 6, 3], [3, 0, 7, 3], [3, 0, 8, 3], [3, 0, 9, 4], [0, 0, 0, 4], [0, 0, 1, 4], [0, 0, 2, 4], [0, 0, 3, 4], [0, 0, 4, 4], [1, 0, 0, 4], [1, 0, 1, 7], [1, 0, 2, 7], [1, 0, 3, 7], [1, 0, 4, 4], [2, 0, 0, 4], [2, 0, 1, 7], [2, 0, 2, 7], [2, 0, 3, 7], [2, 0, 4, 4], [3, 0, 0, 4], [3, 0, 1, 7], [3, 0, 2, 7], [3, 0, 3, 7], [3, 0, 4, 4], [10, 0, 5, 4], [10, 0, 6, 6], [10, 0, 7, 6], [10, 0, 8, 6], [10, 0, 9, 4], [11, 0, 5, 4], [11, 0, 6, 6], [11, 0, 7, 6], [11, 0, 8, 6], [11, 0, 9, 4], [12, 0, 5, 4], [12, 0, 6, 6], [12, 0, 7, 6], [12, 0, 8, 6], [12, 0, 9, 4], [13, 0, 5, 4], [13, 0, 6, 4], [13, 0, 7, 4], [13, 0, 8, 4], [13, 0, 9, 4], [4, 1, 5, 2], [4, 1, 6, 2], [4, 1, 8, 2], [4, 1, 9, 2], [4, 1, 10, 2], [5, 1, 5, 2], [5, 1, 10, 2], [6, 1, 5, 5], [7, 1, 5, 2], [8, 1, 5, 2], [8, 1, 10, 2], [9, 1, 5, 2], [9, 1, 6, 2], [9, 1, 8, 2], [9, 1, 9, 2], [9, 1, 10, 2], [4, 2, 5, 2], [4, 2, 6, 2], [4, 2, 8, 2], [4, 2, 9, 2], [4, 2, 10, 2], [5, 2, 5, 2], [5, 2, 10, 2], [6, 2, 5, 2], [7, 2, 5, 2], [8, 2, 5, 2], [8, 2, 10, 2], [9, 2, 5, 2], [9, 2, 6, 2], [9, 2, 8, 2], [9, 2, 9, 2], [9, 2, 10, 2], [4, 3, 5, 2], [4, 3, 6, 2], [4, 3, 7, 2], [4, 3, 8, 2], [4, 3, 9, 2], [4, 3, 10, 2], [5, 3, 5, 2], [5, 3, 10, 2], [6, 3, 5, 5], [6, 3, 10, 0], [7, 3, 5, 2], [7, 3, 10, 0], [8, 3, 5, 2], [8, 3, 10, 2], [9, 3, 5, 2], [9, 3, 6, 2], [9, 3, 7, 5], [9, 3, 8, 2], [9, 3, 9, 2], [9, 3, 10, 2], [4, 4, 5, 2], [4, 4, 6, 2], [4, 4, 7, 2], [4, 4, 8, 2], [4, 4, 9, 2], [4, 4, 10, 2], [5, 4, 5, 2], [5, 4, 10, 2], [6, 4, 5, 2], [6, 4, 10, 2], [7, 4, 5, 2], [7, 4, 10, 2], [8, 4, 5, 2], [8, 4, 10, 2], [9, 4, 5, 2], [9, 4, 6, 2], [9, 4, 7, 2], [9, 4, 8, 2], [9, 4, 9, 2], [9, 4, 10, 2], [4, 5, 5, 2], [4, 5, 6, 2], [4, 5, 7, 2], [4, 5, 8, 2], [4, 5, 9, 2], [4, 5, 10, 2], [5, 5, 5, 2], [5, 5, 10, 2], [6, 5, 5, 2], [6, 5, 10, 2], [7, 5, 5, 2], [7, 5, 10, 2], [8, 5, 5, 2], [8, 5, 10, 2], [9, 5, 5, 2], [9, 5, 6, 2], [9, 5, 7, 2], [9, 5, 8, 2], [9, 5, 9, 2], [9, 5, 10, 2], [4, 1, 0, 2], [4, 1, 1, 2], [4, 1, 3, 2], [4, 1, 4, 2], [5, 1, 0, 2], [8, 1, 0, 2], [9, 1, 0, 2], [9, 1, 1, 2], [9, 1, 2, 2], [9, 1, 3, 2], [9, 1, 4, 2], [4, 2, 0, 2], [4, 2, 1, 2], [4, 2, 3, 2], [4, 2, 4, 2], [5, 2, 0, 2], [8, 2, 0, 2], [9, 2, 0, 2], [9, 2, 1, 2], [9, 2, 2, 2], [9, 2, 3, 2], [9, 2, 4, 2], [4, 3, 0, 2], [4, 3, 1, 2], [4, 3, 2, 2], [4, 3, 3, 2], [4, 3, 4, 2], [5, 3, 0, 2], [6, 3, 0, 0], [7, 3, 0, 0], [8, 3, 0, 2], [9, 3, 0, 2], [9, 3, 1, 2], [9, 3, 2, 2], [9, 3, 3, 2], [9, 3, 4, 2], [4, 4, 0, 2], [4, 4, 1, 2], [4, 4, 2, 2], [4, 4, 3, 2], [4, 4, 4, 2], [5, 4, 0, 2], [6, 4, 0, 2], [7, 4, 0, 2], [8, 4, 0, 2], [9, 4, 0, 2], [9, 4, 1, 2], [9, 4, 2, 2], [9, 4, 3, 2], [9, 4, 4, 2], [0, 1, 5, 4], [0, 1, 6, 2], [0, 1, 7, 2], [0, 1, 8, 2], [0, 1, 9, 2], [1, 1, 5, 2], [1, 1, 9, 2], [2, 1, 5, 5], [3, 1, 5, 2], [3, 1, 9, 2], [0, 2, 5, 4], [0, 2, 6, 2], [0, 2, 7, 2], [0, 2, 8, 2], [0, 2, 9, 2], [1, 2, 5, 2], [1, 2, 9, 2], [2, 2, 5, 2], [3, 2, 5, 2], [3, 2, 9, 2], [0, 3, 5, 4], [0, 3, 6, 2], [0, 3, 7, 2], [0, 3, 8, 2], [0, 3, 9, 2], [1, 3, 5, 2], [1, 3, 9, 2], [2, 3, 5, 2], [2, 3, 9, 2], [3, 3, 5, 2], [3, 3, 9, 2], [0, 1, 0, 2], [0, 1, 1, 2], [0, 1, 2, 2], [0, 1, 3, 2], [0, 1, 4, 2], [1, 1, 0, 2], [1, 1, 4, 2], [2, 1, 4, 2], [3, 1, 0, 2], [3, 1, 4, 2], [0, 2, 0, 2], [0, 2, 1, 2], [0, 2, 2, 2], [0, 2, 3, 2], [0, 2, 4, 2], [1, 2, 0, 2], [1, 2, 4, 2], [2, 2, 4, 2], [3, 2, 0, 2], [3, 2, 4, 2], [0, 3, 0, 2], [0, 3, 1, 2], [0, 3, 2, 2], [0, 3, 3, 2], [0, 3, 4, 2], [1, 3, 0, 2], [1, 3, 4, 2], [2, 3, 0, 2], [2, 3, 4, 2], [3, 3, 0, 2], [3, 3, 4, 2], [10, 1, 5, 2], [10, 1, 9, 2], [11, 1, 5, 5], [11, 1, 9, 2], [12, 1, 5, 2], [12, 1, 9, 2], [13, 1, 5, 2], [13, 1, 6, 2], [13, 1, 8, 2], [13, 1, 9, 2], [10, 2, 5, 2], [10, 2, 9, 2], [11, 2, 5, 2], [11, 2, 9, 2], [12, 2, 5, 2], [12, 2, 9, 2], [13, 2, 5, 2], [13, 2, 6, 2], [13, 2, 8, 2], [13, 2, 9, 2], [10, 3, 5, 2], [10, 3, 9, 2], [11, 3, 5, 2], [11, 3, 9, 2], [12, 3, 5, 2], [12, 3, 9, 2], [13, 3, 5, 2], [13, 3, 6, 2], [13, 3, 7, 2], [13, 3, 8, 2], [13, 3, 9, 2], [10, 4, 5, 2], [10, 4, 9, 2], [11, 4, 5, 2], [11, 4, 9, 2], [12, 4, 5, 2], [12, 4, 9, 2], [13, 4, 5, 2], [13, 4, 6, 2], [13, 4, 7, 2], [13, 4, 8, 2], [13, 4, 9, 2], [4, 6, 5, 10], [4, 6, 6, 2], [4, 7, 6, 10], [4, 6, 7, 2], [4, 7, 7, 2], [4, 8, 7, 1], [4, 6, 8, 2], [4, 7, 8, 2], [4, 8, 8, 1], [4, 6, 9, 2], [4, 7, 9, 9], [4, 6, 10, 9], [5, 6, 5, 10], [5, 6, 6, 2], [5, 7, 6, 10], [5, 6, 7, 2], [5, 7, 7, 2], [5, 8, 7, 1], [5, 6, 8, 2], [5, 7, 8, 2], [5, 8, 8, 1], [5, 6, 9, 2], [5, 7, 9, 9], [5, 6, 10, 9], [6, 6, 5, 10], [6, 6, 6, 2], [6, 7, 6, 10], [6, 6, 7, 2], [6, 7, 7, 2], [6, 8, 7, 1], [6, 6, 8, 2], [6, 7, 8, 2], [6, 8, 8, 1], [6, 6, 9, 2], [6, 7, 9, 9], [6, 6, 10, 9], [7, 6, 5, 10], [7, 6, 6, 2], [7, 7, 6, 10], [7, 6, 7, 2], [7, 7, 7, 2], [7, 8, 7, 1], [7, 6, 8, 2], [7, 7, 8, 2], [7, 8, 8, 1], [7, 6, 9, 2], [7, 7, 9, 9], [7, 6, 10, 9], [8, 6, 5, 10], [8, 6, 6, 2], [8, 7, 6, 10], [8, 6, 7, 2], [8, 7, 7, 2], [8, 8, 7, 1], [8, 6, 8, 2], [8, 7, 8, 2], [8, 8, 8, 1], [8, 6, 9, 2], [8, 7, 9, 9], [8, 6, 10, 9], [9, 6, 5, 10], [9, 6, 6, 2], [9, 7, 6, 10], [9, 6, 7, 2], [9, 7, 7, 2], [9, 8, 7, 1], [9, 6, 8, 2], [9, 7, 8, 2], [9, 8, 8, 1], [9, 6, 9, 2], [9, 7, 9, 9], [9, 6, 10, 9], [4, 5, 0, 10], [4, 5, 1, 2], [4, 6, 1, 10], [4, 5, 2, 2], [4, 6, 2, 2], [4, 7, 2, 1], [4, 5, 3, 2], [4, 6, 3, 2], [4, 7, 3, 1], [4, 5, 4, 2], [4, 6, 4, 9], [5, 5, 0, 10], [5, 5, 1, 2], [5, 6, 1, 10], [5, 5, 2, 2], [5, 6, 2, 2], [5, 7, 2, 1], [5, 5, 3, 2], [5, 6, 3, 2], [5, 7, 3, 1], [5, 5, 4, 2], [5, 6, 4, 9], [6, 5, 0, 10], [6, 5, 1, 2], [6, 6, 1, 10], [6, 5, 2, 2], [6, 6, 2, 2], [6, 7, 2, 1], [6, 5, 3, 2], [6, 6, 3, 2], [6, 7, 3, 1], [6, 5, 4, 2], [6, 6, 4, 9], [7, 5, 0, 10], [7, 5, 1, 2], [7, 6, 1, 10], [7, 5, 2, 2], [7, 6, 2, 2], [7, 7, 2, 1], [7, 5, 3, 2], [7, 6, 3, 2], [7, 7, 3, 1], [7, 5, 4, 2], [7, 6, 4, 9], [8, 5, 0, 10], [8, 5, 1, 2], [8, 6, 1, 10], [8, 5, 2, 2], [8, 6, 2, 2], [8, 7, 2, 1], [8, 5, 3, 2], [8, 6, 3, 2], [8, 7, 3, 1], [8, 5, 4, 2], [8, 6, 4, 9], [9, 5, 0, 10], [9, 5, 1, 2], [9, 6, 1, 10], [9, 5, 2, 2], [9, 6, 2, 2], [9, 7, 2, 1], [9, 5, 3, 2], [9, 6, 3, 2], [9, 7, 3, 1], [9, 5, 4, 2], [9, 6, 4, 9], [0, 4, 5, 4], [0, 4, 6, 2], [0, 5, 6, 10], [0, 4, 7, 2], [0, 5, 7, 2], [0, 6, 7, 1], [0, 4, 8, 2], [0, 5, 8, 9], [0, 4, 9, 9], [1, 4, 5, 10], [1, 4, 6, 2], [1, 5, 6, 10], [1, 4, 7, 2], [1, 5, 7, 2], [1, 6, 7, 1], [1, 4, 8, 2], [1, 5, 8, 9], [1, 4, 9, 9], [2, 4, 5, 10], [2, 4, 6, 2], [2, 5, 6, 10], [2, 4, 7, 2], [2, 5, 7, 2], [2, 6, 7, 1], [2, 4, 8, 2], [2, 5, 8, 9], [2, 4, 9, 9], [3, 4, 5, 8], [3, 4, 6, 2], [3, 5, 6, 8], [3, 4, 7, 2], [3, 5, 7, 2], [3, 6, 7, 8], [3, 4, 8, 2], [3, 5, 8, 8], [3, 4, 9, 8], [0, 4, 0, 10], [0, 4, 1, 2], [0, 5, 1, 10], [0, 4, 2, 2], [0, 5, 2, 2], [0, 6, 2, 1], [0, 4, 3, 2], [0, 5, 3, 9], [0, 4, 4, 9], [1, 4, 0, 10], [1, 4, 1, 2], [1, 5, 1, 10], [1, 4, 2, 2], [1, 5, 2, 2], [1, 6, 2, 1], [1, 4, 3, 2], [1, 5, 3, 9], [1, 4, 4, 9], [2, 4, 0, 10], [2, 4, 1, 2], [2, 5, 1, 10], [2, 4, 2, 2], [2, 5, 2, 2], [2, 6, 2, 1], [2, 4, 3, 2], [2, 5, 3, 9], [2, 4, 4, 9], [3, 4, 0, 8], [3, 4, 1, 2], [3, 5, 1, 8], [3, 4, 2, 2], [3, 5, 2, 2], [3, 6, 2, 8], [3, 4, 3, 2], [3, 5, 3, 8], [3, 4, 4, 8], [10, 5, 5, 10], [10, 5, 6, 2], [10, 6, 6, 10], [10, 5, 7, 2], [10, 6, 7, 2], [10, 7, 7, 11], [10, 5, 8, 2], [10, 6, 8, 11], [10, 5, 9, 11], [11, 5, 5, 10], [11, 5, 6, 2], [11, 6, 6, 10], [11, 5, 7, 2], [11, 6, 7, 2], [11, 7, 7, 1], [11, 5, 8, 2], [11, 6, 8, 9], [11, 5, 9, 9], [12, 5, 5, 10], [12, 5, 6, 2], [12, 6, 6, 10], [12, 5, 7, 2], [12, 6, 7, 2], [12, 7, 7, 1], [12, 5, 8, 2], [12, 6, 8, 9], [12, 5, 9, 9], [13, 5, 5, 10], [13, 5, 6, 2], [13, 6, 6, 10], [13, 5, 7, 2], [13, 6, 7, 2], [13, 7, 7, 1], [13, 5, 8, 2], [13, 6, 8, 9], [13, 5, 9, 9], [0, 5, 5, 4], [0, 6, 5, 4]], "rooms": [{"id": "hall_0", "type": "hall", "x0": 0, "z0": 0, "w": 4, "d": 4, "h": 5, "u": 0.6, "quality": 29, "zone": "zone_0", "zone_status": "underheated", "zone_demand": 6153, "zone_source": 3500}, {"id": "living_2", "type": "living", "x0": 0, "z0": -5, "w": 4, "d": 4, "h": 4, "u": 0.6, "quality": 29, "zone": "zone_0", "zone_status": "underheated", "zone_demand": 6153, "zone_source": 3500}, {"id": "kitchen_1", "type": "kitchen", "x0": -4, "z0": 0, "w": 3, "d": 3, "h": 3, "u": 0.6, "quality": 29, "zone": "zone_0", "zone_status": "underheated", "zone_demand": 6153, "zone_source": 3500}, {"id": "storage_3", "type": "storage", "x0": -4, "z0": -5, "w": 3, "d": 3, "h": 3, "u": 0.6, "quality": 29, "zone": "zone_0", "zone_status": "underheated", "zone_demand": 6153, "zone_source": 3500}, {"id": "bedroom_4", "type": "bedroom", "x0": 5, "z0": 0, "w": 3, "d": 3, "h": 4, "u": 0.6, "quality": 29, "zone": "zone_0", "zone_status": "underheated", "zone_demand": 6153, "zone_source": 3500}]};
+const mats = DATA.materials;
+const cells = DATA.cells; // [x,y,z,matIdx]
+let scene, camera, renderer, controls, mesh;
+let stairMeshes = [];
+let maxLayer = Math.max(...cells.map(c => c[1]));
+const roofSet = new Set(mats.map((m, i) => m.roof ? i : -1).filter(i => i >= 0));
+const dummy = new THREE.Object3D();
+const colorObj = new THREE.Color();
+
+function filteredCells() {
+  const L = parseInt(document.getElementById('layer-slider').value);
+  const showRoof = document.getElementById('roof-toggle').checked;
+  return cells.filter(c => c[1] <= L && (showRoof || !roofSet.has(c[3])));
+}
+
+const FACING_ROT = { north: 0, west: Math.PI / 2, east: -Math.PI / 2, south: Math.PI };
+function bsProps(name) {
+  const i = name.indexOf('[');
+  const out = {};
+  if (i >= 0) name.slice(i + 1, name.indexOf(']', i)).split(',').forEach(kv => {
+    const p = kv.split('='); out[p[0]] = p[1];
+  });
+  return out;
+}
+function makeWedgeGeometry(half) {
+  // Unit-cube wedge; full-block side faces north (-z), matching MC stair
+  // 'facing' semantics (the direction the full-block side faces).
+  // half='bottom': slab at the bottom, slope rises toward the north edge.
+  // half='top': mirror image (slab on top).
+  const t = half === 'top';
+  const A = [0, t ? 1 : 0, 0], B = [1, t ? 1 : 0, 0], C = [1, t ? 1 : 0, 1], D = [0, t ? 1 : 0, 1];
+  const E = [0, t ? 0 : 1, 0], F = [1, t ? 0 : 1, 0], G = [0, 0.5, 1], H = [1, 0.5, 1];
+  let tris = [[A,B,C],[A,C,D],[A,F,B],[A,E,F],[D,H,G],[D,C,H],[E,H,F],[E,G,H],[A,G,E],[A,D,G],[B,H,C],[B,F,H]];
+  if (t) tris = tris.map(x => [x[2], x[1], x[0]]);
+  const pos = [];
+  for (const tri of tris) for (const v of tri) pos.push(v[0], v[1], v[2]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function buildMesh(list) {
+  for (const m of [mesh, ...stairMeshes]) if (m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+  mesh = null; stairMeshes = [];
+  const boxes = [], stairsB = [], stairsT = [];
+  for (const c of list) {
+    const nm = mats[c[3]].name;
+    if (nm.indexOf('_stairs') < 0) boxes.push(c);
+    else if (bsProps(nm).half === 'top') stairsT.push(c);
+    else stairsB.push(c);
+  }
+  const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  mesh = new THREE.InstancedMesh(geo, mat, Math.max(boxes.length, 1));
+  for (let i = 0; i < boxes.length; i++) {
+    const [x, y, z, mi] = boxes[i];
+    dummy.position.set(x + 0.5, y + 0.5, z + 0.5);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    mesh.setColorAt(i, colorObj.set(mats[mi].color));
+  }
+  mesh.count = boxes.length;
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+  for (const pair of [[stairsB, 'bottom'], [stairsT, 'top']]) {
+    const arr = pair[0], half = pair[1];
+    if (!arr.length) continue;
+    const sm = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+    const im = new THREE.InstancedMesh(makeWedgeGeometry(half), sm, arr.length);
+    for (let i = 0; i < arr.length; i++) {
+      const [x, y, z, mi] = arr[i];
+      const props = bsProps(mats[mi].name);
+      dummy.position.set(x + 0.5, y + 0.5, z + 0.5);
+      dummy.rotation.set(0, FACING_ROT[props.facing] || 0, 0);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+      im.setColorAt(i, colorObj.set(mats[mi].color));
+    }
+    im.count = arr.length;
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    scene.add(im);
+    stairMeshes.push(im);
+  }
+  applyStyle();
+}
+
+function applyStyle() {
+  const wire = document.getElementById('wireframe').checked;
+  const op = parseInt(document.getElementById('opacity').value) / 100;
+  for (const m of [mesh, ...stairMeshes]) {
+    if (!m) continue;
+    m.material.wireframe = wire;
+    m.material.transparent = op < 1;
+    m.material.opacity = op;
+  }
+}
+
+function buildLegend() {
+  const counts = {};
+  cells.forEach(c => counts[c[3]] = (counts[c[3]] || 0) + 1);
+  document.getElementById('legend').innerHTML = mats.map((m, i) =>
+    counts[i] ? `<div><span class="swatch" style="background:${m.color}"></span>${m.name.split('[')[0]}${m.roof ? ' (roof)' : ''} &times;${counts[i]}</div>` : ''
+  ).join('');
+}
+
+function init() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1a1a1a);
+  const sizes = DATA.bounds_size;
+  camera = new THREE.PerspectiveCamera(50, innerWidth / (innerHeight - 44), 0.1, 2000);
+  const c = Math.max(...sizes);
+  camera.position.set(c * 1.4, c * 1.1, c * 1.6);
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight - 44);
+  document.getElementById('viewport').appendChild(renderer.domElement);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(sizes[0] / 2, sizes[1] / 3, sizes[2] / 2);
+  controls.enableDamping = true;
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.75);
+  dir.position.set(c, c * 2, c * 0.5);
+  scene.add(dir);
+  const grid = new THREE.GridHelper(c * 2, c * 2, 0x444444, 0x262626);
+  scene.add(grid);
+
+  document.getElementById('hinfo').textContent =
+    `${DATA.era} | ${DATA.report.status} | ${DATA.report.rooms} rooms | ${DATA.report.zones} zones | ${DATA.report.supports} supports | ${cells.length} blocks`;
+  const sl = document.getElementById('layer-slider');
+  sl.min = 0; sl.max = maxLayer; sl.value = maxLayer;
+  const update = () => {
+    const L = parseInt(sl.value);
+    document.getElementById('layer-label').textContent = L >= maxLayer ? 'all' : L;
+    buildMesh(filteredCells());
+  };
+  sl.addEventListener('input', update);
+  document.getElementById('roof-toggle').addEventListener('change', update);
+  document.getElementById('wireframe').addEventListener('change', applyStyle);
+  document.getElementById('opacity').addEventListener('input', e => {
+    document.getElementById('op-label').textContent = e.target.value + '%';
+    applyStyle();
+  });
+
+  // room click -> info
+  const ray = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  renderer.domElement.addEventListener('click', e => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    ray.setFromCamera(mouse, camera);
+    const hits = ray.intersectObject(mesh);
+    const box = document.getElementById('roominfo');
+    if (!hits.length) { box.style.display = 'none'; return; }
+    const inst = hits[0].instanceId;
+    const cell = filteredCells()[inst];
+    if (!cell) { box.style.display = 'none'; return; }
+    const [x, y, z] = cell;
+    const room = DATA.rooms.find(r => x >= r.x0 && x < r.x0 + r.w && z >= r.z0 && z < r.z0 + r.d);
+    if (!room) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    const zstat = room.zone_status === 'ok' ? 'status-ok' : 'status-bad';
+    box.innerHTML = `<b>${room.id}</b> (${room.type})<br>` +
+      `${room.w}&times;${room.d}&times;${room.h} = ${room.w * room.d * room.h} blocks&sup3;<br>` +
+      `U-value: ${room.u} | insulation: ${room.quality}/100<br>` +
+      `Zone: ${room.zone} <span class="${zstat}">${room.zone_status}` +
+      `${room.zone_demand ? ` (${room.zone_demand}W vs ${room.zone_source}W)` : ''}</span>`;
+  });
+
+  buildLegend();
+  buildMesh(filteredCells());
+  (function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / (innerHeight - 44);
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight - 44);
+  });
+}
+init();
+</script>
+</body>
+</html>

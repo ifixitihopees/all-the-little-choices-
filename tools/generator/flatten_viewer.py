@@ -17,6 +17,26 @@ sys.path.insert(0, HERE)
 from atlc_generator import ERAS, MATERIALS, PITCH_SLOPE  # noqa: E402
 
 
+def parse_blockstate(s):
+    """'minecraft:oak_stairs[facing=south,half=bottom]' -> (name, props dict)."""
+    if "[" not in s:
+        return s, {}
+    name, rest = s.split("[", 1)
+    props = {}
+    for kv in rest.rstrip("]").split(","):
+        k, _, v = kv.partition("=")
+        props[k] = v
+    return name, props
+
+
+def make_blockstate(name, **props):
+    """Inverse of parse_blockstate; property order sorted for a stable palette."""
+    if not props:
+        return name
+    inner = ",".join(f"{k}={props[k]}" for k in sorted(props))
+    return f"{name}[{inner}]"
+
+
 def build_voxels(b):
     """Building JSON -> {(x,y,z): material_name}."""
     era_d = ERAS[b["era"]]
@@ -25,11 +45,14 @@ def build_voxels(b):
     roofs = b["roofs"]
     conns = {(c["a"], c["b"]): c for c in b["connections"]}
 
+    # Rendered wall shell: 1 block by default (DEC-032). Thermal layer stacks
+    # stay in wall_assemblies for R/U physics; the shell is what gets voxels.
+    shell = max(1, min(2, int(b.get("shell_thickness", 1))))
     rooms = []
     for r in b["rooms"]:
         p = r["_placement"]
         asm = assemblies[f"{r['id']}:assembly"]
-        thick = sum(l["thickness"] for l in asm["layers"])
+        thick = shell
         rooms.append({
             "id": r["id"], "type": r["room_type"], "w": r["dimensions"]["width"],
             "d": r["dimensions"]["depth"], "h": r["dimensions"]["height"],
@@ -114,33 +137,68 @@ def build_voxels(b):
         for y in range(1, h + 1):
             set_v(p["x"], y, p["z"], s["material"])
 
-    # 5) roofs: per-room prism on footprint, base = h+1
-    max_roof_y = 0
-    for rm in rooms:
-        roof = next((rf for rf in roofs if rm["id"] in rf["connects_to_rooms"]), None)
-        pitch = roof["pitch"] if roof else "gable_45"
-        rmat = roof["material"] if roof else "atlc:thatch"
+    # 5) merged roof: ONE heightfield over the union footprint (no per-room
+    #    "wedding cake" prisms). Gable-end triangles are filled with wall
+    #    material; the slope surface uses physical stair blocks (blockstate
+    #    strings, DEC-032) so roofs read as angled planes in-game + viewers.
+    roof_of = {}
+    for rf in roofs:
+        for rid in rf.get("connects_to_rooms", []):
+            roof_of[rid] = rf
+    room_by_id = {r["id"]: r for r in rooms}
+    cov = {}      # (x,z) -> room ids whose expanded footprint covers the column
+    top_of = {}   # (x,z) -> (top y exclusive, room id achieving it)
+    for rmid, r in room_by_id.items():
+        rf = roof_of.get(rmid)
+        pitch = rf["pitch"] if rf else "gable_45"
         slope = PITCH_SLOPE.get(pitch, 1.0)
-        x0, z0, x1, z1 = rect(rm, rm["thick"])
-        base = rm["h"] + 1
+        x0, z0, x1, z1 = rect(r, r["thick"])
         fx, fz = x1 - x0, z1 - z0
+        cx, cz = x0 + fx / 2.0, z0 + fz / 2.0
         for x in range(x0, x1):
             for z in range(z0, z1):
                 if pitch == "flat":
-                    hgt = 1
+                    gh = 1
                 elif pitch == "shed_12":
-                    hgt = max(1, math.ceil((z1 - z) * slope))
+                    gh = max(1, math.ceil((z1 - z) * slope))
                 else:  # gable_30/45, hip/dome approximated as gable along long axis
                     if fx >= fz:
-                        dist = abs((z + 0.5) - (z0 + z1) / 2.0)
-                        half = fz / 2.0
+                        dist = abs((z + 0.5) - cz); half = fz / 2.0
                     else:
-                        dist = abs((x + 0.5) - (x0 + x1) / 2.0)
-                        half = fx / 2.0
-                    hgt = max(0, math.ceil((half - dist) * slope))
-                for y in range(base, base + hgt):
-                    set_v(x, y, z, rmat)
-                max_roof_y = max(max_roof_y, base + hgt - 1)
+                        dist = abs((x + 0.5) - cx); half = fx / 2.0
+                    gh = max(0, math.ceil((half - dist) * slope))
+                top = r["h"] + 1 + gh
+                cov.setdefault((x, z), []).append(rmid)
+                prev = top_of.get((x, z))
+                if prev is None or top > prev[0] or (top == prev[0] and r["h"] > room_by_id[prev[1]]["h"]):
+                    top_of[(x, z)] = (top, rmid)
+
+    max_roof_y = 0
+    for (x, z), (top, rmid) in top_of.items():
+        rf = roof_of.get(rmid)
+        pitch = rf["pitch"] if rf else "gable_45"
+        slope = PITCH_SLOPE.get(pitch, 1.0)
+        rmat = rf["material"] if rf else "atlc:thatch"
+        stair = (rf.get("stair_material") if rf else None) or MATERIALS.get(rmat, {}).get("stair")
+        # gable-end fill: wall material between local wall top and the roof skin
+        hosts = [room_by_id[i] for i in cov[(x, z)]]
+        wall_top = max(hh["h"] for hh in hosts)
+        host = max(hosts, key=lambda hh: hh["h"])
+        for y in range(wall_top + 1, top - 1):
+            set_v(x, y, z, host["wall_mat"])
+        # roof skin: stair facing = uphill (the full-block side, MC 'facing'
+        # semantics); full block at ridge/flat/eave or without a stair analog
+        y = top - 1
+        neigh = [(top_of.get((x + 1, z), (0, ""))[0], "east"),
+                 (top_of.get((x - 1, z), (0, ""))[0], "west"),
+                 (top_of.get((x, z + 1), (0, ""))[0], "south"),
+                 (top_of.get((x, z - 1), (0, ""))[0], "north")]
+        higher = sorted(((h, f) for h, f in neigh if h > top), key=lambda t: (-t[0], t[1]))
+        if slope <= 0 or not stair or not higher:
+            set_v(x, y, z, rmat)
+        else:
+            set_v(x, y, z, make_blockstate(stair, facing=higher[0][1], half="bottom"))
+        max_roof_y = max(max_roof_y, top - 1)
 
     # 6) chimneys for hearth rooms (corner column, above everything)
     for rm in rooms:
@@ -190,7 +248,17 @@ def write_blueprint_nbt(path, name, vox, bounds):
         return b"".join(entries) + b"\x00"
 
     # NBT list elements are raw payloads (no tag byte, no name) — compound bodies only
-    pal_entries = [enc_compound([named(8, "Name", enc_string(m))]) for m in palette]
+    # Palette entries carry blockstate Properties (facing/half/...) so stairs
+    # and slabs come out of the real reader oriented correctly (DEC-032).
+    def enc_palette_entry(bs):
+        bname, props = parse_blockstate(bs)
+        body = [named(8, "Name", enc_string(bname))]
+        if props:
+            inner = b"".join(named(8, k, enc_string(v)) for k, v in sorted(props.items()))
+            body.append(named(10, "Properties", inner + b"\x00"))
+        return enc_compound(body)
+
+    pal_entries = [enc_palette_entry(m) for m in palette]
     entries = [
         named(3, "size_x", struct.pack(">i", sx)),
         named(3, "size_y", struct.pack(">i", sy)),
@@ -279,6 +347,7 @@ const DATA = __DATA__;
 const mats = DATA.materials;
 const cells = DATA.cells; // [x,y,z,matIdx]
 let scene, camera, renderer, controls, mesh;
+let stairMeshes = [];
 let maxLayer = Math.max(...cells.map(c => c[1]));
 const roofSet = new Set(mats.map((m, i) => m.roof ? i : -1).filter(i => i >= 0));
 const dummy = new THREE.Object3D();
@@ -290,38 +359,97 @@ function filteredCells() {
   return cells.filter(c => c[1] <= L && (showRoof || !roofSet.has(c[3])));
 }
 
+const FACING_ROT = { north: 0, west: Math.PI / 2, east: -Math.PI / 2, south: Math.PI };
+function bsProps(name) {
+  const i = name.indexOf('[');
+  const out = {};
+  if (i >= 0) name.slice(i + 1, name.indexOf(']', i)).split(',').forEach(kv => {
+    const p = kv.split('='); out[p[0]] = p[1];
+  });
+  return out;
+}
+function makeWedgeGeometry(half) {
+  // Unit-cube wedge; full-block side faces north (-z), matching MC stair
+  // 'facing' semantics (the direction the full-block side faces).
+  // half='bottom': slab at the bottom, slope rises toward the north edge.
+  // half='top': mirror image (slab on top).
+  const t = half === 'top';
+  const A = [0, t ? 1 : 0, 0], B = [1, t ? 1 : 0, 0], C = [1, t ? 1 : 0, 1], D = [0, t ? 1 : 0, 1];
+  const E = [0, t ? 0 : 1, 0], F = [1, t ? 0 : 1, 0], G = [0, 0.5, 1], H = [1, 0.5, 1];
+  let tris = [[A,B,C],[A,C,D],[A,F,B],[A,E,F],[D,H,G],[D,C,H],[E,H,F],[E,G,H],[A,G,E],[A,D,G],[B,H,C],[B,F,H]];
+  if (t) tris = tris.map(x => [x[2], x[1], x[0]]);
+  const pos = [];
+  for (const tri of tris) for (const v of tri) pos.push(v[0], v[1], v[2]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 function buildMesh(list) {
-  if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); }
+  for (const m of [mesh, ...stairMeshes]) if (m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+  mesh = null; stairMeshes = [];
+  const boxes = [], stairsB = [], stairsT = [];
+  for (const c of list) {
+    const nm = mats[c[3]].name;
+    if (nm.indexOf('_stairs') < 0) boxes.push(c);
+    else if (bsProps(nm).half === 'top') stairsT.push(c);
+    else stairsB.push(c);
+  }
+  const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const geo = new THREE.BoxGeometry(1, 1, 1);
-  const mat = new THREE.MeshLambertMaterial();
-  mesh = new THREE.InstancedMesh(geo, mat, list.length);
-  for (let i = 0; i < list.length; i++) {
-    const [x, y, z, mi] = list[i];
+  mesh = new THREE.InstancedMesh(geo, mat, Math.max(boxes.length, 1));
+  for (let i = 0; i < boxes.length; i++) {
+    const [x, y, z, mi] = boxes[i];
     dummy.position.set(x + 0.5, y + 0.5, z + 0.5);
+    dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
     mesh.setColorAt(i, colorObj.set(mats[mi].color));
   }
+  mesh.count = boxes.length;
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   scene.add(mesh);
+  for (const pair of [[stairsB, 'bottom'], [stairsT, 'top']]) {
+    const arr = pair[0], half = pair[1];
+    if (!arr.length) continue;
+    const sm = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+    const im = new THREE.InstancedMesh(makeWedgeGeometry(half), sm, arr.length);
+    for (let i = 0; i < arr.length; i++) {
+      const [x, y, z, mi] = arr[i];
+      const props = bsProps(mats[mi].name);
+      dummy.position.set(x + 0.5, y + 0.5, z + 0.5);
+      dummy.rotation.set(0, FACING_ROT[props.facing] || 0, 0);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+      im.setColorAt(i, colorObj.set(mats[mi].color));
+    }
+    im.count = arr.length;
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    scene.add(im);
+    stairMeshes.push(im);
+  }
   applyStyle();
 }
 
 function applyStyle() {
-  if (!mesh) return;
   const wire = document.getElementById('wireframe').checked;
   const op = parseInt(document.getElementById('opacity').value) / 100;
-  mesh.material.wireframe = wire;
-  mesh.material.transparent = op < 1;
-  mesh.material.opacity = op;
+  for (const m of [mesh, ...stairMeshes]) {
+    if (!m) continue;
+    m.material.wireframe = wire;
+    m.material.transparent = op < 1;
+    m.material.opacity = op;
+  }
 }
 
 function buildLegend() {
   const counts = {};
   cells.forEach(c => counts[c[3]] = (counts[c[3]] || 0) + 1);
   document.getElementById('legend').innerHTML = mats.map((m, i) =>
-    counts[i] ? `<div><span class="swatch" style="background:${m.color}"></span>${m.name}${m.roof ? ' (roof)' : ''} &times;${counts[i]}</div>` : ''
+    counts[i] ? `<div><span class="swatch" style="background:${m.color}"></span>${m.name.split('[')[0]}${m.roof ? ' (roof)' : ''} &times;${counts[i]}</div>` : ''
   ).join('');
 }
 
@@ -419,8 +547,12 @@ def write_viewer(path, b, vox, rooms, max_roof_y, report=None):
     sx, sy, sz = maxx - minx + 1, maxy - miny + 1, maxz - minz + 1
 
     mats = sorted({m for m in vox.values()})
-    mat_list = [{"name": m, "color": MATERIALS.get(m, {}).get("color", "#ff00ff"),
-                 "roof": bool(MATERIALS.get(m, {}).get("roof"))} for m in mats]
+    mat_list = []
+    for m in mats:
+        base, _ = parse_blockstate(m)
+        info = MATERIALS.get(base, {})
+        mat_list.append({"name": m, "color": info.get("color", "#ff00ff"),
+                         "roof": bool(info.get("roof"))})
     midx = {m: i for i, m in enumerate(mats)}
     cells = [[x - minx, y - miny, z - minz, midx[m]] for (x, y, z), m in vox.items()]
 

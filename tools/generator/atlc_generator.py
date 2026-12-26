@@ -27,12 +27,12 @@ MATERIALS = {
     "minecraft:oak_planks":      {"k": 0.15, "color": "#b8945f"},
     "minecraft:spruce_planks":   {"k": 0.14, "color": "#6f5238"},
     "minecraft:cobblestone":     {"k": 1.80, "color": "#7d7d7d"},
-    "minecraft:stone_bricks":    {"k": 1.70, "color": "#7a7a7a"},
-    "minecraft:bricks":          {"k": 0.85, "color": "#965c4a"},
-    "minecraft:mud_bricks":      {"k": 0.90, "color": "#8f6f56"},
-    "minecraft:packed_mud":      {"k": 0.90, "color": "#9c7c5e"},
-    "minecraft:gray_concrete":        {"k": 1.50, "color": "#8e8e8e"},
-    "minecraft:deepslate_tiles": {"k": 1.90, "color": "#2c2c33"},
+    "minecraft:stone_bricks":    {"k": 1.70, "color": "#7a7a7a", "stair": "minecraft:stone_brick_stairs"},
+    "minecraft:bricks":          {"k": 0.85, "color": "#965c4a", "stair": "minecraft:bricks_stairs"},
+    "minecraft:mud_bricks":      {"k": 0.90, "color": "#8f6f56", "stair": "minecraft:mud_brick_stairs"},
+    "minecraft:packed_mud":      {"k": 0.90, "color": "#9c7c5e", "stair": "minecraft:packed_mud_stairs"},
+    "minecraft:gray_concrete":        {"k": 1.50, "color": "#8e8e8e", "stair": "minecraft:gray_concrete_stairs"},
+    "minecraft:deepslate_tiles": {"k": 1.90, "color": "#2c2c33", "stair": "minecraft:deepslate_tile_stairs"},
     "atlc:wattle_and_daub":      {"k": 0.60, "color": "#c9b287"},
     "atlc:cob":                  {"k": 0.85, "color": "#a08258"},
     "atlc:daub":                 {"k": 0.60, "color": "#c9b287"},
@@ -40,14 +40,32 @@ MATERIALS = {
     "atlc:insulation_board":     {"k": 0.04, "color": "#e8d9a0"},
     "atlc:gypsum_board":         {"k": 0.25, "color": "#f0ede4"},
     "minecraft:glass_pane":      {"k": 1.00, "color": "#a0d0e0", "glass": True},
-    "atlc:thatch":               {"k": 0.07, "color": "#c9a959", "roof": True},
-    "atlc:wood_shingle":         {"k": 0.15, "color": "#8a6a48", "roof": True},
-    "atlc:slate_shingle":        {"k": 2.20, "color": "#4a5560", "roof": True},
-    "atlc:clay_tile":            {"k": 1.00, "color": "#b06a4a", "roof": True},
+    "atlc:thatch":               {"k": 0.07, "color": "#c9a959", "roof": True, "stair": "minecraft:spruce_stairs"},
+    "atlc:wood_shingle":         {"k": 0.15, "color": "#8a6a48", "roof": True, "stair": "minecraft:oak_stairs"},
+    "atlc:slate_shingle":        {"k": 2.20, "color": "#4a5560", "roof": True, "stair": "minecraft:deepslate_tile_stairs"},
+    "atlc:clay_tile":            {"k": 1.00, "color": "#b06a4a", "roof": True, "stair": "minecraft:terracotta_stairs"},
     "atlc:roof_membrane":        {"k": 0.10, "color": "#3a3a3a", "roof": True},
     "atlc:oak_beam":             {"k": 0.15, "color": "#9a7848", "structural": True},
     "atlc:steel_beam":           {"k": 0.15, "color": "#b8bcc0", "structural": True},
     "minecraft:oak_log":         {"k": 0.18, "color": "#6b5130"},
+    # --- steampunk era (Create-inspired palette) + physical stair skins
+    "minecraft:cut_copper":      {"k": 3.50, "color": "#c87137", "stair": "minecraft:cut_copper_stairs"},
+    "minecraft:exposed_copper":  {"k": 3.20, "color": "#9c8063"},
+    "minecraft:oxidized_copper": {"k": 3.00, "color": "#5f9e8f"},
+    "minecraft:terracotta":      {"k": 1.00, "color": "#985e42", "stair": "minecraft:terracotta_stairs"},
+    # Stair variants used as the angled roof skin (MATERIALS[roof_mat]["stair"]
+    # maps a design material to its physical block; roof=True hides them with
+    # the roof toggle). facing/half come from the roof slope at flatten time.
+    "minecraft:oak_stairs":            {"k": 0.15, "color": "#b8945f", "roof": True},
+    "minecraft:spruce_stairs":         {"k": 0.14, "color": "#6f5238", "roof": True},
+    "minecraft:cut_copper_stairs":     {"k": 3.50, "color": "#c87137", "roof": True},
+    "minecraft:terracotta_stairs":     {"k": 1.00, "color": "#985e42", "roof": True},
+    "minecraft:deepslate_tile_stairs": {"k": 1.90, "color": "#2c2c33", "roof": True},
+    "minecraft:gray_concrete_stairs":  {"k": 1.50, "color": "#8e8e8e", "roof": True},
+    "minecraft:stone_brick_stairs":    {"k": 1.70, "color": "#7a7a7a", "roof": True},
+    "minecraft:bricks_stairs":         {"k": 0.85, "color": "#965c4a", "roof": True},
+    "minecraft:mud_brick_stairs":      {"k": 0.90, "color": "#8f6f56", "roof": True},
+    "minecraft:packed_mud_stairs":     {"k": 0.90, "color": "#9c7c5e", "roof": True},
 }
 
 # ---------------------------------------------------------------- eras
@@ -109,6 +127,24 @@ ERAS = {
         },
         "floors": ERAS_FLOORS_DEFAULT,
     },
+    "steampunk": {
+        "ach": 0.9, "glass_u": 2.6, "heat_src_w": 6000,
+        "beam": {"material": "atlc:steel_beam", "span": 10},
+        "foundation": "minecraft:deepslate_tiles",
+        "chimney": "minecraft:bricks",
+        "walls": {
+            "poor":     [["minecraft:exposed_copper", 1]],
+            "standard": [["minecraft:cut_copper", 1], ["atlc:insulation_board", 1]],
+            "rich":     [["minecraft:cut_copper", 2], ["atlc:insulation_board", 1],
+                        ["atlc:gypsum_board", 1]],
+        },
+        "windows": {
+            "living": [(2, 2, 1)], "bedroom": [(1, 2, 1)], "kitchen": [(1, 2, 1)],
+            "hall": [(2, 2, 1)], "workshop": [(2, 2, 1)], "storage": [(1, 1, 1)],
+            "utility": [],
+        },
+        "floors": ERAS_FLOORS_DEFAULT,
+    },
 }
 ERAS["renaissance"]["floors"] = ERAS_FLOORS_DEFAULT
 
@@ -127,6 +163,14 @@ def mat_k(name):
 
 def recipe_thickness(era, quality, recipe):
     return sum(t for _, t in recipe)
+
+
+def shell_of(cfg):
+    """Rendered wall shell thickness in blocks — decoupled from the thermal
+    assembly. 1 = single-block walls (default, MC-standard); 2 = double-wall
+    exterior detail. The layered stack stays in wall_assemblies for R/U
+    physics; the future builder attaches it as block data (DEC-032)."""
+    return max(1, min(2, int(cfg.get("shell_thickness", 1))))
 
 
 def room_recipe(cfg, room):
@@ -253,25 +297,20 @@ def place_rooms(cfg):
                 "w": p["w"], "d": p["d"], "h": p["h"],
                 "entry": bool(p.get("entry")), "hearth": bool(p.get("hearth")),
                 "open_concept": bool(p.get("open_concept"))}
-        t = recipe_thickness(cfg["era"], cfg.get("wall_quality", "standard"),
-                             room_recipe(cfg, room))
+        t = shell_of(cfg)   # spacing uses the rendered shell, not thermal thickness
         if not placed_idx:
             room["x0"], room["z0"] = 0, 0
         else:
             best = None
             for hi in placed_idx:
                 host = rooms[hi]
-                th = recipe_thickness(cfg["era"], cfg.get("wall_quality", "standard"),
-                                      room_recipe(cfg, host))
-                tp = max(t, th)
+                tp = max(t, shell_of(cfg))
                 for side in ("N", "S", "W", "E"):
                     for x0, z0 in side_candidates(host, room, side, tp):
                         rect = (x0, z0, x0 + room["w"], z0 + room["d"])
                         ok = True
                         for other in rooms:
-                            ot = recipe_thickness(cfg["era"], cfg.get("wall_quality", "standard"),
-                                                  room_recipe(cfg, other))
-                            if rects_intersect(rect, expand(room_rect(other), max(t, ot))):
+                            if rects_intersect(rect, expand(room_rect(other), t)):
                                 ok = False; break
                         if not ok:
                             continue
@@ -522,12 +561,14 @@ def generate(cfg):
         height_groups.setdefault(room["h"], []).append(room["id"])
     roof_cfg = cfg.get("roof", {})
     for h, members in sorted(height_groups.items()):
+        rmat = roof_cfg.get("material", "atlc:thatch" if cfg["era"] == "medieval"
+                             else "atlc:slate_shingle" if cfg["era"] == "renaissance"
+                             else "minecraft:gray_concrete")
         roofs.append({
             "roof_id": f"roof_h{h}",
             "pitch": roof_cfg.get("pitch", "gable_45" if h <= 4 else "gable_30"),
-            "material": roof_cfg.get("material", "atlc:thatch" if cfg["era"] == "medieval"
-                                      else "atlc:slate_shingle" if cfg["era"] == "renaissance"
-                                      else "minecraft:gray_concrete"),
+            "material": rmat,
+            "stair_material": roof_cfg.get("stair_material") or MATERIALS.get(rmat, {}).get("stair"),
             "insulation_layer": None,
             "drainage": "none" if cfg["era"] == "medieval" else "gutters",
             "overhang": 0,
@@ -585,6 +626,7 @@ def generate(cfg):
         "schema_version": "0.1",
         "name": cfg["name"], "era": cfg["era"], "seed": cfg.get("seed", 1),
         "wall_quality": cfg.get("wall_quality", "standard"),
+        "shell_thickness": shell_of(cfg),
         "rooms": [{
             "id": r["id"], "name": r["id"].replace("_", " ").title(), "room_type": r["type"],
             "dimensions": {"width": r["w"], "depth": r["d"], "height": r["h"]},

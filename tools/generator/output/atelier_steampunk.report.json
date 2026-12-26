@@ -1,0 +1,14 @@
+{
+  "errors": [],
+  "warnings": [
+    "R15: workshop_0:E: door overlaps window",
+    "R15: workshop_0:E: door overlaps lintel"
+  ],
+  "status": "PASS",
+  "rooms": 4,
+  "connections": 4,
+  "zones": 1,
+  "supports": 0,
+  "era": "steampunk",
+  "wall_quality": "standard"
+}

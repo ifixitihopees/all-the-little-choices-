@@ -1,0 +1,812 @@
+{
+  "schema_version": "0.1",
+  "name": "townhouse_medieval",
+  "era": "medieval",
+  "seed": 7,
+  "wall_quality": "standard",
+  "shell_thickness": 1,
+  "rooms": [
+    {
+      "id": "hall_0",
+      "name": "Hall 0",
+      "room_type": "hall",
+      "dimensions": {
+        "width": 4,
+        "depth": 4,
+        "height": 5
+      },
+      "connections": [
+        {
+          "to_room": "living_2",
+          "connection_type": "arch",
+          "position": "south",
+          "open_concept": false
+        },
+        {
+          "to_room": "kitchen_1",
+          "connection_type": "door",
+          "position": "west",
+          "open_concept": false
+        },
+        {
+          "to_room": "bedroom_4",
+          "connection_type": "door",
+          "position": "west",
+          "open_concept": false
+        }
+      ],
+      "flooring": {
+        "material": "minecraft:oak_planks",
+        "coverings": []
+      },
+      "furniture": [],
+      "heat_zone_id": "zone_0",
+      "comfort_requirements": {
+        "min_temperature": 18,
+        "max_temperature": 26,
+        "min_light": 8,
+        "furniture_quality_min": 0
+      },
+      "_placement": {
+        "x0": 0,
+        "z0": 0,
+        "hearth": false,
+        "entry": true
+      }
+    },
+    {
+      "id": "living_2",
+      "name": "Living 2",
+      "room_type": "living",
+      "dimensions": {
+        "width": 4,
+        "depth": 4,
+        "height": 4
+      },
+      "connections": [
+        {
+          "to_room": "hall_0",
+          "connection_type": "arch",
+          "position": "north",
+          "open_concept": false
+        },
+        {
+          "to_room": "storage_3",
+          "connection_type": "door",
+          "position": "west",
+          "open_concept": false
+        }
+      ],
+      "flooring": {
+        "material": "minecraft:oak_planks",
+        "coverings": []
+      },
+      "furniture": [],
+      "heat_zone_id": "zone_0",
+      "comfort_requirements": {
+        "min_temperature": 18,
+        "max_temperature": 26,
+        "min_light": 8,
+        "furniture_quality_min": 0
+      },
+      "_placement": {
+        "x0": 0,
+        "z0": -5,
+        "hearth": false,
+        "entry": false
+      }
+    },
+    {
+      "id": "kitchen_1",
+      "name": "Kitchen 1",
+      "room_type": "kitchen",
+      "dimensions": {
+        "width": 3,
+        "depth": 3,
+        "height": 3
+      },
+      "connections": [
+        {
+          "to_room": "hall_0",
+          "connection_type": "door",
+          "position": "east",
+          "open_concept": false
+        },
+        {
+          "to_room": "storage_3",
+          "connection_type": "door",
+          "position": "south",
+          "open_concept": false
+        }
+      ],
+      "flooring": {
+        "material": "minecraft:bricks",
+        "coverings": []
+      },
+      "furniture": [],
+      "heat_zone_id": "zone_0",
+      "comfort_requirements": {
+        "min_temperature": 18,
+        "max_temperature": 26,
+        "min_light": 8,
+        "furniture_quality_min": 0
+      },
+      "_placement": {
+        "x0": -4,
+        "z0": 0,
+        "hearth": true,
+        "entry": false
+      }
+    },
+    {
+      "id": "storage_3",
+      "name": "Storage 3",
+      "room_type": "storage",
+      "dimensions": {
+        "width": 3,
+        "depth": 3,
+        "height": 3
+      },
+      "connections": [
+        {
+          "to_room": "living_2",
+          "connection_type": "door",
+          "position": "east",
+          "open_concept": false
+        },
+        {
+          "to_room": "kitchen_1",
+          "connection_type": "door",
+          "position": "north",
+          "open_concept": false
+        }
+      ],
+      "flooring": {
+        "material": "minecraft:packed_mud",
+        "coverings": []
+      },
+      "furniture": [],
+      "heat_zone_id": "zone_0",
+      "comfort_requirements": {
+        "min_temperature": 18,
+        "max_temperature": 26,
+        "min_light": 8,
+        "furniture_quality_min": 0
+      },
+      "_placement": {
+        "x0": -4,
+        "z0": -5,
+        "hearth": false,
+        "entry": false
+      }
+    },
+    {
+      "id": "bedroom_4",
+      "name": "Bedroom 4",
+      "room_type": "bedroom",
+      "dimensions": {
+        "width": 3,
+        "depth": 3,
+        "height": 4
+      },
+      "connections": [
+        {
+          "to_room": "hall_0",
+          "connection_type": "door",
+          "position": "east",
+          "open_concept": false
+        }
+      ],
+      "flooring": {
+        "material": "minecraft:oak_planks",
+        "coverings": []
+      },
+      "furniture": [],
+      "heat_zone_id": "zone_0",
+      "comfort_requirements": {
+        "min_temperature": 18,
+        "max_temperature": 26,
+        "min_light": 8,
+        "furniture_quality_min": 0
+      },
+      "_placement": {
+        "x0": 5,
+        "z0": 0,
+        "hearth": false,
+        "entry": false
+      }
+    }
+  ],
+  "face_grids": [
+    {
+      "wall_id": "hall_0:N",
+      "width": 4,
+      "height": 5,
+      "elements": [
+        {
+          "type": "window",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 1,
+          "material": "minecraft:glass_pane"
+        },
+        {
+          "type": "window",
+          "x": 1,
+          "y": 2,
+          "width_blocks": 1,
+          "height_blocks": 1,
+          "material": "minecraft:glass_pane"
+        }
+      ]
+    },
+    {
+      "wall_id": "hall_0:S",
+      "width": 4,
+      "height": 5,
+      "elements": [
+        {
+          "type": "door",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 2,
+          "height_blocks": 2,
+          "material": "minecraft:oak_planks",
+          "opening": "arch"
+        },
+        {
+          "type": "lintel",
+          "x": 1,
+          "y": 2,
+          "width_blocks": 2,
+          "height_blocks": 1,
+          "material": "atlc:oak_beam",
+          "requires_lintel": false
+        }
+      ]
+    },
+    {
+      "wall_id": "hall_0:E",
+      "width": 4,
+      "height": 5,
+      "elements": [
+        {
+          "type": "window",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 1,
+          "material": "minecraft:glass_pane"
+        },
+        {
+          "type": "window",
+          "x": 1,
+          "y": 2,
+          "width_blocks": 1,
+          "height_blocks": 1,
+          "material": "minecraft:glass_pane"
+        },
+        {
+          "type": "door",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 2,
+          "material": "minecraft:oak_planks",
+          "opening": "entry"
+        }
+      ]
+    },
+    {
+      "wall_id": "hall_0:W",
+      "width": 4,
+      "height": 5,
+      "elements": [
+        {
+          "type": "door",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 2,
+          "material": "minecraft:oak_planks",
+          "opening": "door"
+        }
+      ]
+    },
+    {
+      "wall_id": "living_2:N",
+      "width": 4,
+      "height": 4,
+      "elements": [
+        {
+          "type": "door",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 2,
+          "height_blocks": 2,
+          "material": "minecraft:oak_planks",
+          "opening": "arch"
+        },
+        {
+          "type": "lintel",
+          "x": 1,
+          "y": 2,
+          "width_blocks": 2,
+          "height_blocks": 1,
+          "material": "atlc:oak_beam",
+          "requires_lintel": false
+        }
+      ]
+    },
+    {
+      "wall_id": "living_2:S",
+      "width": 4,
+      "height": 4,
+      "elements": [
+        {
+          "type": "window",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 1,
+          "material": "minecraft:glass_pane"
+        }
+      ]
+    },
+    {
+      "wall_id": "living_2:E",
+      "width": 4,
+      "height": 4,
+      "elements": []
+    },
+    {
+      "wall_id": "living_2:W",
+      "width": 4,
+      "height": 4,
+      "elements": [
+        {
+          "type": "door",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 2,
+          "material": "minecraft:oak_planks",
+          "opening": "door"
+        }
+      ]
+    },
+    {
+      "wall_id": "kitchen_1:N",
+      "width": 3,
+      "height": 3,
+      "elements": [
+        {
+          "type": "window",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 1,
+          "material": "minecraft:glass_pane"
+        }
+      ]
+    },
+    {
+      "wall_id": "kitchen_1:S",
+      "width": 3,
+      "height": 3,
+      "elements": [
+        {
+          "type": "door",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 2,
+          "material": "minecraft:oak_planks",
+          "opening": "door"
+        }
+      ]
+    },
+    {
+      "wall_id": "kitchen_1:E",
+      "width": 3,
+      "height": 3,
+      "elements": [
+        {
+          "type": "door",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 2,
+          "material": "minecraft:oak_planks",
+          "opening": "door"
+        }
+      ]
+    },
+    {
+      "wall_id": "kitchen_1:W",
+      "width": 3,
+      "height": 3,
+      "elements": []
+    },
+    {
+      "wall_id": "storage_3:N",
+      "width": 3,
+      "height": 3,
+      "elements": [
+        {
+          "type": "door",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 2,
+          "material": "minecraft:oak_planks",
+          "opening": "door"
+        }
+      ]
+    },
+    {
+      "wall_id": "storage_3:S",
+      "width": 3,
+      "height": 3,
+      "elements": []
+    },
+    {
+      "wall_id": "storage_3:E",
+      "width": 3,
+      "height": 3,
+      "elements": [
+        {
+          "type": "door",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 2,
+          "material": "minecraft:oak_planks",
+          "opening": "door"
+        }
+      ]
+    },
+    {
+      "wall_id": "storage_3:W",
+      "width": 3,
+      "height": 3,
+      "elements": []
+    },
+    {
+      "wall_id": "bedroom_4:N",
+      "width": 3,
+      "height": 4,
+      "elements": [
+        {
+          "type": "window",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 1,
+          "material": "minecraft:glass_pane"
+        }
+      ]
+    },
+    {
+      "wall_id": "bedroom_4:S",
+      "width": 3,
+      "height": 4,
+      "elements": []
+    },
+    {
+      "wall_id": "bedroom_4:E",
+      "width": 3,
+      "height": 4,
+      "elements": [
+        {
+          "type": "door",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 2,
+          "material": "minecraft:oak_planks",
+          "opening": "door"
+        }
+      ]
+    },
+    {
+      "wall_id": "bedroom_4:W",
+      "width": 3,
+      "height": 4,
+      "elements": []
+    }
+  ],
+  "wall_assemblies": [
+    {
+      "wall_id": "hall_0:assembly",
+      "layers": [
+        {
+          "material": "atlc:wattle_and_daub",
+          "thickness": 1,
+          "thermal_conductivity": 0.6,
+          "structural": true
+        }
+      ],
+      "face_grids": [
+        "hall_0:N",
+        "hall_0:S",
+        "hall_0:E",
+        "hall_0:W"
+      ],
+      "computed": {
+        "total_thickness": 1,
+        "r_value": 1.67,
+        "u_value": 0.6,
+        "insulation_quality": 29
+      }
+    },
+    {
+      "wall_id": "living_2:assembly",
+      "layers": [
+        {
+          "material": "atlc:wattle_and_daub",
+          "thickness": 1,
+          "thermal_conductivity": 0.6,
+          "structural": true
+        }
+      ],
+      "face_grids": [
+        "living_2:N",
+        "living_2:S",
+        "living_2:E",
+        "living_2:W"
+      ],
+      "computed": {
+        "total_thickness": 1,
+        "r_value": 1.67,
+        "u_value": 0.6,
+        "insulation_quality": 29
+      }
+    },
+    {
+      "wall_id": "kitchen_1:assembly",
+      "layers": [
+        {
+          "material": "atlc:wattle_and_daub",
+          "thickness": 1,
+          "thermal_conductivity": 0.6,
+          "structural": true
+        }
+      ],
+      "face_grids": [
+        "kitchen_1:N",
+        "kitchen_1:S",
+        "kitchen_1:E",
+        "kitchen_1:W"
+      ],
+      "computed": {
+        "total_thickness": 1,
+        "r_value": 1.67,
+        "u_value": 0.6,
+        "insulation_quality": 29
+      }
+    },
+    {
+      "wall_id": "storage_3:assembly",
+      "layers": [
+        {
+          "material": "atlc:wattle_and_daub",
+          "thickness": 1,
+          "thermal_conductivity": 0.6,
+          "structural": true
+        }
+      ],
+      "face_grids": [
+        "storage_3:N",
+        "storage_3:S",
+        "storage_3:E",
+        "storage_3:W"
+      ],
+      "computed": {
+        "total_thickness": 1,
+        "r_value": 1.67,
+        "u_value": 0.6,
+        "insulation_quality": 29
+      }
+    },
+    {
+      "wall_id": "bedroom_4:assembly",
+      "layers": [
+        {
+          "material": "atlc:wattle_and_daub",
+          "thickness": 1,
+          "thermal_conductivity": 0.6,
+          "structural": true
+        }
+      ],
+      "face_grids": [
+        "bedroom_4:N",
+        "bedroom_4:S",
+        "bedroom_4:E",
+        "bedroom_4:W"
+      ],
+      "computed": {
+        "total_thickness": 1,
+        "r_value": 1.67,
+        "u_value": 0.6,
+        "insulation_quality": 29
+      }
+    }
+  ],
+  "roofs": [
+    {
+      "roof_id": "roof_h3",
+      "pitch": "gable_45",
+      "material": "atlc:thatch",
+      "stair_material": "minecraft:spruce_stairs",
+      "insulation_layer": null,
+      "drainage": "none",
+      "overhang": 0,
+      "connects_to_rooms": [
+        "kitchen_1",
+        "storage_3"
+      ]
+    },
+    {
+      "roof_id": "roof_h4",
+      "pitch": "gable_45",
+      "material": "atlc:thatch",
+      "stair_material": "minecraft:spruce_stairs",
+      "insulation_layer": null,
+      "drainage": "none",
+      "overhang": 0,
+      "connects_to_rooms": [
+        "living_2",
+        "bedroom_4"
+      ]
+    },
+    {
+      "roof_id": "roof_h5",
+      "pitch": "gable_45",
+      "material": "atlc:thatch",
+      "stair_material": "minecraft:spruce_stairs",
+      "insulation_layer": null,
+      "drainage": "none",
+      "overhang": 0,
+      "connects_to_rooms": [
+        "hall_0"
+      ]
+    }
+  ],
+  "supports": [],
+  "zones": [
+    {
+      "zone_id": "zone_0",
+      "room_ids": [
+        "hall_0",
+        "living_2",
+        "kitchen_1",
+        "storage_3",
+        "bedroom_4"
+      ],
+      "heat_source_w": 3500,
+      "demand_w": 6153,
+      "status": "underheated",
+      "ratio": 0.57,
+      "breakdown": [
+        {
+          "room": "hall_0",
+          "envelope_w": 1090,
+          "ventilation_w": 1072,
+          "exterior_wall_area": 40,
+          "window_area": 4
+        },
+        {
+          "room": "living_2",
+          "envelope_w": 602,
+          "ventilation_w": 858,
+          "exterior_wall_area": 32,
+          "window_area": 1
+        },
+        {
+          "room": "kitchen_1",
+          "envelope_w": 392,
+          "ventilation_w": 362,
+          "exterior_wall_area": 18,
+          "window_area": 1
+        },
+        {
+          "room": "storage_3",
+          "envelope_w": 270,
+          "ventilation_w": 362,
+          "exterior_wall_area": 18,
+          "window_area": 0
+        },
+        {
+          "room": "bedroom_4",
+          "envelope_w": 662,
+          "ventilation_w": 482,
+          "exterior_wall_area": 36,
+          "window_area": 1
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "a": "living_2",
+      "b": "hall_0",
+      "type": "arch",
+      "axis": "z",
+      "segment": [
+        0,
+        4
+      ],
+      "gap": 1,
+      "center": 2,
+      "ow": 2,
+      "oh": 2,
+      "side_of_a": "N"
+    },
+    {
+      "a": "kitchen_1",
+      "b": "hall_0",
+      "type": "door",
+      "axis": "x",
+      "segment": [
+        0,
+        3
+      ],
+      "gap": 1,
+      "center": 1,
+      "ow": 1,
+      "oh": 2,
+      "side_of_a": "E"
+    },
+    {
+      "a": "hall_0",
+      "b": "bedroom_4",
+      "type": "door",
+      "axis": "x",
+      "segment": [
+        0,
+        3
+      ],
+      "gap": 1,
+      "center": 1,
+      "ow": 1,
+      "oh": 2,
+      "side_of_a": "W"
+    },
+    {
+      "a": "storage_3",
+      "b": "living_2",
+      "type": "door",
+      "axis": "x",
+      "segment": [
+        -5,
+        -2
+      ],
+      "gap": 1,
+      "center": -4,
+      "ow": 1,
+      "oh": 2,
+      "side_of_a": "E"
+    },
+    {
+      "a": "storage_3",
+      "b": "kitchen_1",
+      "type": "door",
+      "axis": "z",
+      "segment": [
+        -4,
+        -1
+      ],
+      "gap": 2,
+      "center": -3,
+      "ow": 1,
+      "oh": 2,
+      "side_of_a": "N"
+    }
+  ],
+  "notes": [
+    "hall_0: stacked window row (h=5 >= 5)",
+    "hall_0: stacked window row (h=5 >= 5)"
+  ]
+}

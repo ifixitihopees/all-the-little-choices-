@@ -1,0 +1,39 @@
+{
+  "name": "atelier_steampunk",
+  "era": "steampunk",
+  "seed": 13,
+  "wall_quality": "standard",
+  "shell_thickness": 1,
+  "roof": {
+    "pitch": "gable_45",
+    "material": "minecraft:cut_copper"
+  },
+  "program": [
+    {
+      "type": "workshop",
+      "w": 5,
+      "d": 4,
+      "h": 4,
+      "entry": true,
+      "hearth": true
+    },
+    {
+      "type": "living",
+      "w": 4,
+      "d": 4,
+      "h": 3
+    },
+    {
+      "type": "storage",
+      "w": 3,
+      "d": 3,
+      "h": 3
+    },
+    {
+      "type": "utility",
+      "w": 3,
+      "d": 3,
+      "h": 3
+    }
+  ]
+}

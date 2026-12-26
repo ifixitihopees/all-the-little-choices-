@@ -59,6 +59,7 @@ const COLORS = {
 
 let GEN_MATERIALS = {};   // from /api/materials (generator MATERIALS table = source of truth)
 let scene, camera, renderer, controls, mesh, grid;
+let stairMeshes = [];     // wedge InstancedMeshes (one per stair half-variant)
 let blueprintData = null;
 let allCells = [];        // [x, y, z, paletteIdx], non-air only
 let roofSet = new Set();  // palette indices flagged as roof materials
@@ -66,18 +67,47 @@ let maxLayer = 0;
 const dummy = new THREE.Object3D();
 const colorObj = new THREE.Color();
 
+function baseName(name) { const i = name.indexOf('['); return i >= 0 ? name.slice(0, i) : name; }
 function matColor(name) {
-  const g = GEN_MATERIALS[name];
+  const b = baseName(name);
+  const g = GEN_MATERIALS[b];
   if (g && g.color) return parseInt(g.color.slice(1), 16);
-  if (COLORS[name] != null) return COLORS[name];
+  if (COLORS[b] != null) return COLORS[b];
   return 0xff00ff;
 }
 function isRoof(name) {
-  const g = GEN_MATERIALS[name];
+  const b = baseName(name);
+  const g = GEN_MATERIALS[b];
   if (g) return !!g.roof;
-  return /shingle|thatch|roof|_tile/.test(name);
+  return /shingle|thatch|roof|_tile|_stair/.test(b);
 }
 function hex(c) { return '#' + c.toString(16).padStart(6, '0'); }
+
+// --- stair/slab blockstate rendering (DEC-032) ---
+const FACING_ROT = { north: 0, west: Math.PI / 2, east: -Math.PI / 2, south: Math.PI };
+function bsProps(name) {
+  const i = name.indexOf('[');
+  const out = {};
+  if (i >= 0) name.slice(i + 1, name.indexOf(']', i)).split(',').forEach(kv => {
+    const p = kv.split('='); out[p[0]] = p[1];
+  });
+  return out;
+}
+function makeWedgeGeometry(half) {
+  // Unit-cube wedge; full-block side faces north (-z), matching MC stair
+  // 'facing' semantics (the direction the full-block side faces).
+  const t = half === 'top';
+  const A = [0, t ? 1 : 0, 0], B = [1, t ? 1 : 0, 0], C = [1, t ? 1 : 0, 1], D = [0, t ? 1 : 0, 1];
+  const E = [0, t ? 0 : 1, 0], F = [1, t ? 0 : 1, 0], G = [0, 0.5, 1], H = [1, 0.5, 1];
+  let tris = [[A,B,C],[A,C,D],[A,F,B],[A,E,F],[D,H,G],[D,C,H],[E,H,F],[E,G,H],[A,G,E],[A,D,G],[B,H,C],[B,F,H]];
+  if (t) tris = tris.map(x => [x[2], x[1], x[0]]);
+  const pos = [];
+  for (const tri of tris) for (const v of tri) pos.push(v[0], v[1], v[2]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
 
 function initScene() {
   scene = new THREE.Scene();
@@ -113,37 +143,70 @@ function filteredCells() {
 function rebuildMesh() {
   if (!blueprintData) return;
   const list = filteredCells();
-  if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); }
+  const pal = blueprintData.palette;
+  for (const m of [mesh, ...stairMeshes]) if (m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+  mesh = null; stairMeshes = [];
+  const boxes = [], stairsB = [], stairsT = [];
+  for (const cell of list) {
+    const nm = pal[cell[3]];
+    if (nm.indexOf('_stairs') < 0) boxes.push(cell);
+    else if (bsProps(nm).half === 'top') stairsT.push(cell);
+    else stairsB.push(cell);
+  }
+  const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const geo = new THREE.BoxGeometry(1, 1, 1);
-  const mat = new THREE.MeshLambertMaterial();
-  mesh = new THREE.InstancedMesh(geo, mat, Math.max(list.length, 1));
-  for (let i = 0; i < list.length; i++) {
-    const cell = list[i];
+  mesh = new THREE.InstancedMesh(geo, mat, Math.max(boxes.length, 1));
+  for (let i = 0; i < boxes.length; i++) {
+    const cell = boxes[i];
     dummy.position.set(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5);
+    dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
-    mesh.setColorAt(i, colorObj.set(matColor(blueprintData.palette[cell[3]])));
+    mesh.setColorAt(i, colorObj.set(matColor(pal[cell[3]])));
   }
-  mesh.count = list.length;
+  mesh.count = boxes.length;
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   scene.add(mesh);
+  for (const pair of [[stairsB, 'bottom'], [stairsT, 'top']]) {
+    const arr = pair[0], half = pair[1];
+    if (!arr.length) continue;
+    const sm = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+    const im = new THREE.InstancedMesh(makeWedgeGeometry(half), sm, arr.length);
+    for (let i = 0; i < arr.length; i++) {
+      const cell = arr[i];
+      const props = bsProps(pal[cell[3]]);
+      dummy.position.set(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5);
+      dummy.rotation.set(0, FACING_ROT[props.facing] || 0, 0);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+      im.setColorAt(i, colorObj.set(matColor(pal[cell[3]])));
+    }
+    im.count = arr.length;
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    scene.add(im);
+    stairMeshes.push(im);
+  }
   applyStyle();
 }
 
 function applyStyle() {
-  if (!mesh) return;
-  mesh.material.wireframe = document.getElementById('view-mode').value === 'wireframe';
+  const wire = document.getElementById('view-mode').value === 'wireframe';
   const op = parseInt(document.getElementById('opacity').value) / 100;
-  mesh.material.transparent = op < 1;
-  mesh.material.opacity = op;
+  for (const m of [mesh, ...stairMeshes]) {
+    if (!m) continue;
+    m.material.wireframe = wire;
+    m.material.transparent = op < 1;
+    m.material.opacity = op;
+  }
 }
 
 function buildLegend() {
   const counts = {};
   allCells.forEach(c => counts[c[3]] = (counts[c[3]] || 0) + 1);
   document.getElementById('legend').innerHTML = blueprintData.palette.map((name, i) =>
-    counts[i] ? '<div><span class="swatch" style="background:' + hex(matColor(name)) + '"></span>' + name + (roofSet.has(i) ? ' (roof)' : '') + ' &times;' + counts[i] + '</div>' : ''
+    counts[i] ? '<div><span class="swatch" style="background:' + hex(matColor(name)) + '"></span>' + baseName(name) + (roofSet.has(i) ? ' (roof)' : '') + ' &times;' + counts[i] + '</div>' : ''
   ).join('');
 }
 

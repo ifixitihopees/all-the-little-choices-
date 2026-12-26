@@ -22,6 +22,10 @@
       "type": "string",
       "description": "Roofing block (thatch, shingle, slate, tile, metal)"
     },
+    "stair_material": {
+      "type": ["string", "null"],
+      "description": "Physical stair block for the angled roof skin (facing/half assigned at flatten time); null = full blocks only"
+    },
     "insulation_layer": {
       "type": ["string", "null"],
       "description": "Optional insulation under roofing; null = none"

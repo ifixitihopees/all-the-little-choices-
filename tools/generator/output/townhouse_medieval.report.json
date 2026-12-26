@@ -1,0 +1,14 @@
+{
+  "errors": [],
+  "warnings": [
+    "R15: hall_0:E: door overlaps window",
+    "R12: zone_0 underheated: demand 6153W > source 3500W"
+  ],
+  "status": "PASS",
+  "rooms": 5,
+  "connections": 5,
+  "zones": 1,
+  "supports": 0,
+  "era": "medieval",
+  "wall_quality": "standard"
+}

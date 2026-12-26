@@ -279,7 +279,16 @@ def parse_blueprint_nbt(data):
     root, pos = read_payload(pos, t)
 
     sx,sy,sz = root['size_x'], root['size_y'], root['size_z']
-    palette = [p['Name'] for p in root['palette']]
+
+    def bs_str(p):
+        # Reconstruct Java blockstate strings: 'name' or 'name[k=v,...]' (sorted)
+        name = p['Name']
+        props = p.get('Properties') or {}
+        if props:
+            return name + '[' + ','.join(k + '=' + str(v) for k, v in sorted(props.items())) + ']'
+        return name
+
+    palette = [bs_str(p) for p in root['palette']]
     packed = root['blocks']
 
     # Unpack: each int holds two 16-bit palette indices (high, low)

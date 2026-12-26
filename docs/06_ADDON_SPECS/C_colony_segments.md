@@ -407,6 +407,41 @@ charter weights + presets force variety, and — proposed next dev tool — a
 rotate/screenshot) so every generated building can be visually reviewed in the
 self-test loop instead of flown blind.
 
+### Addendum 6 (2026-12-26): 1-block shell, merged gable roofs, physical stair skins (DEC-032)
+
+User review of the first rendered buildings: "the walls are a bit thick" +
+"see if it can make angled walls and roofs". Three changes:
+
+1. **Shell/thermal decoupling.** `shell_thickness` (building-level, default 1,
+   max 2) is what gets voxels; the layered assembly stays as R/U physics data
+   (the future builder attaches the stack as block data). Placement spacing
+   uses shell → rooms share a 1-block wall instead of 3-block thermal walls
+   with air gaps between (measured: all wall runs = 1 across 5 buildings).
+2. **Merged roof heightfield.** One roof surface over the union footprint
+   (per-room prisms removed): `top(x,z) = max(h_room + 1 + gable(x,z))` over
+   covering rooms; gable-end triangles fill with wall material (measured: 0
+   air cells in gable zones); ridge/eave/flat = full blocks. Mixed-height
+   massings (townhouse h=3..5) get stepped plates + intersecting slopes at
+   room junctions (east/west stair facings appear exactly there).
+3. **Physical stair skin.** Slope cells become real stair blocks serialized
+   as blockstate strings (`minecraft:spruce_stairs[facing=south,half=bottom]`);
+   facing = uphill direction (MC semantics: "the direction the full-block side
+   faces", wiki-verified). Blueprint palette entries carry NBT `Properties`
+   compounds so the real reader reconstructs orientation. MATERIALS maps each
+   design roof material to a physical stair analog (thatch→spruce_stairs
+   classic MC look, wood_shingle→oak, slate→deepslate_tile, clay_tile→
+   terracotta, cut_copper→cut_copper_stairs).
+   **Gap:** `atlc:` design materials have no vanilla stair — the DO/Macaw's
+   physical mapping (P0 blocker) must supply angled variants for full design
+   purity; until then skins use analogs and the roof mass keeps the design
+   material (thermal story stays honest).
+
+Also in Addendum 6: steampunk era (Create-inspired copper palette + steel
+beams span 10), samples townhouse_medieval + atelier_steampunk, `render_check.py`
+vision tool (PNG renders + thickness/roof-profile/gable-air/stair-facing
+census), wedge rendering in both viewers (rotated InstancedMesh per facing).
+Diagonal room grids remain NO-for-v1 (DEC-030).
+
 ### Cross-references
 Spec B (k values, material strength) · Spec A (quality raises span/insulation tiers)
 · Spec F (lintels, supports, roof load, thickness) · Spec D (underheated status)
