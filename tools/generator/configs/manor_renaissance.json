@@ -1,0 +1,16 @@
+{
+  "name": "manor_renaissance",
+  "era": "renaissance",
+  "seed": 7,
+  "wall_quality": "rich",
+  "roof": {"pitch": "gable_30", "material": "atlc:slate_shingle"},
+  "program": [
+    {"type": "hall", "w": 7, "d": 5, "h": 6, "hearth": true, "entry": true},
+    {"type": "living", "w": 4, "d": 4, "h": 3, "open_concept": true},
+    {"type": "kitchen", "w": 3, "d": 3, "h": 3, "hearth": true},
+    {"type": "workshop", "w": 3, "d": 3, "h": 3},
+    {"type": "bedroom", "w": 4, "d": 4, "h": 3},
+    {"type": "bedroom", "w": 3, "d": 3, "h": 3},
+    {"type": "storage", "w": 3, "d": 3, "h": 3}
+  ]
+}

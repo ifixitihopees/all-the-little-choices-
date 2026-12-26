@@ -1,0 +1,15 @@
+{
+  "name": "villa_modern",
+  "era": "modern",
+  "seed": 42,
+  "wall_quality": "standard",
+  "roof": {"pitch": "flat", "material": "atlc:roof_membrane"},
+  "program": [
+    {"type": "living", "w": 7, "d": 5, "h": 3, "entry": true, "open_concept": true},
+    {"type": "kitchen", "w": 4, "d": 4, "h": 3, "hearth": true, "open_concept": true},
+    {"type": "bedroom", "w": 4, "d": 4, "h": 3},
+    {"type": "bedroom", "w": 3, "d": 4, "h": 3},
+    {"type": "workshop", "w": 3, "d": 3, "h": 3},
+    {"type": "storage", "w": 3, "d": 3, "h": 3}
+  ]
+}

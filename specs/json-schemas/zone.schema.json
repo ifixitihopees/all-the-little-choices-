@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ATLC Heating Zone",
+  "type": "object",
+  "properties": {
+    "zone_id": {"type": "string"},
+    "room_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "heat_source_w": {"type": "number", "minimum": 0, "description": "sum of hearth/source outputs in zone (W)"},
+    "demand_w": {"type": "number", "minimum": 0, "description": "envelope + ventilation loss at design deltaT (W)"},
+    "status": {"type": "string", "enum": ["ok", "underheated"]},
+    "ratio": {"type": ["number", "null"]},
+    "breakdown": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "room": {"type": "string"},
+          "envelope_w": {"type": "number"},
+          "ventilation_w": {"type": "number"},
+          "exterior_wall_area": {"type": "number"},
+          "window_area": {"type": "number"}
+        }
+      }
+    }
+  },
+  "required": ["zone_id", "room_ids", "heat_source_w", "demand_w", "status"]
+}

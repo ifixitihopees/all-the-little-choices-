@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATLC Blueprint Viewer</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1a1a1a; color: #e0e0e0; overflow: hidden; }
+#header { padding: 12px 20px; background: #252525; border-bottom: 2px solid #4a9eff; display: flex; align-items: center; gap: 16px; }
+#header h1 { font-size: 16px; color: #4a9eff; }
+#header .info { font-size: 13px; color: #999; }
+#viewport { width: 100vw; height: calc(100vh - 48px); }
+#controls { position: absolute; top: 60px; right: 20px; background: rgba(37,37,37,0.95); padding: 12px; border-radius: 6px; border: 1px solid #444; font-size: 12px; }
+#controls label { display: block; margin: 6px 0 2px; color: #aaa; }
+#controls select, #controls input { width: 100%; padding: 4px; background: #1a1a1a; border: 1px solid #444; color: #e0e0e0; border-radius: 3px; }
+#legend { position: absolute; bottom: 20px; left: 20px; background: rgba(37,37,37,0.95); padding: 12px; border-radius: 6px; border: 1px solid #444; }
+#legend .swatch { display: inline-block; width: 16px; height: 16px; margin-right: 6px; border: 1px solid #666; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div id="header">
+  <h1>🏗️ ATLC Blueprint Viewer</h1>
+  <div class="info" id="blueprint-info">Loading...</div>
+</div>
+<div id="viewport"></div>
+<div id="controls">
+  <label>View</label>
+  <select id="view-mode">
+    <option value="solid">Solid</option>
+    <option value="wireframe">Wireframe</option>
+  </select>
+  <label>Opacity</label>
+  <input type="range" id="opacity" min="0" max="100" value="100">
+</div>
+<div id="legend"></div>
+
+<script src="static/three.min.js"></script>
+<script src="static/OrbitControls.js"></script>
+<script>
+const COLORS = {
+  'minecraft:air': null,
+  'minecraft:oak_planks': 0xb8945f,
+  'minecraft:cobblestone': 0x7f7f7f,
+  'minecraft:stone': 0x7f7f7f,
+  'minecraft:dirt': 0x8b6f47,
+  'minecraft:grass_block': 0x7cbd5a,
+  'minecraft:oak_log': 0x6b5132,
+  'minecraft:glass': 0xc0e8ff,
+  'minecraft:bricks': 0x965c4a,
+  'minecraft:dark_oak_planks': 0x4a3423
+};
+
+let scene, camera, renderer, controls;
+let blueprintData = null;
+
+async function loadBlueprint() {
+  try {
+    const resp = await fetch('/api/blueprint?name=testhut');
+    blueprintData = await resp.json();
+    document.getElementById('blueprint-info').textContent = 
+      `${blueprintData.name} — ${blueprintData.size.join('×')} — ${blueprintData.blocks.filter(b => b !== 0).length} blocks`;
+    buildLegend();
+    buildScene();
+  } catch (e) {
+    document.getElementById('blueprint-info').textContent = 'Error: ' + e.message;
+  }
+}
+
+function buildLegend() {
+  const legend = document.getElementById('legend');
+  legend.innerHTML = blueprintData.palette.map((name, idx) => {
+    const color = COLORS[name] || 0xff00ff;
+    const count = blueprintData.blocks.filter(b => b === idx).length;
+    if (count === 0) return '';
+    return `<div><span class="swatch" style="background:#${color.toString(16).padStart(6,'0')}"></span>${name} (${count})</div>`;
+  }).join('');
+}
+
+function buildScene() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1a1a1a);
+
+  const [sx, sy, sz] = blueprintData.size;
+  camera = new THREE.PerspectiveCamera(50, window.innerWidth / (window.innerHeight - 48), 0.1, 1000);
+  camera.position.set(sx * 1.5, sy * 1.2, sz * 1.5);
+  camera.lookAt(sx/2, sy/2, sz/2);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight - 48);
+  document.getElementById('viewport').appendChild(renderer.domElement);
+
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(sx/2, sy/2, sz/2);
+  controls.enableDamping = true;
+
+  const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+  scene.add(ambient);
+  const dir = new THREE.DirectionalLight(0xffffff, 0.8);
+  dir.position.set(sx, sy * 2, sz);
+  scene.add(dir);
+
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const materialCache = {};
+
+  for (let y = 0; y < sy; y++) {
+    for (let z = 0; z < sz; z++) {
+      for (let x = 0; x < sx; x++) {
+        const idx = (y * sz + z) * sx + x;
+        const paletteIdx = blueprintData.blocks[idx];
+        if (paletteIdx === 0) continue; // air
+
+        const blockName = blueprintData.palette[paletteIdx];
+        const color = COLORS[blockName] || 0xff00ff;
+
+        if (!materialCache[paletteIdx]) {
+          materialCache[paletteIdx] = new THREE.MeshLambertMaterial({ color });
+        }
+
+        const mesh = new THREE.Mesh(geometry, materialCache[paletteIdx]);
+        mesh.position.set(x + 0.5, y + 0.5, z + 0.5);
+        scene.add(mesh);
+      }
+    }
+  }
+
+  const gridHelper = new THREE.GridHelper(Math.max(sx, sz), Math.max(sx, sz), 0x444444, 0x222222);
+  scene.add(gridHelper);
+
+  function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  document.getElementById('view-mode').addEventListener('change', e => {
+    const wireframe = e.target.value === 'wireframe';
+    Object.values(materialCache).forEach(m => m.wireframe = wireframe);
+  });
+
+  document.getElementById('opacity').addEventListener('input', e => {
+    const opacity = e.target.value / 100;
+    Object.values(materialCache).forEach(m => {
+      m.opacity = opacity;
+      m.transparent = opacity < 1;
+    });
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / (window.innerHeight - 48);
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight - 48);
+  });
+}
+
+loadBlueprint();
+</script>
+</body>
+</html>

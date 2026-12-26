@@ -1,0 +1,13 @@
+{
+  "name": "cottage_medieval",
+  "era": "medieval",
+  "seed": 1,
+  "wall_quality": "standard",
+  "roof": {"pitch": "gable_45", "material": "atlc:thatch"},
+  "program": [
+    {"type": "living", "w": 4, "d": 4, "h": 3, "entry": true, "hearth": true},
+    {"type": "kitchen", "w": 3, "d": 3, "h": 3, "hearth": true},
+    {"type": "bedroom", "w": 3, "d": 4, "h": 3},
+    {"type": "storage", "w": 3, "d": 3, "h": 3}
+  ]
+}

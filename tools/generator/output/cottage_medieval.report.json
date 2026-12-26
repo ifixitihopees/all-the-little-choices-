@@ -1,0 +1,11 @@
+{
+  "errors": [],
+  "warnings": [],
+  "status": "PASS",
+  "rooms": 4,
+  "connections": 4,
+  "zones": 1,
+  "supports": 0,
+  "era": "medieval",
+  "wall_quality": "standard"
+}

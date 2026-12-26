@@ -5,7 +5,8 @@ Run:  python3 tools/panel/server.py   (binds 127.0.0.1:8765, then open in browse
 """
 import http.client  # noqa (kept for parity with sandbox conventions)
 import base64
-import json, os, subprocess, threading, time
+import gzip
+import json, os, struct, subprocess, threading, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
@@ -231,6 +232,71 @@ def read_file(rel):
         return {"error": "binary or unreadable file"}
 
 
+def parse_blueprint_nbt(data):
+    """Parse Structurize blueprint NBT (gzip-compressed) into JSON-serializable dict."""
+    pos = 0
+    def read_payload(pos, tag):
+        if tag == 1: return data[pos], pos+1
+        if tag == 2: return struct.unpack_from('>h', data, pos)[0], pos+2
+        if tag == 3: return struct.unpack_from('>i', data, pos)[0], pos+4
+        if tag == 4: return struct.unpack_from('>q', data, pos)[0], pos+8
+        if tag == 5: return struct.unpack_from('>f', data, pos)[0], pos+4
+        if tag == 6: return struct.unpack_from('>d', data, pos)[0], pos+8
+        if tag == 7:
+            n = struct.unpack_from('>i', data, pos)[0]; return data[pos+4:pos+4+n], pos+4+n
+        if tag == 8:
+            n = struct.unpack_from('>h', data, pos)[0]; return data[pos+2:pos+2+n].decode('utf8','replace'), pos+2+n
+        if tag == 9:
+            et, n = struct.unpack_from('>bi', data, pos)
+            out = []; p = pos+5
+            for _ in range(n):
+                v, p = read_payload(p, et); out.append(v)
+            return out, p
+        if tag == 10:
+            out = {}; p = pos
+            while True:
+                t = data[p]; p += 1
+                if t == 0: break
+                n = struct.unpack_from('>h', data, p)[0]; p += 2
+                name = data[p:p+n].decode('utf8','replace'); p += n
+                v, p = read_payload(p, t)
+                out[name] = v
+            return out, p
+        if tag == 11:
+            n = struct.unpack_from('>i', data, pos)[0]; return list(struct.unpack_from('>%di'%n, data, pos+4)), pos+4+4*n
+        if tag == 12:
+            n = struct.unpack_from('>i', data, pos)[0]; return list(struct.unpack_from('>%dq'%n, data, pos+4)), pos+4+8*n
+        raise ValueError(f'tag {tag}')
+
+    t = data[0]; pos = 1
+    n = struct.unpack_from('>h', data, 1)[0]; pos = 3+n
+    root, pos = read_payload(pos, t)
+
+    sx,sy,sz = root['size_x'], root['size_y'], root['size_z']
+    palette = [p['Name'] for p in root['palette']]
+    packed = root['blocks']
+
+    # Unpack: each int holds two 16-bit palette indices (high, low)
+    cells = []
+    for v in packed:
+        hi = (v >> 16) & 0xFFFF
+        lo = v & 0xFFFF
+        cells.extend([hi, lo])
+
+    # Pad to exact volume if needed
+    while len(cells) < sx*sy*sz:
+        cells.append(0)
+
+    return {
+        'name': root.get('name', 'unknown'),
+        'size': [sx, sy, sz],
+        'palette': palette,
+        'blocks': cells,
+        'version': root.get('version', 1),
+        'mcversion': root.get('mcversion', 0)
+    }
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -248,6 +314,18 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/":
             with open(os.path.join(HERE, "panel.html"), "rb") as f:
                 self._send(200, f.read(), "text/html; charset=utf-8")
+        elif u.path == "/viewer":
+            with open(os.path.join(HERE, "viewer.html"), "rb") as f:
+                self._send(200, f.read(), "text/html; charset=utf-8")
+        elif u.path.startswith("/static/"):
+            fname = u.path[8:]  # strip "/static/"
+            fpath = os.path.join(HERE, "static", fname)
+            if os.path.isfile(fpath):
+                ctype = "application/javascript" if fname.endswith(".js") else "text/plain"
+                with open(fpath, "rb") as f:
+                    self._send(200, f.read(), ctype)
+            else:
+                self._send(404, {"error": "static file not found"})
         elif u.path == "/api/state":
             cfg = gh_config()
             self._send(200, {"features": features_state(), "git": git_state(),
@@ -257,6 +335,22 @@ class Handler(BaseHTTPRequestHandler):
         elif u.path == "/api/file":
             rel = parse_qs(u.query).get("path", [""])[0]
             self._send(200, read_file(rel))
+        elif u.path == "/api/blueprint":
+            name = parse_qs(u.query).get("name", [""])[0]
+            if not name:
+                self._send(400, {"error": "missing name parameter"})
+                return
+            bp_path = os.path.join(REPO, "runs", "server", "blueprints", "atlc_gen", "structures", f"{name}.blueprint")
+            if not os.path.isfile(bp_path):
+                self._send(404, {"error": f"blueprint '{name}' not found"})
+                return
+            try:
+                with gzip.open(bp_path, "rb") as f:
+                    data = f.read()
+                parsed = parse_blueprint_nbt(data)
+                self._send(200, parsed)
+            except Exception as e:
+                self._send(500, {"error": f"failed to parse blueprint: {e}"})
         else:
             self._send(404, {"error": "not found"})
 

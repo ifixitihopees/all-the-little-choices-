@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ATLC cottage_medieval (medieval)</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#1a1a1a; color:#e0e0e0; overflow:hidden; }
+#header { padding:10px 18px; background:#252525; border-bottom:2px solid #4a9eff; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+#header h1 { font-size:15px; color:#4a9eff; }
+#header .info { font-size:12px; color:#999; }
+#viewport { width:100vw; height:calc(100vh - 44px); }
+.panel { position:absolute; background:rgba(37,37,37,.95); padding:10px 12px; border-radius:6px; border:1px solid #444; font-size:12px; }
+#controls { top:56px; right:16px; width:190px; }
+#controls label { display:block; margin:6px 0 2px; color:#aaa; }
+#controls input[type=range] { width:100%; }
+#legend { bottom:16px; left:16px; max-height:40vh; overflow:auto; }
+#legend .swatch { display:inline-block; width:13px; height:13px; margin-right:6px; border:1px solid #666; vertical-align:middle; }
+#roominfo { top:56px; left:16px; display:none; max-width:240px; line-height:1.5; }
+#roominfo b { color:#4a9eff; }
+.status-ok { color:#7ec97e; } .status-bad { color:#e07c7c; }
+</style>
+</head>
+<body>
+<div id="header">
+  <h1>ATLC cottage_medieval (medieval)</h1>
+  <div class="info" id="hinfo"></div>
+</div>
+<div id="viewport"></div>
+<div class="panel" id="controls">
+  <label>Layer (Y): <span id="layer-label">all</span></label>
+  <input type="range" id="layer-slider" min="0" max="1" value="1">
+  <label><input type="checkbox" id="roof-toggle" checked> show roof</label>
+  <label><input type="checkbox" id="wireframe"> wireframe</label>
+  <label>Opacity <span id="op-label">100%</span></label>
+  <input type="range" id="opacity" min="10" max="100" value="100">
+</div>
+<div class="panel" id="legend"></div>
+<div class="panel" id="roominfo"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const DATA = {"name": "cottage_medieval", "era": "medieval", "report": {"status": "PASS", "rooms": 4, "zones": 1, "supports": 0}, "warnings": [], "bounds_size": [10, 7, 10], "materials": [{"name": "atlc:thatch", "color": "#c9a959", "roof": true}, {"name": "atlc:wattle_and_daub", "color": "#c9b287", "roof": false}, {"name": "minecraft:bricks", "color": "#965c4a", "roof": false}, {"name": "minecraft:cobblestone", "color": "#7d7d7d", "roof": false}, {"name": "minecraft:glass_pane", "color": "#a0d0e0", "roof": false}, {"name": "minecraft:oak_planks", "color": "#b8945f", "roof": false}, {"name": "minecraft:packed_mud", "color": "#9c7c5e", "roof": false}], "cells": [[4, 0, 4, 3], [4, 0, 5, 3], [4, 0, 6, 3], [4, 0, 7, 3], [4, 0, 8, 3], [4, 0, 9, 3], [5, 0, 4, 3], [5, 0, 5, 5], [5, 0, 6, 5], [5, 0, 7, 5], [5, 0, 8, 5], [5, 0, 9, 3], [6, 0, 4, 3], [6, 0, 5, 5], [6, 0, 6, 5], [6, 0, 7, 5], [6, 0, 8, 5], [6, 0, 9, 3], [7, 0, 4, 3], [7, 0, 5, 5], [7, 0, 6, 5], [7, 0, 7, 5], [7, 0, 8, 5], [7, 0, 9, 3], [8, 0, 4, 3], [8, 0, 5, 5], [8, 0, 6, 5], [8, 0, 7, 5], [8, 0, 8, 5], [8, 0, 9, 3], [9, 0, 4, 3], [9, 0, 5, 3], [9, 0, 6, 3], [9, 0, 7, 3], [9, 0, 8, 3], [9, 0, 9, 3], [0, 0, 4, 3], [0, 0, 5, 3], [0, 0, 6, 3], [0, 0, 7, 3], [0, 0, 8, 3], [0, 0, 9, 3], [1, 0, 4, 3], [1, 0, 5, 5], [1, 0, 6, 5], [1, 0, 7, 5], [1, 0, 8, 5], [1, 0, 9, 3], [2, 0, 4, 3], [2, 0, 5, 5], [2, 0, 6, 5], [2, 0, 7, 5], [2, 0, 8, 5], [2, 0, 9, 3], [3, 0, 4, 3], [3, 0, 5, 5], [3, 0, 6, 5], [3, 0, 7, 5], [3, 0, 8, 5], [3, 0, 9, 3], [4, 0, 0, 3], [4, 0, 1, 3], [4, 0, 2, 3], [4, 0, 3, 3], [5, 0, 0, 3], [5, 0, 1, 2], [5, 0, 2, 2], [5, 0, 3, 2], [6, 0, 0, 3], [6, 0, 1, 2], [6, 0, 2, 2], [6, 0, 3, 2], [7, 0, 0, 3], [7, 0, 1, 2], [7, 0, 2, 2], [7, 0, 3, 2], [8, 0, 0, 3], [8, 0, 1, 3], [8, 0, 2, 3], [8, 0, 3, 3], [0, 0, 0, 3], [0, 0, 1, 3], [0, 0, 2, 3], [0, 0, 3, 3], [1, 0, 0, 3], [1, 0, 1, 6], [1, 0, 2, 6], [1, 0, 3, 6], [2, 0, 0, 3], [2, 0, 1, 6], [2, 0, 2, 6], [2, 0, 3, 6], [3, 0, 0, 3], [3, 0, 1, 6], [3, 0, 2, 6], [3, 0, 3, 6], [4, 1, 4, 3], [4, 1, 5, 1], [4, 1, 6, 1], [4, 1, 8, 1], [4, 1, 9, 1], [5, 1, 4, 1], [5, 1, 9, 1], [6, 1, 4, 4], [7, 1, 4, 1], [7, 1, 9, 1], [8, 1, 4, 1], [8, 1, 9, 1], [9, 1, 4, 1], [9, 1, 5, 1], [9, 1, 7, 1], [9, 1, 8, 1], [9, 1, 9, 1], [4, 2, 4, 3], [4, 2, 5, 1], [4, 2, 6, 1], [4, 2, 8, 1], [4, 2, 9, 1], [5, 2, 4, 1], [5, 2, 9, 1], [6, 2, 4, 1], [7, 2, 4, 1], [7, 2, 9, 1], [8, 2, 4, 1], [8, 2, 9, 1], [9, 2, 4, 1], [9, 2, 5, 1], [9, 2, 7, 1], [9, 2, 8, 1], [9, 2, 9, 1], [4, 3, 4, 3], [4, 3, 5, 1], [4, 3, 6, 1], [4, 3, 7, 1], [4, 3, 8, 1], [4, 3, 9, 1], [5, 3, 4, 1], [5, 3, 9, 1], [6, 3, 4, 1], [6, 3, 9, 1], [7, 3, 4, 1], [7, 3, 9, 1], [8, 3, 4, 1], [8, 3, 9, 1], [9, 3, 4, 1], [9, 3, 5, 1], [9, 3, 6, 1], [9, 3, 7, 1], [9, 3, 8, 1], [9, 3, 9, 1], [0, 1, 4, 1], [0, 1, 5, 1], [0, 1, 6, 4], [0, 1, 7, 1], [0, 1, 8, 1], [0, 1, 9, 1], [1, 1, 4, 1], [1, 1, 9, 1], [2, 1, 4, 1], [3, 1, 4, 1], [3, 1, 9, 1], [0, 2, 4, 1], [0, 2, 5, 1], [0, 2, 6, 1], [0, 2, 7, 1], [0, 2, 8, 1], [0, 2, 9, 1], [1, 2, 4, 1], [1, 2, 9, 1], [2, 2, 4, 1], [3, 2, 4, 1], [3, 2, 9, 1], [0, 3, 4, 1], [0, 3, 5, 1], [0, 3, 6, 1], [0, 3, 7, 1], [0, 3, 8, 1], [0, 3, 9, 1], [1, 3, 4, 1], [1, 3, 9, 1], [2, 3, 4, 1], [2, 3, 9, 1], [3, 3, 4, 1], [3, 3, 9, 1], [4, 1, 0, 3], [4, 1, 1, 1], [4, 1, 3, 1], [5, 1, 0, 1], [7, 1, 0, 1], [8, 1, 0, 1], [8, 1, 1, 1], [8, 1, 2, 1], [8, 1, 3, 1], [4, 2, 0, 3], [4, 2, 1, 1], [4, 2, 3, 1], [5, 2, 0, 1], [7, 2, 0, 1], [8, 2, 0, 1], [8, 2, 1, 1], [8, 2, 2, 1], [8, 2, 3, 1], [4, 3, 0, 3], [4, 3, 1, 1], [4, 3, 2, 1], [4, 3, 3, 1], [5, 3, 0, 1], [6, 3, 0, 1], [7, 3, 0, 1], [8, 3, 0, 1], [8, 3, 1, 1], [8, 3, 2, 1], [8, 3, 3, 1], [0, 1, 0, 1], [0, 1, 1, 1], [0, 1, 2, 1], [0, 1, 3, 1], [1, 1, 0, 1], [3, 1, 0, 1], [0, 2, 0, 1], [0, 2, 1, 1], [0, 2, 2, 1], [0, 2, 3, 1], [1, 2, 0, 1], [3, 2, 0, 1], [0, 3, 0, 1], [0, 3, 1, 1], [0, 3, 2, 1], [0, 3, 3, 1], [1, 3, 0, 1], [2, 3, 0, 1], [3, 3, 0, 1], [4, 4, 4, 3], [4, 4, 5, 0], [4, 5, 5, 0], [4, 4, 6, 0], [4, 5, 6, 0], [4, 6, 6, 0], [4, 4, 7, 0], [4, 5, 7, 0], [4, 6, 7, 0], [4, 4, 8, 0], [4, 5, 8, 0], [4, 4, 9, 0], [5, 4, 4, 0], [5, 4, 5, 0], [5, 5, 5, 0], [5, 4, 6, 0], [5, 5, 6, 0], [5, 6, 6, 0], [5, 4, 7, 0], [5, 5, 7, 0], [5, 6, 7, 0], [5, 4, 8, 0], [5, 5, 8, 0], [5, 4, 9, 0], [6, 4, 4, 0], [6, 4, 5, 0], [6, 5, 5, 0], [6, 4, 6, 0], [6, 5, 6, 0], [6, 6, 6, 0], [6, 4, 7, 0], [6, 5, 7, 0], [6, 6, 7, 0], [6, 4, 8, 0], [6, 5, 8, 0], [6, 4, 9, 0], [7, 4, 4, 0], [7, 4, 5, 0], [7, 5, 5, 0], [7, 4, 6, 0], [7, 5, 6, 0], [7, 6, 6, 0], [7, 4, 7, 0], [7, 5, 7, 0], [7, 6, 7, 0], [7, 4, 8, 0], [7, 5, 8, 0], [7, 4, 9, 0], [8, 4, 4, 0], [8, 4, 5, 0], [8, 5, 5, 0], [8, 4, 6, 0], [8, 5, 6, 0], [8, 6, 6, 0], [8, 4, 7, 0], [8, 5, 7, 0], [8, 6, 7, 0], [8, 4, 8, 0], [8, 5, 8, 0], [8, 4, 9, 0], [9, 4, 4, 0], [9, 4, 5, 0], [9, 5, 5, 0], [9, 4, 6, 0], [9, 5, 6, 0], [9, 6, 6, 0], [9, 4, 7, 0], [9, 5, 7, 0], [9, 6, 7, 0], [9, 4, 8, 0], [9, 5, 8, 0], [9, 4, 9, 0], [0, 4, 4, 0], [0, 4, 5, 0], [0, 4, 6, 0], [0, 4, 7, 0], [0, 4, 8, 0], [0, 4, 9, 0], [1, 4, 4, 0], [1, 5, 4, 0], [1, 4, 5, 0], [1, 5, 5, 0], [1, 4, 6, 0], [1, 5, 6, 0], [1, 4, 7, 0], [1, 5, 7, 0], [1, 4, 8, 0], [1, 5, 8, 0], [1, 4, 9, 0], [1, 5, 9, 0], [2, 4, 4, 0], [2, 5, 4, 0], [2, 6, 4, 0], [2, 4, 5, 0], [2, 5, 5, 0], [2, 6, 5, 0], [2, 4, 6, 0], [2, 5, 6, 0], [2, 6, 6, 0], [2, 4, 7, 0], [2, 5, 7, 0], [2, 6, 7, 0], [2, 4, 8, 0], [2, 5, 8, 0], [2, 6, 8, 0], [2, 4, 9, 0], [2, 5, 9, 0], [2, 6, 9, 0], [3, 4, 4, 0], [3, 5, 4, 0], [3, 4, 5, 0], [3, 5, 5, 0], [3, 4, 6, 0], [3, 5, 6, 0], [3, 4, 7, 0], [3, 5, 7, 0], [3, 4, 8, 0], [3, 5, 8, 0], [3, 4, 9, 0], [3, 5, 9, 0], [4, 4, 0, 3], [4, 4, 1, 0], [4, 5, 1, 0], [4, 4, 2, 0], [4, 5, 2, 0], [4, 6, 2, 0], [4, 4, 3, 0], [4, 5, 3, 0], [5, 4, 0, 0], [5, 4, 1, 0], [5, 5, 1, 0], [5, 4, 2, 0], [5, 5, 2, 0], [5, 6, 2, 0], [5, 4, 3, 0], [5, 5, 3, 0], [6, 4, 0, 0], [6, 4, 1, 0], [6, 5, 1, 0], [6, 4, 2, 0], [6, 5, 2, 0], [6, 6, 2, 0], [6, 4, 3, 0], [6, 5, 3, 0], [7, 4, 0, 0], [7, 4, 1, 0], [7, 5, 1, 0], [7, 4, 2, 0], [7, 5, 2, 0], [7, 6, 2, 0], [7, 4, 3, 0], [7, 5, 3, 0], [8, 4, 0, 0], [8, 4, 1, 0], [8, 5, 1, 0], [8, 4, 2, 0], [8, 5, 2, 0], [8, 6, 2, 0], [8, 4, 3, 0], [8, 5, 3, 0], [0, 4, 0, 0], [0, 4, 1, 0], [0, 5, 1, 0], [0, 4, 2, 0], [0, 5, 2, 0], [0, 6, 2, 0], [0, 4, 3, 0], [0, 5, 3, 0], [1, 4, 0, 0], [1, 4, 1, 0], [1, 5, 1, 0], [1, 4, 2, 0], [1, 5, 2, 0], [1, 6, 2, 0], [1, 4, 3, 0], [1, 5, 3, 0], [2, 4, 0, 0], [2, 4, 1, 0], [2, 5, 1, 0], [2, 4, 2, 0], [2, 5, 2, 0], [2, 6, 2, 0], [2, 4, 3, 0], [2, 5, 3, 0], [3, 4, 0, 0], [3, 4, 1, 0], [3, 5, 1, 0], [3, 4, 2, 0], [3, 5, 2, 0], [3, 6, 2, 0], [3, 4, 3, 0], [3, 5, 3, 0], [4, 5, 4, 3], [4, 6, 4, 3], [4, 5, 0, 3], [4, 6, 0, 3]], "rooms": [{"id": "living_0", "type": "living", "x0": 0, "z0": 0, "w": 4, "d": 4, "h": 3, "u": 0.6, "quality": 29, "zone": "zone_0", "zone_status": "ok", "zone_demand": 3432, "zone_source": 7000}, {"id": "bedroom_2", "type": "bedroom", "x0": -4, "z0": 0, "w": 3, "d": 4, "h": 3, "u": 0.6, "quality": 29, "zone": "zone_0", "zone_status": "ok", "zone_demand": 3432, "zone_source": 7000}, {"id": "kitchen_1", "type": "kitchen", "x0": 0, "z0": -4, "w": 3, "d": 3, "h": 3, "u": 0.6, "quality": 29, "zone": "zone_0", "zone_status": "ok", "zone_demand": 3432, "zone_source": 7000}, {"id": "storage_3", "type": "storage", "x0": -4, "z0": -4, "w": 3, "d": 3, "h": 3, "u": 0.6, "quality": 29, "zone": "zone_0", "zone_status": "ok", "zone_demand": 3432, "zone_source": 7000}]};
+const mats = DATA.materials;
+const cells = DATA.cells; // [x,y,z,matIdx]
+let scene, camera, renderer, controls, mesh;
+let maxLayer = Math.max(...cells.map(c => c[1]));
+const roofSet = new Set(mats.map((m, i) => m.roof ? i : -1).filter(i => i >= 0));
+const dummy = new THREE.Object3D();
+const colorObj = new THREE.Color();
+
+function filteredCells() {
+  const L = parseInt(document.getElementById('layer-slider').value);
+  const showRoof = document.getElementById('roof-toggle').checked;
+  return cells.filter(c => c[1] <= L && (showRoof || !roofSet.has(c[3])));
+}
+
+function buildMesh(list) {
+  if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); }
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const mat = new THREE.MeshLambertMaterial();
+  mesh = new THREE.InstancedMesh(geo, mat, list.length);
+  for (let i = 0; i < list.length; i++) {
+    const [x, y, z, mi] = list[i];
+    dummy.position.set(x + 0.5, y + 0.5, z + 0.5);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    mesh.setColorAt(i, colorObj.set(mats[mi].color));
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+  applyStyle();
+}
+
+function applyStyle() {
+  if (!mesh) return;
+  const wire = document.getElementById('wireframe').checked;
+  const op = parseInt(document.getElementById('opacity').value) / 100;
+  mesh.material.wireframe = wire;
+  mesh.material.transparent = op < 1;
+  mesh.material.opacity = op;
+}
+
+function buildLegend() {
+  const counts = {};
+  cells.forEach(c => counts[c[3]] = (counts[c[3]] || 0) + 1);
+  document.getElementById('legend').innerHTML = mats.map((m, i) =>
+    counts[i] ? `<div><span class="swatch" style="background:${m.color}"></span>${m.name}${m.roof ? ' (roof)' : ''} &times;${counts[i]}</div>` : ''
+  ).join('');
+}
+
+function init() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1a1a1a);
+  const sizes = DATA.bounds_size;
+  camera = new THREE.PerspectiveCamera(50, innerWidth / (innerHeight - 44), 0.1, 2000);
+  const c = Math.max(...sizes);
+  camera.position.set(c * 1.4, c * 1.1, c * 1.6);
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight - 44);
+  document.getElementById('viewport').appendChild(renderer.domElement);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(sizes[0] / 2, sizes[1] / 3, sizes[2] / 2);
+  controls.enableDamping = true;
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.75);
+  dir.position.set(c, c * 2, c * 0.5);
+  scene.add(dir);
+  const grid = new THREE.GridHelper(c * 2, c * 2, 0x444444, 0x262626);
+  scene.add(grid);
+
+  document.getElementById('hinfo').textContent =
+    `${DATA.era} | ${DATA.report.status} | ${DATA.report.rooms} rooms | ${DATA.report.zones} zones | ${DATA.report.supports} supports | ${cells.length} blocks`;
+  const sl = document.getElementById('layer-slider');
+  sl.min = 0; sl.max = maxLayer; sl.value = maxLayer;
+  const update = () => {
+    const L = parseInt(sl.value);
+    document.getElementById('layer-label').textContent = L >= maxLayer ? 'all' : L;
+    buildMesh(filteredCells());
+  };
+  sl.addEventListener('input', update);
+  document.getElementById('roof-toggle').addEventListener('change', update);
+  document.getElementById('wireframe').addEventListener('change', applyStyle);
+  document.getElementById('opacity').addEventListener('input', e => {
+    document.getElementById('op-label').textContent = e.target.value + '%';
+    applyStyle();
+  });
+
+  // room click -> info
+  const ray = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  renderer.domElement.addEventListener('click', e => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    ray.setFromCamera(mouse, camera);
+    const hits = ray.intersectObject(mesh);
+    const box = document.getElementById('roominfo');
+    if (!hits.length) { box.style.display = 'none'; return; }
+    const inst = hits[0].instanceId;
+    const cell = filteredCells()[inst];
+    if (!cell) { box.style.display = 'none'; return; }
+    const [x, y, z] = cell;
+    const room = DATA.rooms.find(r => x >= r.x0 && x < r.x0 + r.w && z >= r.z0 && z < r.z0 + r.d);
+    if (!room) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    const zstat = room.zone_status === 'ok' ? 'status-ok' : 'status-bad';
+    box.innerHTML = `<b>${room.id}</b> (${room.type})<br>` +
+      `${room.w}&times;${room.d}&times;${room.h} = ${room.w * room.d * room.h} blocks&sup3;<br>` +
+      `U-value: ${room.u} | insulation: ${room.quality}/100<br>` +
+      `Zone: ${room.zone} <span class="${zstat}">${room.zone_status}` +
+      `${room.zone_demand ? ` (${room.zone_demand}W vs ${room.zone_source}W)` : ''}</span>`;
+  });
+
+  buildLegend();
+  buildMesh(filteredCells());
+  (function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / (innerHeight - 44);
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight - 44);
+  });
+}
+init();
+</script>
+</body>
+</html>

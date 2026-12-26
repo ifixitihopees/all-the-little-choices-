@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Run the full Spec C prototype pipeline for every config:
+#   generate -> flatten (NBT + viewer + round-trip) -> schema validation
+set -e
+cd "$(dirname "$0")"
+for cfg in configs/*.json; do
+  name=$(basename "$cfg" .json)
+  echo "################ $name ################"
+  python3 atlc_generator.py "$cfg"
+  python3 flatten_viewer.py "output/$name.building.json"
+  echo
+ done
+echo "################ schema validation ################"
+python3 validate_schemas.py

@@ -23,8 +23,8 @@
       "description": "Roofing block (thatch, shingle, slate, tile, metal)"
     },
     "insulation_layer": {
-      "type": "string",
-      "description": "Optional insulation under roofing"
+      "type": ["string", "null"],
+      "description": "Optional insulation under roofing; null = none"
     },
     "drainage": {
       "type": "string",
