@@ -1,0 +1,146 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ATLC Room",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique room identifier"
+    },
+    "name": {
+      "type": "string",
+      "description": "Room display name"
+    },
+    "room_type": {
+      "type": "string",
+      "enum": [
+        "living",
+        "bedroom",
+        "kitchen",
+        "storage",
+        "workshop",
+        "hall",
+        "utility"
+      ],
+      "description": "Functional room type"
+    },
+    "dimensions": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 3,
+          "description": "Interior width in blocks"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 3,
+          "description": "Interior depth in blocks"
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 8,
+          "description": "Interior height in blocks"
+        }
+      },
+      "required": [
+        "width",
+        "depth",
+        "height"
+      ]
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "to_room": {
+            "type": "string"
+          },
+          "connection_type": {
+            "type": "string",
+            "enum": [
+              "door",
+              "arch",
+              "open",
+              "window",
+              "wall_removed"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "north",
+              "south",
+              "east",
+              "west"
+            ]
+          },
+          "open_concept": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "to_room",
+          "connection_type",
+          "position"
+        ]
+      },
+      "description": "Connections to adjacent rooms"
+    },
+    "flooring": {
+      "type": "object",
+      "properties": {
+        "material": {
+          "type": "string",
+          "description": "Floor block type (e.g., minecraft:oak_planks)"
+        },
+        "coverings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Rugs/carpet overlays"
+        }
+      }
+    },
+    "furniture": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Furniture anchor IDs placed in this room"
+    },
+    "heat_zone_id": {
+      "type": "string",
+      "description": "Heating zone this room belongs to (open concept rooms merge)"
+    },
+    "comfort_requirements": {
+      "type": "object",
+      "properties": {
+        "min_temperature": {
+          "type": "number"
+        },
+        "max_temperature": {
+          "type": "number"
+        },
+        "min_light": {
+          "type": "number"
+        },
+        "furniture_quality_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "room_type",
+    "dimensions"
+  ]
+}

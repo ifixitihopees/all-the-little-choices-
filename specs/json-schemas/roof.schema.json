@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ATLC Roof",
+  "type": "object",
+  "properties": {
+    "roof_id": {
+      "type": "string"
+    },
+    "pitch": {
+      "type": "string",
+      "enum": [
+        "flat",
+        "shed_12",
+        "gable_30",
+        "gable_45",
+        "hip_30",
+        "dome"
+      ],
+      "description": "Roof pitch type"
+    },
+    "material": {
+      "type": "string",
+      "description": "Roofing block (thatch, shingle, slate, tile, metal)"
+    },
+    "insulation_layer": {
+      "type": "string",
+      "description": "Optional insulation under roofing"
+    },
+    "drainage": {
+      "type": "string",
+      "enum": [
+        "gutters",
+        "none",
+        "internal"
+      ],
+      "default": "none"
+    },
+    "overhang": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2,
+      "default": 1,
+      "description": "Blocks of overhang"
+    },
+    "connects_to_rooms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Room IDs this roof covers (for mixed-height sections)"
+    }
+  },
+  "required": [
+    "roof_id",
+    "pitch",
+    "material"
+  ]
+}

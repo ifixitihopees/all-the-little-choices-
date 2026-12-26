@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ATLC Face Grid (wall element placement)",
+  "type": "object",
+  "properties": {
+    "wall_id": {
+      "type": "string",
+      "description": "Which wall this grid belongs to"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Grid width in blocks"
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Grid height in blocks"
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "window",
+              "door",
+              "blank",
+              "lintel",
+              "pillar",
+              "decoration"
+            ]
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "width_blocks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3,
+            "default": 1
+          },
+          "height_blocks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2,
+            "default": 1
+          },
+          "material": {
+            "type": "string"
+          },
+          "requires_lintel": {
+            "type": "boolean",
+            "description": "Wide openings need lintel support above"
+          }
+        },
+        "required": [
+          "type",
+          "x",
+          "y"
+        ]
+      },
+      "description": "2D grid of wall elements (windows, doors, etc.)"
+    }
+  },
+  "required": [
+    "wall_id",
+    "width",
+    "height",
+    "elements"
+  ]
+}

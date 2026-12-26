@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ATLC Support Structure (beams/pillars/arches)",
+  "type": "object",
+  "properties": {
+    "support_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "beam",
+        "pillar",
+        "arch",
+        "column",
+        "post"
+      ]
+    },
+    "material": {
+      "type": "string"
+    },
+    "span": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Unsupported span in blocks (determines if beam/pillar needed)"
+    },
+    "load_capacity": {
+      "type": "number",
+      "description": "Max load this support can bear (Spec F physics)"
+    },
+    "quality_factor": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2.0,
+      "default": 1.0,
+      "description": "Material quality multiplier (Spec A)"
+    },
+    "position": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        },
+        "z": {
+          "type": "integer"
+        },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "horizontal_x",
+            "horizontal_z",
+            "vertical"
+          ]
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z",
+        "orientation"
+      ]
+    },
+    "occupies_slot": {
+      "type": "boolean",
+      "default": true,
+      "description": "Takes up a block space (pillars do, beams above head height do not)"
+    }
+  },
+  "required": [
+    "support_id",
+    "type",
+    "material",
+    "span",
+    "position"
+  ]
+}
