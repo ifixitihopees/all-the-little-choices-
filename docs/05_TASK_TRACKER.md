@@ -11,7 +11,13 @@
 - [ ] License loose ends: check CF distribution rights for Waterworks + Sable Physics Compat (ARR); check Create: Aviate license on CF page (bot-blocked)
 - [x] ~~DECISION: license for our own custom addons~~ DONE 2026-12-26 — **GPL-3.0-only (DEC-015)**, user directive "match MineColonies" (verified GPL-3.0 via GitHub API). Supersedes DEC-010 (MIT). Files flipped: LICENSE (full GPL text), gradle.properties, README, docs 04/08.
 - [ ] Dev-env spike: MineColonies citizen sitting on Create seat inside Loconautics train car
-- [~] REVIEW 10/11/12 (+14) — **reviews DELIVERED 2026-12-26 in `15_REVIEW_10_14.md`** (verdicts + 11-row decision list D1-D11) → awaiting user approve/edit, then promote picks to 02_MOD_LIST + 04_DECISION_LOG
+- [x] ~~REVIEW 10/11/12 (+14)~~ DONE 2026-12-26 — reviews in `15_REVIEW_10_14.md`; **user decisions received (D1-D6, D8-D11) → logged DEC-016..025, picks promoted to 02_MOD_LIST**. D7 (module granularity) OPEN: explanation delivered in chat, awaiting confirm
+- [ ] P0 spike (DEC-021a): citizen stat attachments minimal slice — 3 stats (job XP/morale/fatigue), save/load round-trip + one KubeJS MC Events hook proof — KILL CRITERIA: attachment API must survive round-trip
+- [ ] P0 spike (DEC-021b): Spec G train-commute — citizen on Create seat inside Loconautics car (existing tracker spike, now formally kill-criteria)
+- [ ] Test matrix (DEC-017): SNR + Loconautics + Sable in one dev world, shared track → then canonize trains
+- [ ] Integration test (DEC-020): Serene Seasons × MineColonies farming jobs × heating/clothing needs × Spec E bg-sim — before shipping season-dependent features
+- [ ] DESIGN TASK (DEC-019): era-adaptive conflict/raid system spec — scales to player's average era, more sophisticated than bandit reskin; Hordes Addon = candidate component; soft-era rule recorded in 03_PROGRESSION.md
+- [ ] CALIBRATION HARNESS (DEC-022): far-colony scripted decay must be validated against real near-player physics sim results — build during collapse milestone
 - [x] ~~P0 spike: Structurize runtime-generated blueprints~~ DONE 2026-12-25 — **PASSED, public-API only (DEC-013 OK)**: Route 1 = bundle/generate a structure pack (auto-discovered from mod jar via `discoverPackAtPath`) + custom buildings via `BuildingEntry`+`DeferredRegister`; Route 2 = in-memory `Blueprint` ctor + public `AbstractWorkOrder.setBlueprint()`. Details + caveats: `13_P0_SPIKE_RESULTS.md`
 - [x] ~~P0 spike: ghost-citizen cost model~~ DONE 2026-12-25 — **PASSED**: data layer is NOT the bottleneck — 10k ghosts = 0.216 ms/tick (0.4% of budget), 50k = 0.877 ms, ~393 B RAM each; binary saves ~176 B/citizen (chunked dirty-flag saves mandatory ≥25k). Details: `13_P0_SPIKE_RESULTS.md`
 - [x] ~~P0 (new, from Spike A): dev-env end-to-end proof~~ DONE 2026-12-25 — **`ROUND-TRIP: PASS` on a real dev server** (`./gradlew runServer`, MC 1.21.1 userdev + full MineColonies/Structurize stack booted). localRuntime wired (minecolonies/structurize/blockui/domum-ornamentum/multipiston, transitive=false, same pins). First run exposed 2 bugs, both ours: (1) jar-pack layout wrong (see next item), (2) checkCell arg-order bugs in the lab test itself (serialization was already lossless) → replaced hand-picked cells with full 125-cell structure comparison. NeoGradle gotcha: run DSL has no `jvmArgs()`. Details: `13_P0_SPIKE_RESULTS.md` §Runtime proof
@@ -36,7 +42,8 @@
 - ✅ **BuildingEntry API recon COMPLETE** (jar decompile via javap; cheat-sheet in `13_P0_SPIKE_RESULTS.md` §BuildingEntry recon) — minimal custom building = 3-method `AbstractBlockHut` subclass + `DefaultBuildingInstance` + `EmptyView` + `DeferredRegister.create(CommonMinecoloniesAPIImpl.BUILDINGS, "atlc_core")`. No circular-dependency risk (block's `getBuildingEntry()` only called at runtime; BE type reuses MineColonies' own `BUILDING`).
 - ✅ **Reviews delivered** → `15_REVIEW_10_14.md` (docs 10/11/12/14 verdicts + decision list D1-D11 with recommendations) → user to approve/edit
 - ✅ **License flipped to GPL-3.0-only (DEC-015)** per user directive "match MineColonies" — LICENSE (full GPL text), gradle.properties, README, docs 04/08 updated; DEC-010 (MIT) superseded
-- ⏭ NEXT: (1) user decisions D1-D11 → promote to 02/04; (2) license confirm → flip files if GPL; (3) implement the BuildingEntry building (recon done, straight to code)
+- ✅ **User decisions D1-D10 received + logged (DEC-016..025)**; doc 10 picks promoted to 02_MOD_LIST; D4 "soft eras" directive recorded in 03_PROGRESSION.md; D7 explanation delivered in chat (pending confirm)
+- ⏭ NEXT: (1) D7 confirm → Spec C granularity locked; (2) implement the BuildingEntry building (recon done, straight to code); (3) moddability audit of promoted mods (gates Trade Post + SupplyLines/KubeJS API pins)
 
 ## Backlog
 - [ ] Spec B: Universal Realistic Properties (fatigue, drag, mass)

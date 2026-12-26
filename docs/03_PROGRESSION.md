@@ -2,6 +2,13 @@
 Philosophy: continuous capability curve. Each era = new play mode + new materials;
 sub-levels = milestones, not grind walls. No era walls; gates are capability-based.
 
+> **SOFT-ERA DIRECTIVE (DEC-019, user 2026-12-26):** eras must NOT be hard-fixed, one-to-one
+> steps. Systems (raids/conflict especially, but the rule generalizes) should scale to the
+> **player's actual average era** — a tech-savvy player in Era 2 faces Era-2-appropriate
+> threats/opportunities, not Era-5 content on a timer. Era numbers are a CONTENT MENU and
+> pacing guide, not a lockstep wall. Design consequence: era-gated content needs
+> era-FLEXIBLE variants (see also raid system planning task in 05_TASK_TRACKER).
+
 | Era | Theme | New play mode introduced | Key materials/milestones |
 |---|---|---|---|
 | 1 | Craft & Found | Handcraft, basic machines, first citizen | wood/stone/charcoal iron, rough blueprints |

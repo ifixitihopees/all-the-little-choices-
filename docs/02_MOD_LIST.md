@@ -57,7 +57,32 @@ Status legend: OK = verified on 1.21.1 NeoForge | ? = needs verification | X = k
 6. Building Scaling (Spec F)
 7. NEW: MineColonies x Trains compat — citizens riding Create/Loconautics trains (Spec G)
 
+## Promoted 2026-12-26 (reviews doc 15, decisions D1-D11 -> DEC-016..025)
+| Mod | Role | Status / Notes |
+|---|---|---|
+| KubeJS MineColonies Events | Colony-event glue for Specs D/E (morale, policy, bg sim) — NOT a logistics mod (D1) | OK — promote; verify event coverage in moddability audit |
+| SupplyLines | Create<->MineColonies production bridge (D1: adopted ALONGSIDE KubeJS, complementary roles) | OK — promote; verify API stability |
+| JadeColonies | Colony/citizen tooltips (diegetic diagnostics, GDD 5.E) | OK — promote |
+| Pathfinding Edition | Citizen pathfinding fixes — prerequisite for commuting (Spec G) | OK — promote |
+| MineColonies Tweaks | Citizen tools + config QoL | OK — promote |
+| Serene Seasons + Serene Seasons Plus | Seasons, crop seasonality, heating demand (GDD 5.D) | OK — promote (D5); integration testing w/ farming jobs + Spec E is REQUIRED before shipping (DEC-020) |
+| Create Crafts & Additions | FE electricity bridge — canon Era 6->7 source | OK — promote; watch "Advanced Electricity" wire addon interplay |
+| Create: Central Kitchen | Food processing automation (food industry chain) | OK — promote |
+| Compatibility Addon | Cross-mod recipes + food-chain jobs (butcher/orchardist) | OK — promote |
+| Disable Abandoned Structures | World cleanliness for realism | OK — promote |
+
+## Conditional / deferred (do NOT promote yet)
+- Create: Steam 'n' Rails — D2 "let's see what happens": run SNR+Loconautics+Sable test matrix first; Loconautics stays canonical until proven otherwise (DEC-017)
+- Trade Post — biggest feature surface; moddability audit first; Era 3 candidate
+- The Hordes Addon — folded into the comprehensive era-adaptive raid/conflict system (DEC-019), not adopted standalone
+- MC for ComputerCraft — Era 7 candidate, revisit at Era 6 design time
+- SmallColonies / Cozy Apartments / ColonyRank — skipped (style/redundant)
+
+## Rejected
+- Spice of MC Life: Carrot — we build our own food-group model in Spec D (D3, DEC-018)
+
 ## Open decisions
 - [ ] Create Coasters 2.0 vs Create: Coasters Simulated — pick one
 - [ ] Buoyancy Tweaks vs High Seas vs Aero Ship Buoyancy — pick or combine (test in dev env)
 - [ ] Include Rubberworks? (rubber => airships/tires, fits progression)
+- [ ] D7 module granularity — room-level sockets recommended, user asked for explanation 2026-12-26, pending confirm
