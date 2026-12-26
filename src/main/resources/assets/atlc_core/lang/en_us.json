@@ -1,0 +1,6 @@
+{
+  "block.atlc_core.atlc_prototype_hut": "Prototype Hut",
+  "item.atlc_core.atlc_prototype_hut": "Prototype Hut",
+  "com.atlc_core.building.atlc_prototype_hut": "Prototype Hut",
+  "com.atlc_core.building.atlc_prototype_hut.desc": "A test building proving the custom MineColonies chain end-to-end. Not for survival use."
+}

@@ -13,7 +13,8 @@ Goal: longer & more enjoyable than GTNH via tech progression + worker/civilizati
 - **Jar-pack layout convention CONFIRMED:** `resources/blueprints/<modid>/<packname>/pack.json` (loader: `findResource("blueprints", modId)` + list subdir — proven by MineColonies' own jar). Game-dir packs at `<gamedir>/blueprints/<pack>/` auto-register at server start.
 - Spikes: A (runtime blueprints) PASSED + runtime-proven · B (ghost citizens 10k = 0.22 ms/tick) PASSED → doc 13
 - **Custom building registration P0 DONE 2026-12-26:** `atlc_core:atlc_prototype_hut` (AbstractBlockHut + BuildingEntry + DefaultBuildingInstance/EmptyView) — headless `BUILDING VERIFY: PASS` (entry in MineColonies BUILDINGS registry + block in BLOCK registry); class-presence guard keeps atlc_core bootable without MC. See doc 13 §Custom building milestone.
-- **NEXT P0 (first thing in a new chat):** in-world placement test — client assets (blockstate/model) + builder AI placing the hut with the lab's `testhut` blueprint.
+- **Client assets DONE 2026-12-26:** blockstate (4 facing variants) + model + placeholder texture + lang for `atlc_prototype_hut`, validated + in jar. **Spec C Addendum 3 DONE:** socket schema v0 + 12-room medieval catalog (furniture-quality hooks per DEC-028).
+- **NEXT P0 (first thing in a new chat):** (a) in-world placement test — builder AI placing the hut (needs colony-creation recon), or (b) Spec C graph-generator prototype (JSON schema first) — user pick.
 - Open decisions/brainstorm reviews: see 05_TASK_TRACKER.md NEXT UP (doc 14 Mothership/lived-in-world captured; 10/11/12 awaiting user review)
 
 ## File map

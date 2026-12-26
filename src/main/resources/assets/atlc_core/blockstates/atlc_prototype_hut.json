@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "atlc_core:block/atlc_prototype_hut",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "atlc_core:block/atlc_prototype_hut",
+      "y": 270
+    },
+    "facing=south": {
+      "model": "atlc_core:block/atlc_prototype_hut",
+      "y": 0
+    },
+    "facing=west": {
+      "model": "atlc_core:block/atlc_prototype_hut",
+      "y": 90
+    }
+  }
+}
