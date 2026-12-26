@@ -169,3 +169,118 @@ All three modes emit the SAME room-graph JSON:
 socket schema -> JSON schema file -> graph generator prototype -> flatten a generated
 5-room house through Spike A -> in-world builder test. (Hut registration + client assets
 done 2026-12-26 — see doc 13 §Custom building milestone.)
+
+---
+
+## Addendum 4 (2026-12-26): player customization layer — multi-slot walls, decor anchors, insulation (DEC-029)
+
+User directive: "make sure the player can add extra couches/chairs to the living room,
+add or remove windows, a wall can have multiple things, add an insulation factor — a
+really solid base that's easy to add things to." All four are schema-level, not code
+features: the room definition gains three systems, and every future addition
+(new room/furniture/wall type) is a DATA ENTRY, not Java.
+
+### 1. Wall strips — a wall can hold MANY elements
+Addendum 3's one-socket-per-face is upgraded: each wall face is a **strip of slots**
+(slot width = 1 grid unit; a 5-wide wall = 5 slots). Each slot holds one element:
+
+| element | slots | notes |
+|---|---|---|
+| `wall` | 1 | default; thermal coeff from MATERIAL tier (Spec B) |
+| `door` | 1-2 | walkable; 2-wide = carriage/gate ready |
+| `window` | 1 | light + aesthetics, LOW insulation; type is era-gated data |
+| `sealed` | 1 | factory port (conveyor/chute) |
+| `arrow_slit` | 1 | defense-era window variant |
+
+- **Add/remove windows = retrofit work orders** (mason/glazier job, materials = glass
+  + frame with Spec A quality) — cheap, structural untouched, same philosophy as the
+  DEC-027 utility retrofits. Load-bearing changes (widen door, remove wall) still
+  route through Spec F load-path checks + bracing.
+- Wall strips are part of the room's SAVED state — a renovated window persists.
+
+### 2. Decor anchors — "add extra couches, chairs, or something"
+Every room definition carries **anchor points**: floor anchors (grid cells) + wall
+anchors (mount points for shelves/paintings/torches). Two furniture layers:
+- **Default set** (from the room catalog) — pre-placed at anchors when built.
+- **Player extras** — ANY catalog furniture whose `fits` tags match the room's tags
+  (`living`, `sleeping`, `workshop`, ...) placed on FREE anchors. Capacity is
+  physical: a 3x3 latrine has 2 anchors; you cannot sofa it into a lounge.
+- Furniture items are REAL ITEMS (DEC-028 furniture-maker industry produces them):
+  craft/buy a couch -> place it in the room (consumes the item) -> comfort rises.
+  The industry chain literally feeds the home.
+- New room status fields (extends Addendum 2's per-room state):
+  `comfort` (sum of placed items' comfort values, quality-weighted) and
+  `aesthetics` (quality x count-within-capacity x cleanliness).
+  Spec D morale reads: f(comfort, cleanliness, lighting, heating, crowding).
+- Decor items can carry modifiers: curtains (+insulation night), shutters
+  (+insulation when closed), rugs (+comfort, -cleanliness speed), plants (+aesthetics).
+
+### 3. Insulation factor — thermal realism with teeth
+Per-room `insulation` is DERIVED, not hand-set:
+- Each wall element has a **U-value** (thermal transmittance) = element type x material
+  tier — Spec B's material properties (thermal conductivity data component) are the
+  source numbers; placeholders tuned in dev world per the D8 real-simulation rule.
+- `room_heat_loss = sum(element U x area) x deltaT x volume_factor`
+- Interior adjacency: a wall shared with a HEATED room gets effective U x ~0.3
+  (heat sharing) — compact layouts are genuinely warmer; corner rooms bleed.
+- Windows are the tradeoff knob: more glass = more light + aesthetics, more heat loss.
+  Era-gated window data: shuttered/oiled-cloth (medieval, mediocre) -> glass panes
+  (rich) -> double glazing (far era). Shutters/curtains as decor items give the
+  player mid-game insulation tuning without rebuilding.
+- **Fuel consequence (Addendum 2 energy layer):** heat-source rooms burn fuel
+  proportional to their heating zone's total loss; poor insulation = bigger boiler
+  demand per winter. Serene Seasons integration (DEC-020): winter deltaT spikes make
+  insulation the difference between a cozy hall and a frozen bedroom — bottleneck
+  rule (DEC-027) means ONE poorly insulated room tanks that sleeper's morale.
+- Retrofits: interior insulation lining / window upgrades = work orders (era-gated
+  materials), matching the cheap-retrofit philosophy.
+
+### 4. Extensibility rule — solid base, easy to add to
+- **Everything is data**: rooms, furniture, wall elements, window types, insulation
+  materials = JSON catalog entries with `era_min/era_max` (soft-era gating is DATA,
+  DEC-019 — not separate schemas).
+- **Additive-only schema versioning**: `schema_version: 1`; new fields are optional
+  with defaults; old saves/composites keep loading.
+- **Positional, never hardcoded**: anchors/slots are coordinates in the room data —
+  a modpack addon can add a room type or furniture family without touching atlc_core.
+- New content checklist = (1) JSON catalog entry, (2) blueprint/skin, (3) done.
+  Java only for genuinely new MECHANICS.
+
+### Example shape — living_room (illustrative, not final data)
+```json
+{
+  "schema_version": 1,
+  "id": "living_room",
+  "era": {"min": 1},
+  "footprint": [5, 5],
+  "tags": ["habitation", "living"],
+  "satisfies": ["shelter", "morale", "heat"],
+  "walls": {
+    "north": [{"slot": 1, "element": "window", "window_type": "pane"},
+              {"slot": 3, "element": "window", "window_type": "pane"}],
+    "south": [{"slot": 2, "element": "door"}],
+    "east":  [{"slot": 0, "element": "wall"}],
+    "west":  [{"slot": 4, "element": "utility", "accepts": ["steam_heat"]}]
+  },
+  "anchors": {
+    "floor": [{"pos": [1, 1], "default": "table"}, {"pos": [3, 1], "default": "chair"}],
+    "wall":  [{"mount": "north", "slot": 2, "default": "shelf"}]
+  },
+  "furniture_pool": ["sofa", "armchair", "rug", "bookshelf", "painting", "candles"],
+  "insulation": {"derived": "from_walls"}
+}
+```
+(omitted slots default to `wall`; windows on north wall = 2 light sources on ONE wall —
+the "a wall can have multiple" case, by construction.)
+
+### Validator additions (extends Addendum 3 rules 1-8)
+9. Anchor capacity: placed furniture count <= free anchors (no overlap)
+10. Slot capacity: elements fit the wall strip (door needs its width, etc.)
+11. Heating coverage (rule 4 upgraded) computes loss WITH insulation — a draughty
+    room may fail coverage even next to a hearth (it needs more heat output)
+
+### Cross-references
+Spec B (material thermal conductivity = U-value source) · DEC-020 Serene Seasons
+(winter deltaT) · DEC-027 (per-room state + cheap retrofits) · DEC-028 (furniture
+items are the industry's output) · Spec D (morale formula consumes comfort) ·
+Spec F (structural wall changes).
