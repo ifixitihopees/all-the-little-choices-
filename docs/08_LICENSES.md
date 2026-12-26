@@ -75,7 +75,10 @@ our own addon. Minor, but unusual; keep in mind for localization work.
 - If we ever patch MBD2/KubeJS code directly and redistribute, those patches stay
   LGPL/GPL. Prefer config/datapack/addon-jar approaches.
 
-## Our own mods — license recommendation
-- Recommend MIT for all our addon code (max compatibility, friendly to contributors).
+## Our own mods — license (DECIDED 2026-12-26, DEC-015)
+- **GPL-3.0-only for all our addon code** — supersedes the earlier MIT recommendation (DEC-010).
+  User directive: match MineColonies (verified GPL-3.0, as is Structurize — GitHub API 2026-12-26).
+- Rationale: atlc_core compiles against MineColonies/Structurize public APIs; same-license =
+  zero derivative-work debate. MIT mods (Create etc.) remain fine as runtime deps (MIT → GPL input OK).
 - We own 100% of our assets — no ARR problems on our side.
-- DECISION PENDING (user): confirm license for our custom addons.
+- Files: LICENSE, gradle.properties (mod_license → neoforge.mods.toml), README — all updated 2026-12-26.

@@ -47,7 +47,12 @@ curl -L -o gradle/wrapper/gradle-wrapper.jar https://raw.githubusercontent.com/g
 
 ## License
 
-Code: MIT (pending final confirmation — see docs/04_DECISION_LOG.md).
-Based on the NeoForge MDK template (c) NeoForged, MIT.
-This repo does NOT bundle any third-party mod jars — see docs/08_LICENSES.md
-before adding any.
+**Code: GPL-3.0-only** (DEC-015, 2026-12-26 — supersedes DEC-010's MIT; see
+docs/04_DECISION_LOG.md). Rationale: align with MineColonies/Structurize (both GPL-3.0),
+whose public APIs atlc_core compiles against — a clean, unambiguous license boundary.
+Based on the NeoForge MDK template (c) NeoForged, MIT (unmodified template portions).
+
+**Dependency licenses (verified 2026-12-26 via GitHub API):** MineColonies + Structurize =
+GPL-3.0; Create = MIT; Multiblocked2/KubeJS = LGPL-3.0. This repo does NOT bundle or fork
+any third-party mod jars — atlc_core uses `compileOnly` API deps and ships as a separate jar.
+Full table: docs/08_LICENSES.md.

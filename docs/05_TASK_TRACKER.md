@@ -9,9 +9,9 @@
 - [x] ~~Verify mod compatibility table~~ DONE 2026-12-25 — everything verified OK, see 02_MOD_LIST.md
 - [x] ~~Investigate Create-Loconautics source~~ DONE 2026-12-25 — rider API EXISTS (entity-generic), IDockable cargo API, CC:Tweaked schedule API. See Spec G + 08_LICENSES.md
 - [ ] License loose ends: check CF distribution rights for Waterworks + Sable Physics Compat (ARR); check Create: Aviate license on CF page (bot-blocked)
-- [ ] DECISION: license for our own custom addons (recommend MIT)
+- [x] ~~DECISION: license for our own custom addons~~ DONE 2026-12-26 — **GPL-3.0-only (DEC-015)**, user directive "match MineColonies" (verified GPL-3.0 via GitHub API). Supersedes DEC-010 (MIT). Files flipped: LICENSE (full GPL text), gradle.properties, README, docs 04/08.
 - [ ] Dev-env spike: MineColonies citizen sitting on Create seat inside Loconautics train car
-- [ ] REVIEW 10_MOD_CANDIDATES.md + 11_MINECOLONIES_EXTENSION_IDEAS.md + 12_PROCEDURAL_CITY_IDEAS.md (brainstorm docs, 2026-12-25) → promote picks to 02_MOD_LIST + 04_DECISION_LOG
+- [~] REVIEW 10/11/12 (+14) — **reviews DELIVERED 2026-12-26 in `15_REVIEW_10_14.md`** (verdicts + 11-row decision list D1-D11) → awaiting user approve/edit, then promote picks to 02_MOD_LIST + 04_DECISION_LOG
 - [x] ~~P0 spike: Structurize runtime-generated blueprints~~ DONE 2026-12-25 — **PASSED, public-API only (DEC-013 OK)**: Route 1 = bundle/generate a structure pack (auto-discovered from mod jar via `discoverPackAtPath`) + custom buildings via `BuildingEntry`+`DeferredRegister`; Route 2 = in-memory `Blueprint` ctor + public `AbstractWorkOrder.setBlueprint()`. Details + caveats: `13_P0_SPIKE_RESULTS.md`
 - [x] ~~P0 spike: ghost-citizen cost model~~ DONE 2026-12-25 — **PASSED**: data layer is NOT the bottleneck — 10k ghosts = 0.216 ms/tick (0.4% of budget), 50k = 0.877 ms, ~393 B RAM each; binary saves ~176 B/citizen (chunked dirty-flag saves mandatory ≥25k). Details: `13_P0_SPIKE_RESULTS.md`
 - [x] ~~P0 (new, from Spike A): dev-env end-to-end proof~~ DONE 2026-12-25 — **`ROUND-TRIP: PASS` on a real dev server** (`./gradlew runServer`, MC 1.21.1 userdev + full MineColonies/Structurize stack booted). localRuntime wired (minecolonies/structurize/blockui/domum-ornamentum/multipiston, transitive=false, same pins). First run exposed 2 bugs, both ours: (1) jar-pack layout wrong (see next item), (2) checkCell arg-order bugs in the lab test itself (serialization was already lossless) → replaced hand-picked cells with full 125-cell structure comparison. NeoGradle gotcha: run DSL has no `jvmArgs()`. Details: `13_P0_SPIKE_RESULTS.md` §Runtime proof
@@ -31,6 +31,12 @@
 
 ## Blocked
 - (none)
+
+## Session log 2026-12-26
+- ✅ **BuildingEntry API recon COMPLETE** (jar decompile via javap; cheat-sheet in `13_P0_SPIKE_RESULTS.md` §BuildingEntry recon) — minimal custom building = 3-method `AbstractBlockHut` subclass + `DefaultBuildingInstance` + `EmptyView` + `DeferredRegister.create(CommonMinecoloniesAPIImpl.BUILDINGS, "atlc_core")`. No circular-dependency risk (block's `getBuildingEntry()` only called at runtime; BE type reuses MineColonies' own `BUILDING`).
+- ✅ **Reviews delivered** → `15_REVIEW_10_14.md` (docs 10/11/12/14 verdicts + decision list D1-D11 with recommendations) → user to approve/edit
+- ✅ **License flipped to GPL-3.0-only (DEC-015)** per user directive "match MineColonies" — LICENSE (full GPL text), gradle.properties, README, docs 04/08 updated; DEC-010 (MIT) superseded
+- ⏭ NEXT: (1) user decisions D1-D11 → promote to 02/04; (2) license confirm → flip files if GPL; (3) implement the BuildingEntry building (recon done, straight to code)
 
 ## Backlog
 - [ ] Spec B: Universal Realistic Properties (fatigue, drag, mass)

@@ -103,3 +103,55 @@ Memory (heap delta): **~393 bytes per ghost** → 10k ≈ 3.8 MB · 50k ≈ 18.8
 - Game-dir packs (`<gamedir>/blueprints/<pack>/`) are auto-registered at server start by the same loader → on 2nd+ runs the lab's `discoverPackAtPath` throws "already registered" (caught, logged as warn; harmless).
 - NeoGradle 7 run DSL has no `jvmArgs()` on the run object (build error if used); default heap is fine for the lab.
 - Lab is config-gated (`blueprintLab=true`, COMMON config) and guarded by `ModList.isLoaded("structurize")` — safe for production runs without the stack.
+
+---
+
+## §BuildingEntry recon (2026-12-26) — API cheat-sheet for the custom-building milestone
+
+Method: javap decompile of the pinned minecolonies-1.1.1457 jar (no source needed).
+All findings verified against the actual jar; nothing here is guesswork.
+
+**The 4 pieces of a minimal custom building:**
+
+1. **Block** — subclass com.minecolonies.api.blocks.AbstractBlockHut (concrete pattern from
+   BlockHutSwineHerder = literally 3 methods):
+
+       public class ATLCPrototypeHut extends AbstractBlockHut<ATLCPrototypeHut> {
+           public ATLCPrototypeHut() { super(); }            // no-arg ctor is the vanilla pattern
+           @Override public String getHutName() { return "atlc_prototype_hut"; }
+           @Override public BuildingEntry getBuildingEntry() { return ATLCBuildings.PROTOTYPE_HUT.get(); }
+       }
+
+   AbstractBlockHut has NO remaining abstract methods. newBlockEntity() reuses MineColonies'
+   own MinecoloniesTileEntities.BUILDING BE type — no custom BlockEntity registration needed.
+
+2. **Building (server)** — reuse com.minecolonies.core.colony.buildings.DefaultBuildingInstance:
+   new DefaultBuildingInstance(IColony, BlockPos, String schematicName, int maxLevel).
+   Schematic name is a plain string (e.g. "farmer" in MC's own code) — does NOT need to resolve
+   at registration; only at build time.
+
+3. **View (client)** — reuse com.minecolonies.core.colony.buildings.views.EmptyView:
+   new EmptyView(IColonyView, BlockPos) (no extra methods).
+
+4. **Entry + registration** — BuildingEntry.Builder:
+   setRegistryName(ResourceLocation) · setBuildingBlock(AbstractColonyBlock) ·
+   setBuildingProducer(BiFunction<IColony,BlockPos,IBuilding>) ·
+   setBuildingViewProducer(Supplier<BiFunction<IColonyView,BlockPos,IBuildingView>>) ·
+   createBuildingEntry().
+   Registry key (public API!): com.minecolonies.apiimp.CommonMinecoloniesAPIImpl.BUILDINGS
+   = ResourceKey<Registry<BuildingEntry>> -> DeferredRegister.create(CommonMinecoloniesAPIImpl.BUILDINGS,
+   "atlc_core"), registered to the mod event bus in the mod constructor. (MC itself uses
+   ModBuildingsInitializer.DEFERRED_REGISTER, also public, but own-register keeps our namespace.)
+
+**Circular block<->entry dependency is SAFE:** getBuildingEntry() is called ONLY at runtime
+(newBlockEntity, setPlacedBy), never during registration (verified in bytecode). DeferredHolder
+lazy .get() breaks the cycle. Registry order is also on our side: custom registries (BUILDINGS)
+fire AFTER vanilla (BLOCKS/ITEMS), so the entry's supplier can safely call ATLCBlocks.PROTOTYPE_HUT.get().
+
+**Gotchas:**
+- Headless runServer does NOT load blockstate/model JSON — a custom block can boot without
+  assets; client rendering would need blockstates/ + models/ (follow-up task).
+- Mod-absent safety: wrap the building registration in a class-presence guard
+  (Class.forName("com.minecolonies...") or ModList check) so atlc_core still boots without MC —
+  same pattern as the blueprint lab guard.
+- BuildingEntry.ModuleProducer exists for worker modules — not needed for the prototype hut.
