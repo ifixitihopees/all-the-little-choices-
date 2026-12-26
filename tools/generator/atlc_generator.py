@@ -31,7 +31,7 @@ MATERIALS = {
     "minecraft:bricks":          {"k": 0.85, "color": "#965c4a"},
     "minecraft:mud_bricks":      {"k": 0.90, "color": "#8f6f56"},
     "minecraft:packed_mud":      {"k": 0.90, "color": "#9c7c5e"},
-    "minecraft:concrete":        {"k": 1.50, "color": "#8e8e8e"},
+    "minecraft:gray_concrete":        {"k": 1.50, "color": "#8e8e8e"},
     "minecraft:deepslate_tiles": {"k": 1.90, "color": "#2c2c33"},
     "atlc:wattle_and_daub":      {"k": 0.60, "color": "#c9b287"},
     "atlc:cob":                  {"k": 0.85, "color": "#a08258"},
@@ -96,12 +96,12 @@ ERAS = {
     "modern": {
         "ach": 0.5, "glass_u": 1.2, "heat_src_w": 8000,
         "beam": {"material": "atlc:steel_beam", "span": 14},
-        "foundation": "minecraft:concrete",
-        "chimney": "minecraft:concrete",
+        "foundation": "minecraft:gray_concrete",
+        "chimney": "minecraft:gray_concrete",
         "walls": {
-            "poor":     [["minecraft:concrete", 1]],
-            "standard": [["minecraft:concrete", 1], ["atlc:insulation_board", 1], ["atlc:gypsum_board", 1]],
-            "rich":     [["minecraft:concrete", 2], ["atlc:insulation_board", 2], ["atlc:gypsum_board", 1]],
+            "poor":     [["minecraft:gray_concrete", 1]],
+            "standard": [["minecraft:gray_concrete", 1], ["atlc:insulation_board", 1], ["atlc:gypsum_board", 1]],
+            "rich":     [["minecraft:gray_concrete", 2], ["atlc:insulation_board", 2], ["atlc:gypsum_board", 1]],
         },
         "windows": {
             "living": [(2, 2, 1)], "bedroom": [(1, 2, 1)], "kitchen": [(1, 2, 1)],
@@ -527,7 +527,7 @@ def generate(cfg):
             "pitch": roof_cfg.get("pitch", "gable_45" if h <= 4 else "gable_30"),
             "material": roof_cfg.get("material", "atlc:thatch" if cfg["era"] == "medieval"
                                       else "atlc:slate_shingle" if cfg["era"] == "renaissance"
-                                      else "minecraft:concrete"),
+                                      else "minecraft:gray_concrete"),
             "insulation_layer": None,
             "drainage": "none" if cfg["era"] == "medieval" else "gutters",
             "overhang": 0,

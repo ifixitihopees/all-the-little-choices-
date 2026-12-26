@@ -72,6 +72,7 @@ Status legend: OK = verified on 1.21.1 NeoForge | ? = needs verification | X = k
 | Disable Abandoned Structures | World cleanliness for realism | OK — promote |
 
 ## Conditional / deferred (do NOT promote yet)
+- Domum Ornamentum (DO) — researched 2026-12-26 (user interest: "fancy roof blocks"): **already in dev classpath** (`compileOnly` + `localRuntime` 1.0.223-snapshot; latest v1.21.1-1.0.231), GPL-3.0 (ldtteam). Architect's Cutter + combinatorial shingles/framed/pillars/doors; crafters learn DO recipes. Top candidate = physical stand-in for `atlc:` roof/wall design materials. See 10_MOD_CANDIDATES §A
 - Create: Steam 'n' Rails — D2 "let's see what happens": run SNR+Loconautics+Sable test matrix first; Loconautics stays canonical until proven otherwise (DEC-017)
 - Trade Post — biggest feature surface; moddability audit first; Era 3 candidate
 - The Hordes Addon — folded into the comprehensive era-adaptive raid/conflict system (DEC-019), not adopted standalone
@@ -85,4 +86,5 @@ Status legend: OK = verified on 1.21.1 NeoForge | ? = needs verification | X = k
 - [ ] Create Coasters 2.0 vs Create: Coasters Simulated — pick one
 - [ ] Buoyancy Tweaks vs High Seas vs Aero Ship Buoyancy — pick or combine (test in dev env)
 - [ ] Include Rubberworks? (rubber => airships/tires, fits progression)
+- [ ] Adopt Domum Ornamentum as the physical block source for Spec C materials (shingles/frames)? — researched 2026-12-26, already in dev localRuntime; see 10_MOD_CANDIDATES §A
 - [x] ~~D7 module granularity~~ DECIDED 2026-12-26 — room-level sockets CONFIRMED + dual-mode (manual pick w/ add-later rooms AND "meet requirements" auto-compose), DEC-026, see Spec C addendum

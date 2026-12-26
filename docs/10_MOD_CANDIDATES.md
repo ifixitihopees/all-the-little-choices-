@@ -20,6 +20,7 @@ Status: IDEAS — NOT yet verified or added. Verify each on CurseForge/Modrinth
 | MineColoniesXCreateMod | 6.4K | Links Create stock networks to MC delivery | Spec G supply lines | Medium — same overlap |
 | ColonyRank | 901 | Colony progression ranking | Era tracking (maybe redundant with our sub-levels) | Low |
 | Disable Abandoned Structures | 25K | Stops MC worldgen ruined towns | World cleanliness for realism | Low |
+| Domum Ornamentum (DO) | 59.2M (CF) | Combinatorial ornamental blocks: **Architect's Cutter** (main + ≤2 support materials) → framed blocks, **shingles (roofs)**, pillars, doors, lights; 16M+ combos; MineColonies crafters learn DO recipes (Sawmill→wood, Stonemason→stone); compat tags let other mods' blocks join | Spec C roof/wall material variety = **physical stand-ins for `atlc:` design materials**; Era 1-2 crafter progression (DEC-028 quality chains) | **Low — VERIFIED 2026-12-26:** GPL-3.0 (ldtteam, same team as MineColonies/Structurize); v1.21.1-1.0.231 on GitHub; **already in our dev `localRuntime` (1.0.223-snapshot)**. User interest: "fancy roof blocks with some table". PROMOTE decision: user |
 | The Hordes Addon | 32K | Moves horde spawns away from colony | Zero-magic realism: raids must feel plausible, not fantastical | Medium — decide raid policy first (see below) |
 
 ## B. World / realism layer

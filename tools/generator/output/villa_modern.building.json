@@ -708,7 +708,7 @@
       "wall_id": "living_0:assembly",
       "layers": [
         {
-          "material": "minecraft:concrete",
+          "material": "minecraft:gray_concrete",
           "thickness": 1,
           "thermal_conductivity": 1.5,
           "structural": true
@@ -743,7 +743,7 @@
       "wall_id": "kitchen_1:assembly",
       "layers": [
         {
-          "material": "minecraft:concrete",
+          "material": "minecraft:gray_concrete",
           "thickness": 1,
           "thermal_conductivity": 1.5,
           "structural": true
@@ -778,7 +778,7 @@
       "wall_id": "bedroom_2:assembly",
       "layers": [
         {
-          "material": "minecraft:concrete",
+          "material": "minecraft:gray_concrete",
           "thickness": 1,
           "thermal_conductivity": 1.5,
           "structural": true
@@ -813,7 +813,7 @@
       "wall_id": "bedroom_3:assembly",
       "layers": [
         {
-          "material": "minecraft:concrete",
+          "material": "minecraft:gray_concrete",
           "thickness": 1,
           "thermal_conductivity": 1.5,
           "structural": true
@@ -848,7 +848,7 @@
       "wall_id": "workshop_4:assembly",
       "layers": [
         {
-          "material": "minecraft:concrete",
+          "material": "minecraft:gray_concrete",
           "thickness": 1,
           "thermal_conductivity": 1.5,
           "structural": true
@@ -883,7 +883,7 @@
       "wall_id": "storage_5:assembly",
       "layers": [
         {
-          "material": "minecraft:concrete",
+          "material": "minecraft:gray_concrete",
           "thickness": 1,
           "thermal_conductivity": 1.5,
           "structural": true

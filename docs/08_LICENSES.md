@@ -15,6 +15,7 @@ Verified via Modrinth API / GitHub API / raw LICENSE files.
 | Multiblocked2 | LGPL-3.0-only | — | OK (unmodified) | |
 | MineColonies | GPL-3.0 | — | OK (unmodified) | |
 | Structurize | GPL-3.0 | — | OK (unmodified) | |
+| Domum Ornamentum | GPL-3.0 | — | OK (unmodified; already in dev localRuntime 1.0.223-snapshot) | ldtteam — same team as MineColonies; VERIFIED 2026-12-26 |
 | KubeJS | LGPL-3.0-only | — | OK | |
 | Create: Rubberworks | MIT | — | OK | github.com/hadron13/Rubberworks |
 | Create Coasters (blockninja124) | MIT | — | OK | |

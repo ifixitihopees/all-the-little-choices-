@@ -6,12 +6,18 @@ Run:  python3 tools/panel/server.py   (binds 127.0.0.1:8765, then open in browse
 import http.client  # noqa (kept for parity with sandbox conventions)
 import base64
 import gzip
-import json, os, struct, subprocess, threading, time
+import json, os, struct, subprocess, sys, threading, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+BP_DIR = os.path.join(REPO, "runs", "server", "blueprints", "atlc_gen", "structures")
+sys.path.insert(0, os.path.join(REPO, "tools", "generator"))
+try:
+    from atlc_generator import MATERIALS as GEN_MATERIALS  # single source of truth for viewer colors/roof flags
+except Exception:
+    GEN_MATERIALS = {}
 STATE_FILE = os.path.join(HERE, "state.json")
 FEATURES_FILE = os.path.join(HERE, "features.json")
 BUILD_LOG = os.path.join(HERE, "build.log")
@@ -340,7 +346,7 @@ class Handler(BaseHTTPRequestHandler):
             if not name:
                 self._send(400, {"error": "missing name parameter"})
                 return
-            bp_path = os.path.join(REPO, "runs", "server", "blueprints", "atlc_gen", "structures", f"{name}.blueprint")
+            bp_path = os.path.join(BP_DIR, f"{name}.blueprint")
             if not os.path.isfile(bp_path):
                 self._send(404, {"error": f"blueprint '{name}' not found"})
                 return
@@ -351,6 +357,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, parsed)
             except Exception as e:
                 self._send(500, {"error": f"failed to parse blueprint: {e}"})
+        elif u.path == "/api/blueprints":
+            try:
+                names = sorted(f[:-len(".blueprint")] for f in os.listdir(BP_DIR) if f.endswith(".blueprint"))
+            except OSError:
+                names = []
+            self._send(200, {"names": names})
+        elif u.path == "/api/materials":
+            self._send(200, GEN_MATERIALS)
         else:
             self._send(404, {"error": "not found"})
 
