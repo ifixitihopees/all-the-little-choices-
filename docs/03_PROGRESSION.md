@@ -21,5 +21,13 @@ sub-levels = milestones, not grind walls. No era walls; gates are capability-bas
 | 8 | Jet & Space | Creating Space rockets, cryogenics | cryo propellants, orbital logistics |
 | 9 | Far Future / Mega-City | Background-sim mega cities, generational citizens | ultimate parametric alloys, self-expanding blueprints |
 
+> **QUALITY-DRIVEN INDUSTRIES GOAL (DEC-028, user 2026-12-26):** new industries whose OUTPUT
+> QUALITY is derived from INPUT quality — **furniture first**. The chain: better materials
+> (Spec A data components) -> furniture-maker industry produces furniture with quality stats
+> -> furniture quality feeds per-room state (Spec C addendum 2) -> room quality feeds citizen
+> morale/innovation/sickness (Spec D). Generalize to every industry: tools, alloys, components
+> — "what you make things OUT OF" must matter, not just "what you make". Candidate colony
+> job/building: furniture maker (Era 2-3 era-menu candidate, soft-era per DEC-019).
+
 Each era has 7 sub-levels: milestone quests + structural/citizen upgrades.
 TODO: define the 7 sub-level slots (e.g., 1: unlock, 2: scale x2, 3: new material, ...)

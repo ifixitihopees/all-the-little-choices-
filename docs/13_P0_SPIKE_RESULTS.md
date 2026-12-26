@@ -155,3 +155,27 @@ fire AFTER vanilla (BLOCKS/ITEMS), so the entry's supplier can safely call ATLCB
   (Class.forName("com.minecolonies...") or ModList check) so atlc_core still boots without MC —
   same pattern as the blueprint lab guard.
 - BuildingEntry.ModuleProducer exists for worker modules — not needed for the prototype hut.
+
+## §Custom building milestone (2026-12-26) — prototype hut registration PASSED
+
+**Result: `atlc_core:atlc_prototype_hut` registered on the live dev server — first real content piece on the proven MineColonies chain.**
+
+Code (all in `com.allthechoices.core.building`):
+- `ATLCPrototypeHut` — `AbstractBlockHut` subclass, 3 recon methods + `getRegistryName()` override (see gotcha #2)
+- `ATLCBlocks` — `DeferredRegister` BLOCKS/ITEMS under `atlc_core`
+- `ATLCBuildings` — `DeferredRegister.create(CommonMinecoloniesAPIImpl.BUILDINGS, "atlc_core")`; entry = `BuildingEntry.Builder` + `DefaultBuildingInstance(colony, pos, "testhut", 1)` + `EmptyView` (schematic = lab's `atlc_gen` pack file)
+- `ATLCMineColoniesIntegration` — class-presence-gated register + `verifyBuildingRegistration(ServerLevel)` (checks BOTH the MineColonies BUILDINGS registry and the vanilla BLOCK registry via `registryAccess().registryOrThrow(...)`)
+- `ATLCCore` — `hasMineColonies()` guard (`Class.forName(..., false, loader)` = classpath check without initializing MC classes) wires registration in the constructor + verify at `ServerStartedEvent`; mod-absent boot path unchanged
+
+Runtime proof (`./gradlew runServer`, 2026-12-26):
+```
+[ATLC Core] MineColonies integration: registering custom building content 'atlc_core:atlc_prototype_hut'.
+[ATLC Core] BUILDING VERIFY: PASS — 'atlc_core:atlc_prototype_hut' registered: block in BLOCK registry=true, hutName=atlc_prototype_hut, translationKey=com.atlc_core.building.atlc_prototype_hut
+```
+
+**New API gotchas found (1.21.1 / NeoForge 21.1):**
+1. Vanilla registry keys are `net.minecraft.core.registries.Registries.BLOCK` / `.ITEM` — **singular**, and NOT on `net.minecraft.core.Registry` (compile error otherwise). `NeoForgeRegistries.Keys` only holds NeoForge's OWN registries.
+2. `AbstractColonyBlock.getRegistryName()` **hardcodes `new ResourceLocation("minecolonies", getHutName())`** (bytecode-verified) — a helper for MC's manual `registerBlock` path. We don't use that path (DeferredRegister registers under `atlc_core` correctly), but we override `getRegistryName()` on the hut so MC-internal consumers see the real id.
+3. `Registry` lookup: use `getOptional(ResourceLocation).orElse(null)` (clean); `getValue` does not exist in this mapping.
+
+**Remaining (tracked):** client assets (blockstate/model JSON — headless server never loads them), in-world placement test with builder AI consuming the lab's `testhut` blueprint, translation key (`com.atlc_core.building.atlc_prototype_hut` is the auto-derived default).

@@ -12,7 +12,8 @@ Goal: longer & more enjoyable than GTNH via tech progression + worker/civilizati
 - **DEV-ENV RUNTIME PROOF PASSED:** `./gradlew runServer` boots real MC 1.21.1 + full MineColonies/Structurize stack; `ATLCBlueprintLab` logs `ROUND-TRIP: PASS` (full 125-cell lossless compare) and `atlc_proto auto-discovered: YES`. localRuntime = minecolonies/structurize/blockui/domum-ornamentum/multipiston (transitive=false)
 - **Jar-pack layout convention CONFIRMED:** `resources/blueprints/<modid>/<packname>/pack.json` (loader: `findResource("blueprints", modId)` + list subdir — proven by MineColonies' own jar). Game-dir packs at `<gamedir>/blueprints/<pack>/` auto-register at server start.
 - Spikes: A (runtime blueprints) PASSED + runtime-proven · B (ghost citizens 10k = 0.22 ms/tick) PASSED → doc 13
-- **NEXT P0 (first thing in a new chat):** one custom `BuildingEntry` building — first real content on the proven chain (DeferredRegister + blueprint from atlc_proto or runtime-generated, verify in-world placement).
+- **Custom building registration P0 DONE 2026-12-26:** `atlc_core:atlc_prototype_hut` (AbstractBlockHut + BuildingEntry + DefaultBuildingInstance/EmptyView) — headless `BUILDING VERIFY: PASS` (entry in MineColonies BUILDINGS registry + block in BLOCK registry); class-presence guard keeps atlc_core bootable without MC. See doc 13 §Custom building milestone.
+- **NEXT P0 (first thing in a new chat):** in-world placement test — client assets (blockstate/model) + builder AI placing the hut with the lab's `testhut` blueprint.
 - Open decisions/brainstorm reviews: see 05_TASK_TRACKER.md NEXT UP (doc 14 Mothership/lived-in-world captured; 10/11/12 awaiting user review)
 
 ## File map
