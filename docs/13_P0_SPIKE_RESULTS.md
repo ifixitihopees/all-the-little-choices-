@@ -76,7 +76,30 @@ Memory (heap delta): **~393 bytes per ghost** → 10k ≈ 3.8 MB · 50k ≈ 18.8
 ---
 
 ## Next steps arising
-1. **Dev-env prototype (new P0):** Route 1 end-to-end — custom structure pack in our jar + one `BuildingEntry` building + runtime-generated `.blueprint` round-trip test (`writeBlueprintToNBT` → read back → compare).
+1. ~~**Dev-env prototype (new P0):** Route 1 end-to-end~~ **DONE 2026-12-25 — see §Runtime proof below** (round-trip passed; `BuildingEntry` building is the remaining content piece).
 2. **MC-integrated ghost tick measurement** (attachments live) before the first scale milestone.
 3. Copy `pack.json` schema from a vanilla structure pack; document it in Spec F (procedural buildings).
 4. Decide level-file naming convention for upgrades (`<name><level>.blueprint`).
+
+---
+
+## Runtime proof — 2026-12-25 (dev-env end-to-end, P0 CLOSED)
+
+**Setup:** full MineColonies stack (minecolonies 1.1.1457 / structurize 1.0.837 / blockui / domum-ornamentum / multipiston) moved onto `localRuntime` in build.gradle (same pins, `transitive=false`); `./gradlew runServer` boots a real MC 1.21.1 NeoForge userdev dedicated server. MineColonies + Structurize both load and register their own packs (Colonial, Shire, …) before our lab runs at `ServerStartedEvent`.
+
+**First run — 2 failures, both ours (stack worked):**
+1. `atlc_proto` not auto-discovered. Root cause: wrong layout. `ServerStructurePackLoader.onServerStarting` calls `findResource("blueprints", modId)` and lists the returned subdir; MineColonies' own jar ships `blueprints/minecolonies/<pack>/pack.json`. **Convention: `resources/blueprints/<modid>/<packname>/pack.json`.** Fixed by moving the pack to `blueprints/atlc_core/atlc_proto/`.
+2. ROUND-TRIP: FAIL on 2 of 5 hand-picked cell checks — arg-order bugs in `checkCell` (takes `(y,z,x)`, calls passed `(x,y,z)`-ish). The read-back values were *correct for the cells actually queried* → serialization was lossless. Fixed by replacing spot checks with a full 125-cell compare against `synthesizeCell`.
+
+**Second run — the proof:**
+```
+[Structurize IO Worker] Registered structure pack: atlc_proto
+[ATLC Blueprint Lab] jar-bundled pack 'atlc_proto' auto-discovered: YES
+[ATLC Blueprint Lab] wrote …/runs/server/blueprints/atlc_gen/structures/testhut.blueprint (262 bytes)
+[ATLC Blueprint Lab] ROUND-TRIP: PASS — synthesized blueprint survived write -> pack -> read-back (262 bytes)
+```
+
+**Additional facts learned:**
+- Game-dir packs (`<gamedir>/blueprints/<pack>/`) are auto-registered at server start by the same loader → on 2nd+ runs the lab's `discoverPackAtPath` throws "already registered" (caught, logged as warn; harmless).
+- NeoGradle 7 run DSL has no `jvmArgs()` on the run object (build error if used); default heap is fine for the lab.
+- Lab is config-gated (`blueprintLab=true`, COMMON config) and guarded by `ModList.isLoaded("structurize")` — safe for production runs without the stack.

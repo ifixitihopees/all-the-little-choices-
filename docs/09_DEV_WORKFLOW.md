@@ -27,7 +27,7 @@ Status: BOOTSTRAPPED 2026-12-25
 ```bash
 cd all-the-little-choices
 JAVA_HOME=... ./gradlew build        # jar -> build/libs/atlc_core-0.1.0.jar
-./gradlew runServer                  # headless dev server (works in sandbox)
+./gradlew runServer                  # headless dev server (works in sandbox; first run downloads+patches MC, ~5 min; eula auto-handled; lab runs at ServerStartedEvent when blueprintLab=true)
 ./gradlew runClient                  # needs a display (user's machine)
 ./gradlew runData                    # regenerate src/generated/resources
 ```
@@ -36,6 +36,31 @@ JAVA_HOME=... ./gradlew build        # jar -> build/libs/atlc_core-0.1.0.jar
 - NeoForge 21.1.176, Create 6.0.x, Sable 2.0.x, Simulated 1.3.x,
   Loconautics (pin exact), MineColonies 1.21.1 line.
 - NEVER bump a pinned dep without a dev-env test run first.
+
+## LDTTeam deps (MineColonies/Structurize) — resolved 2026-12-25
+
+- Maven: `https://repo.ldtteam.com/repository/public/` (works via Gradle; raw
+  python/curl probing hits SSL self-signed-cert errors — let Gradle resolve).
+- Pins (gradle.properties, all compileOnly + `transitive = false`):
+  - minecolonies `1.1.1457-1.21.1-snapshot`  ← the exact git tag Spike A traced
+  - structurize `1.0.837-1.21.1-snapshot`
+  - blockui `1.0.199-1.21.1-snapshot`, domum-ornamentum `1.0.223-snapshot`,
+    multipiston `1.2.51-1.21.1-snapshot` — companions from the MC POM; REQUIRED
+    because structurize `Blueprint` signatures reference
+    `com.ldtteam.common.fakelevel.IFakeLevelBlockGetter` (lives in these libs).
+  - datagenerators `1.20.4-0.1.57-ALPHA` and JEI are also in the MC POM — only
+    add if a compile error asks for them.
+- **Published-jar API gotchas** (jar 1.0.837 ≠ release/1.21 branch source):
+  - `StructurePacks.discoverPackAtPath` — only the **5-arg** overload exists:
+    `(Path, boolean immutable, List<String> modIds, boolean clientPack, String owner)`.
+  - `Blueprint.getSizeX()`/`getSizeZ()` return **int**; `getSizeY()` returns short
+    (mirror `BlueprintUtil.writeBlueprintToNBT`'s own casts).
+  - The 9-arg `Blueprint` ctor leaves `entities` null and the NBT writer streams
+    it → call `setEntities(new CompoundTag[0])` (what `createBlueprint` does).
+- Lab that proves all of this at runtime: `ATLCBlueprintLab` (server-start,
+  config `blueprintLab=true`): synthesize → serialize → discover → read-back →
+  verify → PASS/FAIL log. Compile-green 2026-12-25; runtime proof still pending
+  (needs MC+structurize on the dev runtime classpath).
 
 ## Adding a dependency (mod jar) — procedure
 1. Check license first (docs/08_LICENSES.md). MIT/LGPL/GPL-ok = fine.
@@ -65,9 +90,12 @@ and Build / Commit+Push buttons.
 - Server binds 127.0.0.1 only (not exposed to the network).
 
 ## Next milestones
-- [ ] First successful `./gradlew build` (in progress: task bg-2yrxwzzg)
-- [ ] Push to GitHub + green CI
-- [ ] Add Create as compileOnly dependency -> proves the dep procedure
+- [x] First successful `./gradlew build` — DONE 2026-12-25
+- [x] Push to GitHub + green CI — DONE 2026-12-25 (PAT via panel .gh_token works from CLI: `git -c credential.helper='!f() { echo username=x-access-token; echo password=$(cat tools/panel/.gh_token); }; f' push`)
+- [x] Add Create as compileOnly dependency — DONE (6.0.10-280:slim)
+- [x] Add MineColonies/Structurize compileOnly + Blueprint lab — DONE (compile green, pushed 5360372)
+- [x] **Dev-env runtime proof of ATLCBlueprintLab** (P0) — DONE 2026-12-25: `localRuntime` = minecolonies/structurize/blockui/domum-ornamentum/multipiston (transitive=false); `./gradlew runServer` → `ROUND-TRIP: PASS` (full 125-cell compare) + `atlc_proto auto-discovered: YES`. Jar-pack layout convention: **`resources/blueprints/<modid>/<packname>/pack.json`** (loader does `findResource("blueprints", modId)` + lists that subdir — proven by MineColonies' jar). Game-dir packs at `<gamedir>/blueprints/<pack>/` auto-register at server start (lab re-discovery then throws "already registered" on 2nd+ runs — handled). NeoGradle gotcha: no `jvmArgs()` on run objects. Details: 13_P0_SPIKE_RESULTS.md §Runtime proof
+- [ ] **One custom `BuildingEntry` building** (next P0, unblocked) — first real content: DeferredRegister + blueprint (atlc_proto or runtime-generated), verify in-world placement
 - [ ] Dev-env spike: citizen on a seat in a Loconautics train (Spec G)
 - [ ] Decide: split into Gradle modules when addon #2 appears (atlc_metallurgy, ...)
 

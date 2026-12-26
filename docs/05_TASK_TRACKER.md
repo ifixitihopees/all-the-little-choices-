@@ -14,7 +14,9 @@
 - [ ] REVIEW 10_MOD_CANDIDATES.md + 11_MINECOLONIES_EXTENSION_IDEAS.md + 12_PROCEDURAL_CITY_IDEAS.md (brainstorm docs, 2026-12-25) → promote picks to 02_MOD_LIST + 04_DECISION_LOG
 - [x] ~~P0 spike: Structurize runtime-generated blueprints~~ DONE 2026-12-25 — **PASSED, public-API only (DEC-013 OK)**: Route 1 = bundle/generate a structure pack (auto-discovered from mod jar via `discoverPackAtPath`) + custom buildings via `BuildingEntry`+`DeferredRegister`; Route 2 = in-memory `Blueprint` ctor + public `AbstractWorkOrder.setBlueprint()`. Details + caveats: `13_P0_SPIKE_RESULTS.md`
 - [x] ~~P0 spike: ghost-citizen cost model~~ DONE 2026-12-25 — **PASSED**: data layer is NOT the bottleneck — 10k ghosts = 0.216 ms/tick (0.4% of budget), 50k = 0.877 ms, ~393 B RAM each; binary saves ~176 B/citizen (chunked dirty-flag saves mandatory ≥25k). Details: `13_P0_SPIKE_RESULTS.md`
-- [ ] P0 (new, from Spike A): dev-env end-to-end proof — custom structure pack in jar + one `BuildingEntry` building + runtime `.blueprint` round-trip test
+- [x] ~~P0 (new, from Spike A): dev-env end-to-end proof~~ DONE 2026-12-25 — **`ROUND-TRIP: PASS` on a real dev server** (`./gradlew runServer`, MC 1.21.1 userdev + full MineColonies/Structurize stack booted). localRuntime wired (minecolonies/structurize/blockui/domum-ornamentum/multipiston, transitive=false, same pins). First run exposed 2 bugs, both ours: (1) jar-pack layout wrong (see next item), (2) checkCell arg-order bugs in the lab test itself (serialization was already lossless) → replaced hand-picked cells with full 125-cell structure comparison. NeoGradle gotcha: run DSL has no `jvmArgs()`. Details: `13_P0_SPIKE_RESULTS.md` §Runtime proof
+- [x] ~~P0 (new, from Spike A follow-up): verify jar-pack auto-discovery layout~~ DONE 2026-12-25 — **convention confirmed: `resources/blueprints/<modid>/<packname>/pack.json`** (NOT `blueprints/<packname>/`). Proof: MineColonies jar ships `blueprints/minecolonies/<pack>/`; `ServerStructurePackLoader.onServerStarting` calls `findResource("blueprints", modId)` then lists that subdir. After moving our pack to `blueprints/atlc_core/atlc_proto/`: log shows `Registered structure pack: atlc_proto` + lab reports `auto-discovered: YES`. Also confirmed: game-dir packs (`<gamedir>/blueprints/<pack>/`) auto-register at server start, so the lab's re-discover throws "already registered" on 2nd+ runs (handled with warn).
+- [ ] P0 (next content milestone, now unblocked): **one custom `BuildingEntry` building** — first real content on the proven runtime chain (register via `DeferredRegister`, blueprint from atlc_proto or runtime-generated, verify it places in-world)
 - [ ] P0 (new, from Spike B): re-measure ghost tick cost WITH Minecraft objects/attachments in dev env before first scale milestone
 - [ ] DEC-012/013/014 locked 2026-12-25: no MC rewrite (addon layer only, GPL fork = last resort) · no mixins/coremods/invasive reflection in our code · tiered citizen sim (Tier 0 physical ≤100 / Tier 1 ghost / Tier 2 background)
 - [ ] P0: moddability audit of liked mods (Trade Post, SupplyLines, KubeJS MC Events, Serene Seasons, C&A, Central Kitchen, Pathfinding Ed, JadeColonies, mycolonies template) → append table to 10_MOD_CANDIDATES.md
@@ -45,6 +47,19 @@
 - [x] Initial design doc captured (01_GDD.md)
 - [x] Project bible structure created
 
+
+### 2026-12-25 (runtime proof session)
+- ✅ localRuntime wiring + first `runServer`: full MineColonies/Structurize stack booted on real MC 1.21.1 dev server; lab chain executed end-to-end
+- ✅ Fixed jar-pack layout (`blueprints/atlc_core/atlc_proto/`) + lab full-structure comparison → `ROUND-TRIP: PASS` + `atlc_proto auto-discovered: YES`
+- ✅ Both Spike A follow-up P0s closed; server cleanly stopped after proof
+- ⏭ NEXT: one custom `BuildingEntry` building (first real content)
+
+### 2026-12-25 (scaffold session)
+- ✅ LDTTeam maven resolved: MC `1.1.1457-1.21.1-snapshot` = exact Spike A git tag; companions pinned from its POM
+- ✅ ATLCBlueprintLab compiles green after 3 API fixes (5-arg discoverPackAtPath; getSizeX/Z are int; IFakeLevelBlockGetter → add blockui/domum/multipiston compileOnly)
+- ✅ Brainstorm 2 captured → `14_LIVED_IN_WORLD_VISION.md` (lived-in world pillars + Mothership north star)
+- ✅ Committed + pushed (5360372); CI 'build' running/expected green (dep resolution proven by compile)
+- ⏭ NEXT: dev-env runtime proof (`localRuntime` + runServer → `ROUND-TRIP: PASS`), then custom `BuildingEntry`
 
 ### 2026-12-25 (late evening, cont. 2)
 - ✅ Researched mod candidates → 10_MOD_CANDIDATES.md (Trade Post, SupplyLines, KubeJS MC Events, Spice of MC Life, Serene Seasons, Crafts & Additions, Central Kitchen, SNR port, + MC addon ecosystem list)

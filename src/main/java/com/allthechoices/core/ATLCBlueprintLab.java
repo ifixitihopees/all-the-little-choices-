@@ -123,11 +123,22 @@ public final class ATLCBlueprintLab {
                 check(failures, "sizeY", SIZE, read.getSizeY());
                 check(failures, "sizeZ", SIZE, (short) read.getSizeZ());
                 check(failures, "paletteSize", (short) palette.size(), read.getPalleteSize());
-                checkCell(failures, read, "floor cobble", IDX_COBBLE, 0, 0, 0);
-                checkCell(failures, read, "roof oak", IDX_OAK, 2, 4, 2);
-                checkCell(failures, read, "wall oak", IDX_OAK, 0, 2, 2);
-                checkCell(failures, read, "door air", IDX_AIR, 2, 1, 0);
-                checkCell(failures, read, "interior air", IDX_AIR, 2, 2, 2);
+                // Full-structure comparison: every cell of the read-back blueprint must equal
+                // the synthesized source. Proves the write->pack->read round-trip is lossless
+                // (the earlier hand-picked-cell checks had scrambled y/z/x args and gave false
+                // negatives even though serialization was correct).
+                final short[][][] got = read.getStructure();
+                int mismatches = 0;
+                for (int y = 0; y < SIZE && mismatches < 5; y++)
+                    for (int z = 0; z < SIZE && mismatches < 5; z++)
+                        for (int x = 0; x < SIZE && mismatches < 5; x++) {
+                            final short expected = synthesizeCell(x, y, z);
+                            if (got[y][z][x] != expected) {
+                                mismatches++;
+                                failures.add("cell (x=" + x + ",y=" + y + ",z=" + z + "): expected palette idx "
+                                        + expected + " got " + got[y][z][x]);
+                            }
+                        }
             }
 
             if (failures.isEmpty()) {
@@ -153,11 +164,6 @@ public final class ATLCBlueprintLab {
 
     private static void check(List<String> failures, String what, short expected, short actual) {
         if (expected != actual) failures.add(what + ": expected " + expected + " got " + actual);
-    }
-
-    private static void checkCell(List<String> failures, Blueprint read, String what, short expected, int y, int z, int x) {
-        final short actual = read.getStructure()[y][z][x];
-        if (expected != actual) failures.add(what + " @(" + x + "," + y + "," + z + "): expected palette idx " + expected + " got " + actual);
     }
 
     private static String packJson() {
