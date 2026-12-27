@@ -12,3 +12,6 @@ for cfg in configs/*.json; do
  done
 echo "################ schema validation ################"
 python3 validate_schemas.py
+
+echo "################ growth-house family (data-driven MineColonies tiers) ################"
+python3 atlc_growth_house.py --no-deploy

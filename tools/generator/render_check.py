@@ -30,6 +30,13 @@ BASE = {
     "atlc:slate_shingle": (74, 85, 96), "atlc:clay_tile": (176, 106, 74),
     "atlc:roof_membrane": (58, 58, 58), "atlc:oak_beam": (154, 120, 72),
     "atlc:steel_beam": (184, 188, 192), "minecraft:oak_log": (107, 81, 48),
+    "minecraft:oak_slab": (184, 148, 95), "minecraft:oak_door": (150, 110, 60),
+    "minecraft:barrel": (120, 85, 50), "minecraft:campfire": (90, 70, 50),
+    "minecraft:chest": (140, 100, 50), "minecraft:composter": (110, 80, 45),
+    "minecraft:crafting_table": (130, 95, 55), "minecraft:furnace": (110, 110, 110),
+    "minecraft:grindstone": (130, 130, 130), "minecraft:ladder": (150, 115, 65),
+    "minecraft:lantern": (250, 200, 100), "minecraft:loom": (140, 105, 60),
+    "atlc_core:atlc_growth_house_hut": (150, 60, 190),  # anchor marker
 }
 STAIR_COLORS = {  # roof skins render slightly darker so the slope reads
     "minecraft:spruce_stairs": (96, 71, 48), "minecraft:oak_stairs": (160, 128, 82),
@@ -63,7 +70,8 @@ def render_iso(vox, path, scale=14):
     H = (maxx - minx + maxz - minz + 2) * scale // 2 + (maxy - miny + 2) * scale + 20
     img = Image.new("RGB", (W, H), (26, 26, 26))
     d = ImageDraw.Draw(img)
-    ox = (maxz - minz) * scale // 2 + 20
+    # leftmost projected point is (minx, maxz): keep it >= 20px from the edge
+    ox = (maxz - minx) * scale + 20
     oy = (maxy - miny) * scale + 10
 
     def proj(x, y, z):

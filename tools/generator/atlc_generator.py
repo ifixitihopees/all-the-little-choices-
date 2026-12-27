@@ -564,14 +564,17 @@ def generate(cfg):
         rmat = roof_cfg.get("material", "atlc:thatch" if cfg["era"] == "medieval"
                              else "atlc:slate_shingle" if cfg["era"] == "renaissance"
                              else "minecraft:gray_concrete")
+        pitch = roof_cfg.get("pitch", "gable_45" if h <= 4 else "gable_30")
         roofs.append({
             "roof_id": f"roof_h{h}",
-            "pitch": roof_cfg.get("pitch", "gable_45" if h <= 4 else "gable_30"),
+            "pitch": pitch,
             "material": rmat,
             "stair_material": roof_cfg.get("stair_material") or MATERIALS.get(rmat, {}).get("stair"),
             "insulation_layer": None,
             "drainage": "none" if cfg["era"] == "medieval" else "gutters",
-            "overhang": 0,
+            # DEC-033: pitched roofs get a 1-block eave overhang past the wall
+            # (the MineColonies signature); flat/modern roofs stay flush.
+            "overhang": 0 if pitch == "flat" else 1,
             "connects_to_rooms": members,
         })
 

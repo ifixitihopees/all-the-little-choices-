@@ -642,7 +642,7 @@
       "stair_material": "minecraft:spruce_stairs",
       "insulation_layer": null,
       "drainage": "none",
-      "overhang": 0,
+      "overhang": 1,
       "connects_to_rooms": [
         "kitchen_1",
         "storage_3"
@@ -655,7 +655,7 @@
       "stair_material": "minecraft:spruce_stairs",
       "insulation_layer": null,
       "drainage": "none",
-      "overhang": 0,
+      "overhang": 1,
       "connects_to_rooms": [
         "living_2",
         "bedroom_4"
@@ -668,7 +668,7 @@
       "stair_material": "minecraft:spruce_stairs",
       "insulation_layer": null,
       "drainage": "none",
-      "overhang": 0,
+      "overhang": 1,
       "connects_to_rooms": [
         "hall_0"
       ]

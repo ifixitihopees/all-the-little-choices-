@@ -587,7 +587,7 @@
       "stair_material": "minecraft:cut_copper_stairs",
       "insulation_layer": null,
       "drainage": "gutters",
-      "overhang": 0,
+      "overhang": 1,
       "connects_to_rooms": [
         "living_1",
         "storage_2",
@@ -601,7 +601,7 @@
       "stair_material": "minecraft:cut_copper_stairs",
       "insulation_layer": null,
       "drainage": "gutters",
-      "overhang": 0,
+      "overhang": 1,
       "connects_to_rooms": [
         "workshop_0"
       ]

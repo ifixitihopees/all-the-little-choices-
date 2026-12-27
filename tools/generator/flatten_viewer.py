@@ -153,10 +153,13 @@ def build_voxels(b):
         pitch = rf["pitch"] if rf else "gable_45"
         slope = PITCH_SLOPE.get(pitch, 1.0)
         x0, z0, x1, z1 = rect(r, r["thick"])
+        # DEC-033: extend the roof footprint by the eave overhang so the roof
+        # plane runs past the wall (open soffit underneath = the MC eave look).
+        ov = int(rf.get("overhang", 0)) if (rf and pitch != "flat") else 0
         fx, fz = x1 - x0, z1 - z0
         cx, cz = x0 + fx / 2.0, z0 + fz / 2.0
-        for x in range(x0, x1):
-            for z in range(z0, z1):
+        for x in range(x0 - ov, x1 + ov):
+            for z in range(z0 - ov, z1 + ov):
                 if pitch == "flat":
                     gh = 1
                 elif pitch == "shed_12":
@@ -168,7 +171,10 @@ def build_voxels(b):
                         dist = abs((x + 0.5) - cx); half = fx / 2.0
                     gh = max(0, math.ceil((half - dist) * slope))
                 top = r["h"] + 1 + gh
-                cov.setdefault((x, z), []).append(rmid)
+                # only the true footprint columns carry gable-end fill; eave
+                # columns (outside the footprint) keep their open soffit.
+                if x0 <= x < x1 and z0 <= z < z1:
+                    cov.setdefault((x, z), []).append(rmid)
                 prev = top_of.get((x, z))
                 if prev is None or top > prev[0] or (top == prev[0] and r["h"] > room_by_id[prev[1]]["h"]):
                     top_of[(x, z)] = (top, rmid)
@@ -181,11 +187,12 @@ def build_voxels(b):
         rmat = rf["material"] if rf else "atlc:thatch"
         stair = (rf.get("stair_material") if rf else None) or MATERIALS.get(rmat, {}).get("stair")
         # gable-end fill: wall material between local wall top and the roof skin
-        hosts = [room_by_id[i] for i in cov[(x, z)]]
-        wall_top = max(hh["h"] for hh in hosts)
-        host = max(hosts, key=lambda hh: hh["h"])
-        for y in range(wall_top + 1, top - 1):
-            set_v(x, y, z, host["wall_mat"])
+        hosts = [room_by_id[i] for i in cov.get((x, z), [])]
+        if hosts:
+            wall_top = max(hh["h"] for hh in hosts)
+            host = max(hosts, key=lambda hh: hh["h"])
+            for y in range(wall_top + 1, top - 1):
+                set_v(x, y, z, host["wall_mat"])
         # roof skin: stair facing = uphill (the full-block side, MC 'facing'
         # semantics); full block at ridge/flat/eave or without a stair analog
         y = top - 1
@@ -204,11 +211,13 @@ def build_voxels(b):
     for rm in rooms:
         if not rm["hearth"]:
             continue
-        cx, cz = rm["x0"] - 1, rm["z0"] - 1
-        top = max([y for (x, y, z) in vox if x == cx and z == cz] or [0])
-        for y in range(1, top + 3):
+        # DEC-033: root the chimney ON the roof at an interior corner column so
+        # it can never spawn as a detached/floating stub outside the footprint.
+        cx, cz = rm["x0"], rm["z0"]
+        top = max([y for (x, y, z) in vox if x == cx and z == cz] or [rm["h"]])
+        for y in range(top + 1, top + 4):
             set_v(cx, y, cz, chimney_mat)
-        max_roof_y = max(max_roof_y, top + 2)
+        max_roof_y = max(max_roof_y, top + 3)
 
     return vox, rooms, max_roof_y
 
@@ -379,7 +388,11 @@ function makeWedgeGeometry(half) {
   let tris = [[A,B,C],[A,C,D],[A,F,B],[A,E,F],[D,H,G],[D,C,H],[E,H,F],[E,G,H],[A,G,E],[A,D,G],[B,H,C],[B,F,H]];
   if (t) tris = tris.map(x => [x[2], x[1], x[0]]);
   const pos = [];
-  for (const tri of tris) for (const v of tri) pos.push(v[0], v[1], v[2]);
+  // DEC-033: center the wedge at the local origin (was 0..1). BoxGeometry is
+  // centered, so position(x+0.5,..) seats a box in its cell; the wedge must be
+  // centered too or every stair is offset +0.5 AND its Y-rotation pivots about
+  // a CORNER, scattering roof stairs to different spots per facing.
+  for (const tri of tris) for (const v of tri) pos.push(v[0] - 0.5, v[1] - 0.5, v[2] - 0.5);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.computeVertexNormals();

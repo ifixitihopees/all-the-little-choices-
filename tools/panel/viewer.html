@@ -102,7 +102,9 @@ function makeWedgeGeometry(half) {
   let tris = [[A,B,C],[A,C,D],[A,F,B],[A,E,F],[D,H,G],[D,C,H],[E,H,F],[E,G,H],[A,G,E],[A,D,G],[B,H,C],[B,F,H]];
   if (t) tris = tris.map(x => [x[2], x[1], x[0]]);
   const pos = [];
-  for (const tri of tris) for (const v of tri) pos.push(v[0], v[1], v[2]);
+  // DEC-033: center the wedge at the local origin (was 0..1) so position(x+0.5,..)
+  // seats it in its cell and the Y-rotation pivots about its center, not a corner.
+  for (const tri of tris) for (const v of tri) pos.push(v[0] - 0.5, v[1] - 0.5, v[2] - 0.5);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.computeVertexNormals();

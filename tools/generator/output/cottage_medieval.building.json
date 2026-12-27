@@ -4,6 +4,7 @@
   "era": "medieval",
   "seed": 1,
   "wall_quality": "standard",
+  "shell_thickness": 1,
   "rooms": [
     {
       "id": "living_0",
@@ -488,9 +489,10 @@
       "roof_id": "roof_h3",
       "pitch": "gable_45",
       "material": "atlc:thatch",
+      "stair_material": "minecraft:spruce_stairs",
       "insulation_layer": null,
       "drainage": "none",
-      "overhang": 0,
+      "overhang": 1,
       "connects_to_rooms": [
         "living_0",
         "bedroom_2",

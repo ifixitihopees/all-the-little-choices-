@@ -4,6 +4,7 @@
   "era": "renaissance",
   "seed": 7,
   "wall_quality": "rich",
+  "shell_thickness": 1,
   "rooms": [
     {
       "id": "hall_0",
@@ -20,6 +21,12 @@
           "connection_type": "open",
           "position": "south",
           "open_concept": true
+        },
+        {
+          "to_room": "bedroom_4",
+          "connection_type": "door",
+          "position": "south",
+          "open_concept": false
         },
         {
           "to_room": "kitchen_2",
@@ -90,7 +97,7 @@
       },
       "_placement": {
         "x0": 0,
-        "z0": -7,
+        "z0": -5,
         "hearth": false,
         "entry": false
       }
@@ -105,6 +112,12 @@
         "height": 3
       },
       "connections": [
+        {
+          "to_room": "hall_0",
+          "connection_type": "door",
+          "position": "north",
+          "open_concept": false
+        },
         {
           "to_room": "living_1",
           "connection_type": "open",
@@ -131,8 +144,8 @@
         "furniture_quality_min": 0
       },
       "_placement": {
-        "x0": 7,
-        "z0": -7,
+        "x0": 5,
+        "z0": -5,
         "hearth": false,
         "entry": false
       }
@@ -173,7 +186,7 @@
         "furniture_quality_min": 0
       },
       "_placement": {
-        "x0": 10,
+        "x0": 8,
         "z0": 0,
         "hearth": true,
         "entry": false
@@ -209,8 +222,8 @@
         "furniture_quality_min": 0
       },
       "_placement": {
-        "x0": 10,
-        "z0": 6,
+        "x0": 8,
+        "z0": 4,
         "hearth": false,
         "entry": false
       }
@@ -245,8 +258,8 @@
         "furniture_quality_min": 0
       },
       "_placement": {
-        "x0": 14,
-        "z0": -7,
+        "x0": 10,
+        "z0": -5,
         "hearth": false,
         "entry": false
       }
@@ -282,7 +295,7 @@
       },
       "_placement": {
         "x0": 0,
-        "z0": 8,
+        "z0": 6,
         "hearth": false,
         "entry": false
       }
@@ -516,6 +529,22 @@
       "height": 3,
       "elements": [
         {
+          "type": "door",
+          "x": 1,
+          "y": 0,
+          "width_blocks": 1,
+          "height_blocks": 2,
+          "material": "minecraft:oak_planks",
+          "opening": "door"
+        }
+      ]
+    },
+    {
+      "wall_id": "bedroom_4:S",
+      "width": 4,
+      "height": 3,
+      "elements": [
+        {
           "type": "window",
           "x": 1,
           "y": 0,
@@ -524,12 +553,6 @@
           "material": "minecraft:glass_pane"
         }
       ]
-    },
-    {
-      "wall_id": "bedroom_4:S",
-      "width": 4,
-      "height": 3,
-      "elements": []
     },
     {
       "wall_id": "bedroom_4:E",
@@ -956,9 +979,10 @@
       "roof_id": "roof_h3",
       "pitch": "gable_30",
       "material": "atlc:slate_shingle",
+      "stair_material": "minecraft:deepslate_tile_stairs",
       "insulation_layer": null,
       "drainage": "gutters",
-      "overhang": 0,
+      "overhang": 1,
       "connects_to_rooms": [
         "living_1",
         "bedroom_4",
@@ -972,9 +996,10 @@
       "roof_id": "roof_h6",
       "pitch": "gable_30",
       "material": "atlc:slate_shingle",
+      "stair_material": "minecraft:deepslate_tile_stairs",
       "insulation_layer": null,
       "drainage": "gutters",
-      "overhang": 0,
+      "overhang": 1,
       "connects_to_rooms": [
         "hall_0"
       ]
@@ -1010,9 +1035,9 @@
         "storage_6"
       ],
       "heat_source_w": 9000,
-      "demand_w": 6181,
+      "demand_w": 6112,
       "status": "ok",
-      "ratio": 1.46,
+      "ratio": 1.47,
       "breakdown": [
         {
           "room": "hall_0",
@@ -1030,9 +1055,9 @@
         },
         {
           "room": "bedroom_4",
-          "envelope_w": 207,
+          "envelope_w": 138,
           "ventilation_w": 442,
-          "exterior_wall_area": 24,
+          "exterior_wall_area": 12,
           "window_area": 1
         },
         {
@@ -1076,9 +1101,24 @@
         0,
         4
       ],
-      "gap": 3,
+      "gap": 1,
       "center": 2,
       "ow": 3,
+      "oh": 2,
+      "side_of_a": "N"
+    },
+    {
+      "a": "bedroom_4",
+      "b": "hall_0",
+      "type": "door",
+      "axis": "z",
+      "segment": [
+        5,
+        7
+      ],
+      "gap": 1,
+      "center": 6,
+      "ow": 1,
       "oh": 2,
       "side_of_a": "N"
     },
@@ -1091,7 +1131,7 @@
         0,
         3
       ],
-      "gap": 3,
+      "gap": 1,
       "center": 1,
       "ow": 1,
       "oh": 2,
@@ -1106,7 +1146,7 @@
         0,
         3
       ],
-      "gap": 3,
+      "gap": 1,
       "center": 1,
       "ow": 1,
       "oh": 2,
@@ -1118,11 +1158,11 @@
       "type": "open",
       "axis": "x",
       "segment": [
-        -7,
-        -3
+        -5,
+        -1
       ],
-      "gap": 3,
-      "center": -5,
+      "gap": 1,
+      "center": -3,
       "ow": 3,
       "oh": 2,
       "side_of_a": "W"
@@ -1133,11 +1173,11 @@
       "type": "door",
       "axis": "x",
       "segment": [
-        -7,
-        -4
+        -5,
+        -2
       ],
-      "gap": 3,
-      "center": -6,
+      "gap": 1,
+      "center": -4,
       "ow": 1,
       "oh": 2,
       "side_of_a": "W"
@@ -1148,11 +1188,11 @@
       "type": "door",
       "axis": "z",
       "segment": [
-        10,
-        13
+        8,
+        11
       ],
-      "gap": 3,
-      "center": 11,
+      "gap": 1,
+      "center": 9,
       "ow": 1,
       "oh": 2,
       "side_of_a": "S"
