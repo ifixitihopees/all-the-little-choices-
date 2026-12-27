@@ -57,6 +57,18 @@ asserts our combos against them (33 states verified; novel combos must still be
 valid `BlockState`s). If a future MC/Structurize update renames a property, the
 suite fails here instead of in-world.
 
+**Connection flags are baked all-false — the world owns them (DEC-034).**
+Glass panes are `IronBarsBlock` in the 1.21.1/NeoForge 21.1.176 stack, so after
+placement the server recomputes each pane's east/west/north/south connections
+from its neighbours (`updateShape` → `isFaceSturdy && attachsTo`). Pre-baking
+"correct" connection states would just duplicate engine logic and go stale the
+moment a neighbour changes, so tiers ship panes with all connection flags
+false (a valid state) and the in-world lab (`ATLCGrowthLab`) verifies block
+*identity* per cell and accepts connection-flag drift as expected. Rule of
+thumb for any new tier material with derived state (panes, fences, walls,
+stairs-to-fence logic): **design data owns block identity; the world owns
+runtime connection state.**
+
 ## How to extend
 
 ### 1. Add a tier to an existing family

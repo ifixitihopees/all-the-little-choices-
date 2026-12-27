@@ -374,11 +374,18 @@ class BlueprintBuilder:
     """
 
     def __init__(self, schematic_name: str, style_display: str = 'ATLC',
-                 pack_display: str = 'ATLC', hut_block: str = 'minecolonies:blockhutcitizen'):
+                 pack_display: str = 'ATLC', hut_block: str = 'minecolonies:blockhutcitizen',
+                 pack_folder: str = 'structures', hut_te_id: str = 'minecolonies:colonybuilding'):
         self.schematic_name = schematic_name      # base name WITHOUT level digit
         self.style_display = style_display        # e.g. 'ATLC Medieval'
-        self.pack_display = pack_display
+        self.pack_display = pack_display          # MUST equal pack.json "name" (TE registry key)
         self.hut_block = hut_block                # anchor block id embedded in blueprint
+        # TE 'path' is resolved pack-root-relative (StructurePackMeta.getNormalizedSubPath);
+        # vanilla puts tier files in subfolders (fundamentals/, residences/...) and its TE
+        # paths include the subfolder. '' = files at pack root.
+        self.pack_folder = pack_folder
+        # BlockEntityType NBT id the game writes for this hut's TE (saved-world fidelity).
+        self.hut_te_id = hut_te_id
         self.states: dict = {}                    # (x,y,z) -> state dict
         self.size = (1, 1, 1)
         self.hut_pos = None
@@ -476,14 +483,15 @@ class BlueprintBuilder:
             if ns not in ('minecraft',):
                 mods.add(ns)
 
-        # anchor block + TE (TileEntityColonyBuilding; id stays
-        # 'minecolonies:colonybuilding' for every AbstractColonyBlock subclass)
+        # anchor block + TE (TileEntityColonyBuilding; id defaults to
+        # 'minecolonies:colonybuilding' — pass hut_te_id for custom BlockEntityTypes)
         hx, hy, hz = self.hut_pos
         blocks[(hx, hy, hz)] = idx_of({'Name': self.hut_block})
         mods.add('minecolonies')
 
         level = self.level if self.level is not None else self.level_of(self.schematic_name)
         fname = f'{self.schematic_name}{level}.blueprint'
+        te_path = f'{self.pack_folder}/{fname}' if self.pack_folder else fname
         corner1 = {'x': -hx, 'y': -hy, 'z': -hz}
         corner2 = {'x': sx - 1 - hx, 'y': sy - 1 - hy, 'z': sz - 1 - hz}
 
@@ -495,23 +503,25 @@ class BlueprintBuilder:
         mods.add(self.hut_block.split(':')[0])  # anchor block's namespace (e.g. atlc_core)
 
         hut_te = {
-            'mirror': 0, 'inWarehouse': 0, 'colony': 1,
+            # colony 0 = vanilla convention: the TE resolves its colony by position
+            # (TileEntityColonyBuilding.getColony(): colonyId==0 -> getColonyByPosFromWorld)
+            'mirror': 0, 'inWarehouse': 0, 'colony': 0,
             'inventory': [{'empty': 1} for _ in range(27)],
             'type': 'minecraft:', 'version': 0,
             'pack': self.pack_display,
             'tagSIze': 0,                      #sic: typo is in the game's own NBT
-            'path': fname,
+            'path': te_path,
             'Item': '',
             'blueprintDataProvider': {
                 'corner1': corner1, 'corner2': corner2,
-                'path': fname,
+                'path': te_path,
                 'schematicName': f'{self.schematic_name}{level}',
                 'posTagMap': pos_tag_map,
                 'pack': self.pack_display,
             },
             'pos': {'x': 0, 'y': 0, 'z': 0},
             'x': hx, 'y': hy, 'z': hz,
-            'id': 'minecolonies:colonybuilding',
+            'id': self.hut_te_id,
         }
 
         return {

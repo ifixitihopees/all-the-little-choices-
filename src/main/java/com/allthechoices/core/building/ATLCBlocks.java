@@ -25,6 +25,14 @@ public final class ATLCBlocks {
             ITEMS.register("atlc_prototype_hut",
                     () -> new BlockItem(PROTOTYPE_HUT.get(), new Item.Properties()));
 
+    /** "The Growing Croft" — single anchor block across all five growth tiers (DEC-033). */
+    public static final DeferredHolder<Block, ATLCGrowthHouseHut> GROWTH_HOUSE =
+            BLOCKS.register("atlc_growth_house_hut", ATLCGrowthHouseHut::new);
+
+    public static final DeferredHolder<Item, BlockItem> GROWTH_HOUSE_ITEM =
+            ITEMS.register("atlc_growth_house_hut",
+                    () -> new BlockItem(GROWTH_HOUSE.get(), new Item.Properties()));
+
     private ATLCBlocks() {
     }
 }

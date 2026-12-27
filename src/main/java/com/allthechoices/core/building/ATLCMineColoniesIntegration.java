@@ -26,14 +26,18 @@ public final class ATLCMineColoniesIntegration {
 
     public static final ResourceLocation PROTOTYPE_HUT_KEY =
             ResourceLocation.fromNamespaceAndPath(ATLCCore.MODID, "atlc_prototype_hut");
+    public static final ResourceLocation GROWTH_HOUSE_KEY =
+            ResourceLocation.fromNamespaceAndPath(ATLCCore.MODID, "atlc_growth_house_hut");
 
     /** Register block/item/building-entry content. Call from the mod constructor. */
     public static void registerBuildingContent(final IEventBus modEventBus) {
         ATLCBlocks.BLOCKS.register(modEventBus);
         ATLCBlocks.ITEMS.register(modEventBus);
         ATLCBuildings.BUILDINGS.register(modEventBus);
-        LOGGER.info("[ATLC Core] MineColonies integration: registering custom building content '{}'.",
-                PROTOTYPE_HUT_KEY);
+        // BlockEntityTypes reference MineColonies classes — safe only inside this guard.
+        ATLCBlockEntities.BLOCK_ENTITIES.register(modEventBus);
+        LOGGER.info("[ATLC Core] MineColonies integration: registering custom building content '{}' + '{}'.",
+                PROTOTYPE_HUT_KEY, GROWTH_HOUSE_KEY);
     }
 
     /** Post-startup verification: the entry must exist in the live BUILDINGS registry. */
@@ -54,9 +58,33 @@ public final class ATLCMineColoniesIntegration {
                     PROTOTYPE_HUT_KEY, blockRegistered,
                     entry.getBuildingBlock() instanceof ATLCPrototypeHut hut ? hut.getHutName() : "?",
                     entry.getTranslationKey());
+
+            // Growing Croft: entry + block + BlockEntityType + TE type validity.
+            final BuildingEntry growth = registry.getOptional(GROWTH_HOUSE_KEY).orElse(null);
+            final boolean growthBlock = blockRegistry.getOptional(GROWTH_HOUSE_KEY).isPresent();
+            final boolean teType = level.registryAccess().registryOrThrow(Registries.BLOCK_ENTITY_TYPE)
+                    .getOptional(ResourceLocation.fromNamespaceAndPath(ATLCCore.MODID, "atlc_growth_house"))
+                    .isPresent();
+            // The exact predicate LevelChunk uses to gate TE ticking/state changes.
+            final boolean teValid = growth != null && growth.getBuildingBlock() != null
+                    && ATLCBlockEntities.GROWTH_HOUSE_TYPE.get().isValid(
+                            growth.getBuildingBlock().defaultBlockState());
+            LOGGER.info("[ATLC Core] GROWTH VERIFY: entry={} block={} blockEntityType={} teTypeValid={}",
+                    growth != null, growthBlock, teType, teValid);
+            if (growth == null || !growthBlock || !teType || !teValid) {
+                LOGGER.error("[ATLC Core] GROWTH VERIFY: FAIL — growth-house registration incomplete");
+            }
         } catch (final Throwable t) {
             LOGGER.error("[ATLC Core] BUILDING VERIFY: ERROR — {}", t.toString(), t);
         }
+    }
+
+    /**
+     * Run the Growing Croft in-world ladder lab (docs 00 §NEXT-P0 / 05 / 13). Call only
+     * inside the MineColonies+Structurize class-presence guard (see ATLCCore).
+     */
+    public static void runGrowthLab(final ServerLevel level) {
+        ATLCGrowthLab.run(level);
     }
 
     private ATLCMineColoniesIntegration() {

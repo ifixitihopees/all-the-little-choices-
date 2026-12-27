@@ -1,0 +1,14 @@
+{
+  "icon": "atlc_core:blocks/atlc_growth_house_hut",
+  "name": "atlc_growth_house",
+  "authors": [
+    "ATLC"
+  ],
+  "desc": "The Growing Croft \u2014 a medieval cottage that grows T1 croft -> T5 manor.",
+  "mods": [
+    "atlc_core",
+    "minecolonies"
+  ],
+  "version": 1,
+  "pack-format": 1
+}

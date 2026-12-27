@@ -2,5 +2,9 @@
   "block.atlc_core.atlc_prototype_hut": "Prototype Hut",
   "item.atlc_core.atlc_prototype_hut": "Prototype Hut",
   "com.atlc_core.building.atlc_prototype_hut": "Prototype Hut",
-  "com.atlc_core.building.atlc_prototype_hut.desc": "A test building proving the custom MineColonies chain end-to-end. Not for survival use."
+  "com.atlc_core.building.atlc_prototype_hut.desc": "A test building proving the custom MineColonies chain end-to-end. Not for survival use.",
+  "block.atlc_core.atlc_growth_house_hut": "The Growing Croft",
+  "item.atlc_core.atlc_growth_house_hut": "The Growing Croft",
+  "com.atlc_core.building.atlc_growth_house_hut": "The Growing Croft",
+  "com.atlc_core.building.atlc_growth_house_hut.desc": "A single cottage that grows from a T1 croft into a T5 manor across five tiers — one block, five physical growth stages. Dev content while the growth family is verified in-world."
 }

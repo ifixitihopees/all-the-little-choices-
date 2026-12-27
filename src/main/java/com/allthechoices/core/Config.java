@@ -17,6 +17,10 @@ public class Config {
             .comment("[DEV] Run the Spike A blueprint round-trip lab at server start (bible doc 13). Set false for production.")
             .define("blueprintLab", true);
 
+    public static final ModConfigSpec.BooleanValue GROWTH_LAB = BUILDER
+            .comment("[DEV] Run the Growing Croft in-world T1->T5 growth lab at server start (docs 00/05/13, DEC-033). Set false for production.")
+            .define("growthLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

@@ -26,6 +26,15 @@ public final class ATLCBuildings {
     public static final String PROTOTYPE_SCHEMATIC = "testhut";
     public static final int PROTOTYPE_MAX_LEVEL = 1;
 
+    /**
+     * "The Growing Croft" (DEC-033): one BuildingEntry, five tiers. The schematic
+     * base name (no level digit) is what the engine appends tier numbers to when
+     * deriving blueprint paths; the jar-bundled pack blueprints/atlc_core/
+     * atlc_growth_house/ carries structures/atlc_growth_house1..5.blueprint.
+     */
+    public static final String GROWTH_SCHEMATIC = "atlc_growth_house";
+    public static final int GROWTH_MAX_LEVEL = 5;
+
     public static final DeferredRegister<BuildingEntry> BUILDINGS =
             DeferredRegister.create(CommonMinecoloniesAPIImpl.BUILDINGS, ATLCCore.MODID);
 
@@ -35,6 +44,16 @@ public final class ATLCBuildings {
                     .setBuildingBlock(ATLCBlocks.PROTOTYPE_HUT.get())
                     .setBuildingProducer((IColony colony, BlockPos pos) ->
                             new DefaultBuildingInstance(colony, pos, PROTOTYPE_SCHEMATIC, PROTOTYPE_MAX_LEVEL))
+                    .setBuildingViewProducer(() -> (IColonyView view, BlockPos pos) ->
+                            new EmptyView(view, pos))
+                    .createBuildingEntry());
+
+    public static final DeferredHolder<BuildingEntry, BuildingEntry> GROWTH_HOUSE =
+            BUILDINGS.register("atlc_growth_house_hut", () -> new BuildingEntry.Builder()
+                    .setRegistryName(ResourceLocation.fromNamespaceAndPath(ATLCCore.MODID, "atlc_growth_house_hut"))
+                    .setBuildingBlock(ATLCBlocks.GROWTH_HOUSE.get())
+                    .setBuildingProducer((IColony colony, BlockPos pos) ->
+                            new DefaultBuildingInstance(colony, pos, GROWTH_SCHEMATIC, GROWTH_MAX_LEVEL))
                     .setBuildingViewProducer(() -> (IColonyView view, BlockPos pos) ->
                             new EmptyView(view, pos))
                     .createBuildingEntry());

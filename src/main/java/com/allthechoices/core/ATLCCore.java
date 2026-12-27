@@ -36,6 +36,7 @@ public class ATLCCore {
             ATLCMineColoniesIntegration.registerBuildingContent(modEventBus);
         }
         NeoForge.EVENT_BUS.addListener(this::onServerStartedVerify);
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedGrowthLab);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -55,6 +56,22 @@ public class ATLCCore {
         if (hasMineColonies()) {
             ATLCMineColoniesIntegration.verifyBuildingRegistration(event.getServer().overworld());
         }
+    }
+
+    /**
+     * P0 in-world test of the Growing Croft family (docs 00 §NEXT-P0 / 05 / 13,
+     * DEC-033): drives the T1->T5 ladder through the engine's own work-order +
+     * placer classes. Dev-only; requires MineColonies AND Structurize on the
+     * classpath (ATLCGrowthLab is only class-loaded inside this guard).
+     */
+    private void onServerStartedGrowthLab(final ServerStartedEvent event) {
+        if (!Config.GROWTH_LAB.get())
+            return;
+        if (!hasMineColonies() || !ModList.get().isLoaded("structurize")) {
+            LOGGER.warn("[ATLC Core] growth lab skipped — needs MineColonies + Structurize in the dev run.");
+            return;
+        }
+        ATLCMineColoniesIntegration.runGrowthLab(event.getServer().overworld());
     }
 
     /** True when the MineColonies jar is on the classpath (classes NOT initialized). */

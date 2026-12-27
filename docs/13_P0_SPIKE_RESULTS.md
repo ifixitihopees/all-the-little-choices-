@@ -179,3 +179,26 @@ Runtime proof (`./gradlew runServer`, 2026-12-26):
 3. `Registry` lookup: use `getOptional(ResourceLocation).orElse(null)` (clean); `getValue` does not exist in this mapping.
 
 **Remaining (tracked):** client assets (blockstate/model JSON — headless server never loads them), in-world placement test with builder AI consuming the lab's `testhut` blueprint, translation key (`com.atlc_core.building.atlc_prototype_hut` is the auto-derived default).
+
+---
+
+## §Growing Croft in-world test (2026-12-27) — T1→T5 ladder VERIFIED on a real server (DEC-034)
+
+**Question:** does the data-driven growth family actually place, upgrade, and stay consistent in a live world — through the *real* engine pipeline (WorkOrderBuilding → StructurePlacer → block placement), not just the generator's ladder test?
+
+**Verdict: YES — 50 checks / 0 failures.** `ATLCGrowthLab` (dev-only, `atlc_core.growthLab` config, fired from `ServerStartedEvent`) on a fresh MC 1.21.1 + NeoForge 21.1.176 + MineColonies 1.1.1457 dev world:
+
+- All 5 tiers placed via `WorkOrderBuilding` + `StructurePlacer` at (200, ~86, 200); per tier: WO target level/path ✓, building level/path ✓, block-entity pack/path/schematicName ✓, **world == blueprint on every non-air cell** (T1 666 → T2 718 → T3 901 → T4 1739 → T5 1947 cells), **0 orphans** in the footprint bbox, levels 1→5 synced across WO → building → TE. Final T5 footprint 17×16×21.
+- **0 mismatches**; 95 pane-connection "drift" cells accepted as WARN (see finding 2).
+
+### Runtime findings (baked into the lab + generator)
+
+1. **TE NBT must be applied before `addNewBuilding`** — the engine's first-placement flow normally does this via `triggerSuccess`; a headless registration hits `upgradeBuildingLevelToSchematicData`, which bails on an empty `schematicName` (building would stay level 0 and never upgrade). Fix: apply the T1 blueprint's TE NBT (`schematicName`/corners) via `IBlueprintDataProviderBE.readSchematicDataFromNBT` right after minting the TE. With that: **building level == 1 immediately**, and every level-up WO resolves correctly.
+2. **Glass panes are `IronBarsBlock` in this stack** (registry bytecode: `register("glass_pane", new IronBarsBlock(...))` — NeoForge 21.1.176 userdev jar; `StainedGlassPaneBlock extends IronBarsBlock` too). Consequence: after placement the world recomputes the pane's east/west/north/south connection flags from neighbours (`updateShape`: `isFaceSturdy(neighbor) && attachsTo(...)`), so a baked all-false state legitimately drifts to world-computed connections. **Architecture rule confirmed: design data owns block identity; the world owns runtime connection state.** The lab bakes all-false (a valid shipped state), accepts connection-flag-only drift (WARN, capped detail + count), and counts orphans by *block identity* (a drifted pane is not an orphan).
+3. **`StateHolder.getProperties()`** returns `Collection<Property<?>>` (`net.minecraft.world.level.block.state.properties.Property`) — not `StateProperty` (that package doesn't exist in 1.21.1 mappings).
+4. Lab is **re-run-safe**: skips with a log line if its colony (`ATLC-Growth-Lab`) already exists in the world (duplicate colony at the same position would collide on claimed chunks).
+
+### What this closes / what's next
+
+- Closes: "do generated tier blueprints work through the real MineColonies placement pipeline?" — yes, zero engine code for upgrades (DEC-033's core bet, now runtime-proven).
+- Next (unchanged P0): design→physical block mapping so `atlc:*` design tokens stop mapping to AIR (DO shingles top candidate), then the builder-AI placement test (this lab's colony/building code is the working reference for colony creation).

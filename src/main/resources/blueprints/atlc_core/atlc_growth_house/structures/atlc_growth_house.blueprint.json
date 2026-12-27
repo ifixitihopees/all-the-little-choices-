@@ -1,0 +1,39 @@
+{
+  "structures": {
+    "atlc_growth_house:atlc_growth_house": {
+      "footprints": {
+        "atlc_growth_house1.blueprint": {
+          "1": [
+            "atlc_growth_house1.blueprint"
+          ]
+        },
+        "atlc_growth_house2.blueprint": {
+          "1": [
+            "atlc_growth_house2.blueprint"
+          ]
+        },
+        "atlc_growth_house3.blueprint": {
+          "1": [
+            "atlc_growth_house3.blueprint"
+          ]
+        },
+        "atlc_growth_house4.blueprint": {
+          "1": [
+            "atlc_growth_house4.blueprint"
+          ]
+        },
+        "atlc_growth_house5.blueprint": {
+          "1": [
+            "atlc_growth_house5.blueprint"
+          ]
+        }
+      },
+      "weight": 50,
+      "terrain_offset": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

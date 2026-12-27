@@ -54,6 +54,16 @@ PACK_STRUCTURES = os.path.join(HERE, '..', '..', 'runs', 'server',
 
 FAMILY = 'atlc_growth_house'
 HUT_BLOCK = 'atlc_core:atlc_growth_house_hut'
+# Pack name (pack.json "name") = the key StructurePacks registers under and the
+# TE 'pack' field must carry. Jar-bundled at blueprints/atlc_core/atlc_growth_house/.
+PACK_NAME = 'atlc_growth_house'
+# BlockEntityType NBT id: atlc_core registers its own colony-building TE type for
+# this hut (vanilla 'minecolonies:colonybuilding' only lists vanilla huts as valid
+# blocks -> custom-hut TEs would never tick / be rejected on state change).
+HUT_TE_ID = 'atlc_core:atlc_growth_house'
+# Jar resource pack root (bundled via processResources into the mod jar)
+RES_PACK = os.path.join(HERE, '..', '..', 'src', 'main', 'resources', 'blueprints',
+                        'atlc_core', PACK_NAME)
 ANCHOR = (5, 2, 5)          # interior floor+1, FIXED for all tiers (build() re-plants it)
 
 # --- palette constants: property sets harvested from medievaloak jar ---------
@@ -64,12 +74,18 @@ STONE_BRICKS = ('minecraft:stone_bricks',)
 
 
 def pane(axis):
-    """glass_pane in a wall running along `axis` ('x' or 'z')."""
-    if axis == 'x':
-        return ('minecraft:glass_pane', 'east', 'true', 'west', 'true',
-                'north', 'false', 'south', 'false', 'waterlogged', 'false')
-    return ('minecraft:glass_pane', 'north', 'true', 'south', 'true',
-            'east', 'false', 'west', 'false', 'waterlogged', 'false')
+    """glass_pane in a wall running along `axis` ('x' or 'z').
+
+    Connection flags are NOT baked: panes only connect to other panes/glass/fences/walls,
+    never to the plank walls they sit in, and the world recomputes them on placement.
+    Baking 'north/south=true' (as an earlier revision did) produced states the world
+    immediately corrects — the in-world lab flagged every window as a mismatch. Bake
+    the full all-false default state instead (a shipped property set the validator
+    accepts; the world agrees for plank-flanked windows).
+    """
+    return ('minecraft:glass_pane',
+            'east', 'false', 'west', 'false', 'north', 'false', 'south', 'false',
+            'waterlogged', 'false')
 
 
 def door(facing, open_=False, upper=False):
@@ -350,8 +366,8 @@ TIER_NAMES = ['T1 Croft', 'T2 Hearth+Porch', 'T3 Workshop', 'T4 Two-Story', 'T5 
 def build_all():
     """Cumulative build: each tier starts from the previous tier's exact voxels.
     Returns list of blueprint dicts (one per tier)."""
-    b = BlueprintBuilder(FAMILY, style_display='ATLC Medieval', pack_display='atlc_gen',
-                         hut_block=HUT_BLOCK)
+    b = BlueprintBuilder(FAMILY, style_display='ATLC Medieval', pack_display=PACK_NAME,
+                         hut_block=HUT_BLOCK, hut_te_id=HUT_TE_ID)
     b.set_hut(*ANCHOR)
     # one groundlevel tag, vanilla-style (relative to anchor)
     b.add_ground_tag(2, 0, 2, 'groundlevel')
@@ -438,10 +454,11 @@ def run_checks(blueprints):
     # 4) TE sanity on the final tier
     te = blueprints[-1]['tile_entities'][0]
     bd = te['blueprintDataProvider']
-    assert te['id'] == 'minecolonies:colonybuilding'
+    assert te['id'] == HUT_TE_ID
     assert bd['schematicName'] == f'{FAMILY}5'
-    assert bd['path'] == f'{FAMILY}5.blueprint'
-    assert te['pack'] == 'atlc_gen'
+    assert bd['path'] == f'structures/{FAMILY}5.blueprint'
+    assert te['pack'] == PACK_NAME
+    assert te['colony'] == 0
     assert bd['corner1'] == {'x': -5, 'y': -2, 'z': -5}
     assert 'atlc_core' in blueprints[-1]['required_mods']
     assert blueprints[-1]['mcversion'] == mb.MCVERSION_1_21_1
@@ -449,9 +466,10 @@ def run_checks(blueprints):
 
     # 5) upgrade-path simulation: WorkOrderBuilding.create() does:
     #      path.replace(".blueprint", "").substring(0, len-1) + targetLevel + ".blueprint"
+    #    on the TE path (structures/-prefixed, pack-root-relative)
     for i in range(4):
-        src = f'{FAMILY}{i+1}.blueprint'
-        dst = f'{FAMILY}{i+2}.blueprint'
+        src = f'structures/{FAMILY}{i+1}.blueprint'
+        dst = f'structures/{FAMILY}{i+2}.blueprint'
         no_ext = src.replace('.blueprint', '')
         derived = no_ext[:-1] + str(i + 2) + '.blueprint'
         assert derived == dst, f'level substitution broken: {derived} != {dst}'
@@ -494,15 +512,15 @@ def render_all(blueprints):
 
 
 def deploy(blueprints):
-    """Copy tier files into the dev-server pack (proven by ATLCBlueprintLab).
+    """Deploy the family to BOTH packs (same layout: pack.json + structures/ + JSON):
+
+    1. dev-server game-dir pack runs/server/blueprints/atlc_gen/ (live test pack)
+    2. jar-bundled pack src/main/resources/blueprints/atlc_core/atlc_growth_house/
+       (auto-discovered by ServerStructurePackLoader: resources/blueprints/<modid>/<pack>/)
 
     Also writes the structures JSON the loader reads (footprint/weight/terrain),
     same shape as the hand-made structures (verified against the running server).
     """
-    os.makedirs(PACK_STRUCTURES, exist_ok=True)
-    for i in range(len(blueprints)):
-        src = os.path.join(OUT_DIR, f'{FAMILY}{i+1}.blueprint')
-        shutil.copyfile(src, os.path.join(PACK_STRUCTURES, f'{FAMILY}{i+1}.blueprint'))
     structures = {'structures': {}}
     structures['structures'][f'{FAMILY}:{FAMILY}'] = {
         'footprints': {f'{FAMILY}{i+1}.blueprint': {1: [f'{FAMILY}{i+1}.blueprint']}
@@ -510,10 +528,32 @@ def deploy(blueprints):
         'weight': 50,
         'terrain_offset': (0, 0, 0),
     }
-    with open(os.path.join(PACK_STRUCTURES, f'{FAMILY}.blueprint.json'), 'w') as fh:
-        json.dump(structures, fh, indent=2)
-    print(f'  PASS  deployed to runs/server/blueprints/atlc_gen/structures/'
-          f' (+ {FAMILY}.blueprint.json)')
+    pack_json = {
+        'icon': 'atlc_core:blocks/atlc_growth_house_hut',
+        'name': PACK_NAME,
+        'authors': ['ATLC'],
+        'desc': 'The Growing Croft — a medieval cottage that grows T1 croft -> T5 manor.',
+        'mods': ['atlc_core', 'minecolonies'],
+        'version': 1,
+        'pack-format': 1,
+    }
+    targets = [
+        os.path.join(HERE, '..', '..', 'runs', 'server', 'blueprints', 'atlc_gen'),
+        os.path.normpath(RES_PACK),
+    ]
+    for pack_root in targets:
+        struct_dir = os.path.join(pack_root, 'structures')
+        os.makedirs(struct_dir, exist_ok=True)
+        for i in range(len(blueprints)):
+            src = os.path.join(OUT_DIR, f'{FAMILY}{i+1}.blueprint')
+            shutil.copyfile(src, os.path.join(struct_dir, f'{FAMILY}{i+1}.blueprint'))
+        with open(os.path.join(struct_dir, f'{FAMILY}.blueprint.json'), 'w') as fh:
+            json.dump(structures, fh, indent=2)
+        with open(os.path.join(pack_root, 'pack.json'), 'w') as fh:
+            json.dump(pack_json, fh, indent=2)
+    print(f'  PASS  deployed to runs/server/blueprints/atlc_gen/ AND jar pack '
+          f'src/main/resources/blueprints/atlc_core/{PACK_NAME}/ '
+          f'(5 tiers + structures JSON + pack.json each)')
 
 
 def main():
