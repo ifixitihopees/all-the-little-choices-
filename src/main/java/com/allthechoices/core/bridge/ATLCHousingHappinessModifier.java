@@ -48,7 +48,16 @@ public final class ATLCHousingHappinessModifier implements IHappinessModifier {
     public static final String NBT_FACTOR = "factor";
     public static final String NBT_HOUSING_SAT = "housingSat";
 
-    public static final double WEIGHT = 1.0;
+    /**
+     * Base housing weight (DEC-040, user Q1 answer): a strong, ALWAYS-PRESENT voice but
+     * never as essential as food. The engine's food modifier is weight 3, the quiet
+     * defaults (school/mysticalsite) are weight 1 — so 2.0 sits meaningfully above the
+     * quiet defaults and clearly below food. Supersedes the earlier 1.0/3.0 proposals.
+     */
+    public static final double WEIGHT = 2.0;
+
+    /** Baseline season multiplier (Phase 2): 1.0 — seasons don't exist yet (real seasons = Phase 3). */
+    public static final double SEASON_BASELINE = 1.0;
 
     /** factor = FACTOR_BASE + FACTOR_SPAN * (housingSat / 100), strictly inside (0, 1). */
     public static final double FACTOR_BASE = 0.05;
@@ -57,6 +66,8 @@ public final class ATLCHousingHappinessModifier implements IHappinessModifier {
     private final ATLCCitizenStats stats;
     private String id = ID;
     private double weight = WEIGHT;
+    /** Season-dependent weight multiplier (DEC-040): winter up, summer down, always under food. */
+    private double seasonMultiplier = SEASON_BASELINE;
 
     public ATLCHousingHappinessModifier(final ATLCCitizenStats stats) {
         if (stats == null) {
@@ -70,9 +81,23 @@ public final class ATLCHousingHappinessModifier implements IHappinessModifier {
         return id;
     }
 
+    /** Effective weight = base weight × season multiplier (baseline 1.0 until real seasons, Phase 3). */
     @Override
     public double getWeight() {
-        return weight;
+        return weight * seasonMultiplier;
+    }
+
+    /**
+     * Set the season multiplier (DEC-040). Phase 3 (Serene Seasons, DEC-020) will drive this
+     * up in winter / down in summer; it must keep the effective weight below food's 3 even at
+     * the winter peak, so it is clamped to a sane range here.
+     */
+    public void setSeasonMultiplier(final double multiplier) {
+        this.seasonMultiplier = Math.max(0.0, Math.min(1.49, multiplier));
+    }
+
+    public double seasonMultiplier() {
+        return seasonMultiplier;
     }
 
     /**

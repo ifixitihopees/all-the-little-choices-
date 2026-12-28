@@ -29,6 +29,10 @@ public class Config {
             .comment("[DEV] Run the Phase 1b live-citizen happiness bridge lab at server start (docs/07_PHASE_SPECS/phase1b_live_citizen_bridge.md). Set false for production.")
             .define("bridgeLab", true);
 
+    public static final ModConfigSpec.BooleanValue STATUS_LAB = BUILDER
+            .comment("[DEV] Run the Phase 2A status-cascade verification lab at server start (docs/07_PHASE_SPECS/phase2_status_and_skills.md). Set false for production.")
+            .define("statusLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

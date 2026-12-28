@@ -44,6 +44,11 @@ public class ATLCCore {
         // Phase 1b live-citizen happiness bridge (docs/07_PHASE_SPECS/phase1b_live_citizen_bridge.md):
         // MineColonies-touching — only class-loaded inside the hasMineColonies() guard.
         NeoForge.EVENT_BUS.addListener(this::onServerStartedBridgeLab);
+        // Phase 2A status cascade (docs/07_PHASE_SPECS/phase2_status_and_skills.md): the
+        // production re-attach-on-load hook + the dev status lab. MineColonies-touching —
+        // only class-loaded inside the hasMineColonies() guard.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedReattach);
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedStatusLab);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -108,6 +113,33 @@ public class ATLCCore {
         // ATLCBridgeLab is only class-loaded inside this guard (via the integration
         // class), so its MineColonies imports never resolve when the mod is absent.
         ATLCMineColoniesIntegration.runBridgeLab(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 2A production hook (DEC-039 carry-over): rebuild the ATLC housing happiness
+     * modifier from the persistent ledger on every server load, because the engine drops
+     * it on its own save/load. No-op until the influence engine is production-wired and the
+     * ledger holds citizen stats. MineColonies-touching — guarded.
+     */
+    private void onServerStartedReattach(final ServerStartedEvent event) {
+        if (!hasMineColonies())
+            return;
+        ATLCMineColoniesIntegration.reattachHousingModifiers(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 2A status-cascade lab (docs/07_PHASE_SPECS/phase2_status_and_skills.md §2A):
+     * proves the colony/nation status cascade, ledger persistence, re-attach, event-driven
+     * recompute, and the DEC-040 housing weight on a real server. Dev-only; needs MineColonies.
+     */
+    private void onServerStartedStatusLab(final ServerStartedEvent event) {
+        if (!Config.STATUS_LAB.get())
+            return;
+        if (!hasMineColonies() || !ModList.get().isLoaded("structurize")) {
+            LOGGER.warn("[ATLC Core] status lab skipped — needs MineColonies + Structurize in the dev run.");
+            return;
+        }
+        ATLCMineColoniesIntegration.runStatusLab(event.getServer().overworld());
     }
 
     /** True when the MineColonies jar is on the classpath (classes NOT initialized). */

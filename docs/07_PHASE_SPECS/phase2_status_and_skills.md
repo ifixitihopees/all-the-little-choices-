@@ -1,10 +1,12 @@
 # PHASE 2 SPEC — Status + Skills (the ladder goes up, the loop closes)
 
-Status: **REVIEWED — 2026-12-27. User input incorporated: Q1 housing direction
-(DEC-040), degradation requirement recorded (DEC-041); Q2-Q5 confirmed. Ready to
-execute 2A on user go-ahead.** Builds on the proven Phase 1 quality slice (DEC-036,
-14/14) and the Phase 1b live-citizen bridge (DEC-039, 11/11). This is the ONE deep
-spec for Phase 2; execution starts with Milestone 2A.
+Status: **MILESTONE 2A DONE — 2026-12-27, runtime-proven: STATUS LAB PASS 22/22** (all
+five kill criteria green on a fresh world; see DEC-042). Built the colony/nation status
+cascade + persistent ledger (`status` package: colony/nation metrics + store; `colony`
+package: SavedData wrapper + event-driven collector + re-attach-on-load). Builds on the
+proven Phase 1 quality slice (DEC-036, 14/14) and Phase 1b live-citizen bridge (DEC-039,
+11/11). This is the ONE deep spec for Phase 2; **next = Milestone 2B** (batch quality +
+builder skills), spec §2B below.
 
 Scope source: doc 16 §10 ("Phase 2 — Status + skills: colony status aggregation,
 nation status metrics, builder skill tracks, research-gated materials") + DEC-037
@@ -272,7 +274,7 @@ src/main/java/com/allthechoices/core/
         ATLCBatchQuality.java        NEW batch model (pure)
         ATLCCitizenStats.java        + skill-xp gain hook (additive)
     bridge/                          EXTEND (MC)
-        ATLCHousingHappinessModifier.java   + weight tuning (proposed 3.0)
+        ATLCHousingHappinessModifier.java   + weight 2.0 (DEC-040, supersedes proposed 3.0) + season-multiplier hook (baseline 1.0)
         ATLCBridgeLab.java                   (unchanged; re-verified)
 ```
 

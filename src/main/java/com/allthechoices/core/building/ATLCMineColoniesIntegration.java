@@ -4,6 +4,9 @@ import org.slf4j.Logger;
 
 import com.allthechoices.core.ATLCCore;
 import com.allthechoices.core.bridge.ATLCBridgeLab;
+import com.allthechoices.core.colony.ATLCStatusCollector;
+import com.allthechoices.core.colony.ATLCStatusLab;
+import com.allthechoices.core.colony.ATLCStatusSavedData;
 import com.minecolonies.api.colony.buildings.registry.BuildingEntry;
 import com.minecolonies.apiimp.CommonMinecoloniesAPIImpl;
 import com.mojang.logging.LogUtils;
@@ -95,6 +98,39 @@ public final class ATLCMineColoniesIntegration {
      */
     public static void runBridgeLab(final ServerLevel level) {
         ATLCBridgeLab.run(level);
+    }
+
+    /**
+     * Run the Phase 2A status-cascade lab
+     * (docs/07_PHASE_SPECS/phase2_status_and_skills.md §2A). Call only inside the
+     * MineColonies class-presence guard (see ATLCCore).
+     */
+    public static void runStatusLab(final ServerLevel level) {
+        ATLCStatusLab.run(level);
+    }
+
+    /**
+     * Production re-attach on server load (DEC-039 carry-over / Phase 2A): the engine drops
+     * the ATLC housing modifier on its own save/load, so rebuild one per citizen from the
+     * persistent ledger. No-op when the ledger has no citizen stats (influence engine is not
+     * yet production-wired). Call only inside the MineColonies class-presence guard.
+     */
+    public static void reattachHousingModifiers(final ServerLevel level) {
+        try {
+            final ATLCStatusSavedData savedData = ATLCStatusSavedData.get(level);
+            final ATLCStatusCollector collector = new ATLCStatusCollector(savedData);
+            int total = 0;
+            for (final com.minecolonies.api.colony.IColony colony
+                    : com.minecolonies.api.colony.savedata.IServerColonySaveData
+                            .getOrComputeSaveData(level).getColonies()) {
+                total += collector.reAttachHappinessModifiers(colony);
+            }
+            if (total > 0) {
+                LOGGER.info("[ATLC Core] re-attached {} housing happiness modifier(s) from the persistent ledger.", total);
+            }
+        } catch (final Throwable t) {
+            LOGGER.error("[ATLC Core] housing modifier re-attach failed", t);
+        }
     }
 
     private ATLCMineColoniesIntegration() {

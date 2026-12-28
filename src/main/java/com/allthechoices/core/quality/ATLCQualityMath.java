@@ -136,4 +136,17 @@ public final class ATLCQualityMath {
     public static double clamp100(double v) {
         return Math.max(0.0, Math.min(100.0, v));
     }
+
+    /**
+     * Saturating 0-100 score for an unbounded accumulator (e.g. job xp): rises quickly,
+     * asymptotes to 100, never exceeds it. Reaches 50 at xp == fullAt. Used by colony/nation
+     * productivity so a veteran isn't scored "infinitely" better than a beginner.
+     */
+    public static double saturatingScore(double xp, double fullAt) {
+        if (fullAt <= 0) {
+            throw new IllegalArgumentException("fullAt must be > 0");
+        }
+        final double x = Math.max(0.0, xp);
+        return clamp100(100.0 * x / (x + fullAt));
+    }
 }
