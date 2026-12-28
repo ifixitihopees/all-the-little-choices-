@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
@@ -58,7 +59,13 @@ public final class ATLCMineColoniesIntegration {
         ATLCBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         // Custom-job citizen sounds (crash fix, DEC-049): the engine's sound map only knows
         // its own jobs — register ours so player-bumping the worker doesn't NPE the server.
-        registerCustomJobCitizenSounds();
+        // DEFERRED to FMLLoadCompleteEvent (DEC-050): calling this from the mod constructor
+        // triggers ModSoundEvents.<clinit> before MineColonies has assigned ModJobs.placeHolder
+        // → NPE inside <clinit> → the JVM permanently marks the class failed → MineColonies'
+        // own constructor then dies with NoClassDefFoundError and mod loading crashes
+        // (observed 2026-12-28 12:57). By FMLLoadComplete every mod is constructed and
+        // registered — the engine has already built the map — so we only add our key.
+        modEventBus.addListener(FMLLoadCompleteEvent.class, event -> registerCustomJobCitizenSounds());
         LOGGER.info("[ATLC Core] MineColonies integration: registering custom building content '{}' + '{}' + '{}' + crafter job '{}'.",
                 PROTOTYPE_HUT_KEY, GROWTH_HOUSE_KEY, ARCHITECTS_TABLE_KEY, ATLCJobs.ARCHITECTS_TABLE.getKey());
     }
@@ -76,7 +83,10 @@ public final class ATLCMineColoniesIntegration {
      * built by the same loop, complete across all EventTypes + voice profiles, and
      * guaranteed present regardless of job-registry timing. Read-only sharing of the
      * engine's inner map; no engine code modified, no mixins (DEC-013-clean: public
-     * static field, public API).
+     * static field, public API). TIMING (DEC-050): must NEVER be called from the mod
+     * constructor — that triggers the engine's &lt;clinit&gt; before ModJobs.placeHolder is
+     * assigned, and a failed &lt;clinit&gt; poisons the class for the whole session. Registered
+     * on FMLLoadCompleteEvent instead (all mods constructed + registered by then).
      */
     private static void registerCustomJobCitizenSounds() {
         try {
