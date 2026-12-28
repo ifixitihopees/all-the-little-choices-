@@ -1,8 +1,10 @@
 # PHASE 2 SPEC — Status + Skills (the ladder goes up, the loop closes)
 
-Status: **DRAFT — 2026-12-27, awaiting user review.** Builds on the proven Phase 1
-quality slice (DEC-036, 14/14) and the Phase 1b live-citizen bridge (DEC-039, 11/11).
-This is the ONE deep spec for Phase 2; execution starts with Milestone 2A.
+Status: **REVIEWED — 2026-12-27. User input incorporated: Q1 housing direction
+(DEC-040), degradation requirement recorded (DEC-041); Q2-Q5 confirmed. Ready to
+execute 2A on user go-ahead.** Builds on the proven Phase 1 quality slice (DEC-036,
+14/14) and the Phase 1b live-citizen bridge (DEC-039, 11/11). This is the ONE deep
+spec for Phase 2; execution starts with Milestone 2A.
 
 Scope source: doc 16 §10 ("Phase 2 — Status + skills: colony status aggregation,
 nation status metrics, builder skill tracks, research-gated materials") + DEC-037
@@ -103,14 +105,22 @@ is authoritative); `ICitizen.getID()` for keying the citizen store.
    re-attach `ATLCHousingHappinessModifier` from the persistent stats. The engine
    drops our modifier on load (its `VALID_HAPPINESS_MODIFIERS` is not extensible);
    our store is the source of truth. The lab proves this with a simulated restart.
-5. **Weight tuning (DEC-039 carry-over):** the engine pre-populates ~10 default
-   modifiers (weights 1-4) that dilute our housing modifier at weight 1.0. Phase 2A
-   picks a weight where housing is one of the LOUD voices but not the only one.
-   Proposed starting point: **weight 3.0** (comparable to food/homelessness w3, below
-   security w4). The lab measures the well-vs-poor happiness gap at candidate weights
-   and we keep the value that gives a meaningful gap (target ≥ ~0.3 on the 0-10 scale)
-   without pushing happiness to the cap. **This is a game-feel number — user may
-   redirect (open question Q1).**
+5. **Weight tuning (DEC-039 carry-over, Q1 ANSWERED 2026-12-27 → DEC-040):** the
+   engine pre-populates ~10 default modifiers (weights 1-4) that dilute our housing
+   modifier at weight 1.0. **User direction:** housing is a strong, **always-present**
+   voice but **never as essential as food** (the engine's food modifier is w3), and its
+   importance is **season-dependent** (more in winter, less in summer). Design:
+   - Base housing weight **2.0** — below food (w3), above the quiet defaults (school /
+     mysticalsite w1). A meaningful voice, clearly under food.
+   - Modifier **always attached** (never removed) — "always close": housing is always a
+     live concern for every citizen.
+   - **Season multiplier** on the weight: baseline **1.0** in Phase 2 (seasons don't
+     exist yet), rising in winter / falling in summer. The multiplier keeps housing
+     **below food even at its winter peak** (food is always the more essential need).
+     Real seasons wire this up in Phase 3 (Serene Seasons, DEC-020); exact multipliers
+     tuned in the lab / Phase 3.
+   - The lab measures the well-vs-poor happiness gap and confirms housing sits **below
+     food but above the quiet defaults**, always present.
 6. **Collector (new `colony` package, MC-touching):** walks colonies + citizens via the
    verified API, feeds stats into the store, recomputes colony/nation status. Driven by
    OUR change notifications (influence-engine advances, citizen join/leave, composition
@@ -213,20 +223,37 @@ criteria end-to-end, numbered PASS/FAIL report.
   recompute O(colonies); citizen-stats store writes are batched dirty-flag, never
   per-tick. No feature ships without a stated budget.
 
-## Open questions for the user
+## Open questions — RESOLVED 2026-12-27 (user review)
 
-- **Q1 — How loud should housing speak?** Proposed: weight 3.0 (one of the loud voices,
-  below security). Lab measures the gap; you can redirect the number or the feel
-  ("housing should matter most" / "housing is just one worry among many").
-- **Q2 — Households now, inheritance later?** Colony status tracks families/households
-  in Phase 2A (the engine tracks them for free). Full "stats influence children"
-  mechanics land in Phase 4. OK?
-- **Q3 — Single nation per world (v1)?** Doc 16 §9.2 leans yes (Organization = political
-  pressure, not a simulated rival nation). Confirm.
-- **Q4 — Era is a plain number in Phase 2** (the research tree that actually drives it
-  is Phase 4). OK?
-- **Q5 — Batch production stays Phase 3** (Architect's Table produces batches; Phase 2b
-  proves the quality model + rooms consuming it). OK?
+- **Q1 — How loud should housing speak?** ✅ ANSWERED (DEC-040): strong, always-present
+  voice, **never as essential as food**, **season-dependent** (winter up, summer down,
+  always under food). Design in §2A item 5: base weight 2.0, always attached, season
+  multiplier baseline 1.0 → real seasons Phase 3.
+- **Q2 — Households now, inheritance later?** ✅ CONFIRMED: colony status tracks
+  families/households in 2A (engine tracks them free); inheritance mechanics = Phase 4.
+- **Q3 — Single nation per world (v1)?** ✅ CONFIRMED (Organization = political pressure,
+  not a simulated rival nation).
+- **Q4 — Era is a plain number in Phase 2?** ✅ CONFIRMED (research tree = Phase 4).
+- **Q5 — Batch production stays Phase 3?** ✅ CONFIRMED (Architect's Table produces
+  batches; 2b proves the quality model + rooms consuming it).
+
+## New requirement recorded 2026-12-27 (user) — degradation
+
+- **DEC-041: poorly built buildings must degrade faster.** Decay rate is a function of
+  build quality (batch quality + workmanship/skill + materials); low condition feeds
+  back into room quality → citizen housing satisfaction → colony status. The flip side
+  of 2B: 2B proves *good builds are better*, degradation proves *bad builds crumble* —
+  together, "quality matters at build time AND over time."
+- **Approach sketch (for review; full spec written when its turn comes — one deep spec
+  at a time):** rooms/buildings carry a **condition** (0-100) that decays per game day;
+  the decay rate scales inversely with build quality (cheap materials + apprentice
+  labor → fast rot; master work + good batch → lasts generations). Condition feeds room
+  quality, so a worn room scores worse than a new one of the same design — which gives
+  repair/rebuild a real purpose and closes another "every choice has a cost" loop.
+- **Placement recommendation: Phase 3, with per-room state/wear (DEC-027)** — "condition
+  over time" is exactly what per-room state is for, and 2B's batch quality is the input
+  it needs. A scoped earlier milestone (2C) is possible if you want it sooner; your call
+  (see the timeline in chat).
 
 ## File layout (proposed)
 
