@@ -3,6 +3,7 @@ package com.allthechoices.core.building;
 import org.slf4j.Logger;
 
 import com.allthechoices.core.ATLCCore;
+import com.allthechoices.core.compat.ATLCStructurePackBootstrap;
 import com.ldtteam.structurize.api.RotationMirror;
 import com.ldtteam.structurize.blueprints.v1.Blueprint;
 import com.ldtteam.structurize.placement.BlockPlacementResult;
@@ -87,6 +88,10 @@ public final class ATLCGrowthLab {
             }
 
             // --- 0) Preconditions: pack + all tier blueprints -------------------------
+            // Single-player fix: fire Structurize's server-side pack loader if it was never
+            // started (integrated servers miss the dedicated-server-only trigger event);
+            // otherwise the blocking reads below wait forever and freeze world load.
+            ATLCStructurePackBootstrap.ensureServerPackLoading();
             final StructurePackMeta pack = StructurePacks.getStructurePack(ATLCBuildings.GROWTH_SCHEMATIC);
             if (pack == null) {
                 fail("structure pack '" + ATLCBuildings.GROWTH_SCHEMATIC + "' not registered — "

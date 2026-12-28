@@ -435,6 +435,10 @@ public final class ATLCArchitectsTableLab {
                 LOGGER.info(TAG + "in-world scene: no colony — skipped");
                 return;
             }
+            // Single-player fix: Structurize never starts server-side pack loading on an
+            // integrated server (dedicated-server-only event), so the blocking read below
+            // would wait forever on the server thread and freeze world load. See helper.
+            ATLCStructurePackBootstrap.ensureServerPackLoading();
             final Blueprint bp = StructurePacks.getBlueprint(
                     ATLCBuildings.ARCHITECTS_TABLE_SCHEMATIC,
                     "structures/" + ATLCBuildings.ARCHITECTS_TABLE_SCHEMATIC + "1.blueprint",

@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
 
+import com.allthechoices.core.compat.ATLCStructurePackBootstrap;
 import com.ldtteam.structurize.blueprints.v1.Blueprint;
 import com.ldtteam.structurize.blueprints.v1.BlueprintUtil;
 import com.ldtteam.structurize.storage.StructurePacks;
@@ -105,6 +106,10 @@ public final class ATLCBlueprintLab {
             }
 
             // 4) Read it back through the pack system
+            // Single-player fix: fire Structurize's server-side pack loader if never started
+            // (integrated servers miss the dedicated-server-only trigger), else the blocking
+            // read below waits forever on the server thread and freezes world load.
+            ATLCStructurePackBootstrap.ensureServerPackLoading();
             Blueprint read = null;
             try {
                 read = StructurePacks.getBlueprint(GENERATED_PACK, "structures/testhut.blueprint", level.registryAccess());
