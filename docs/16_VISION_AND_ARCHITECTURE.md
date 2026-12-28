@@ -99,7 +99,7 @@ building-driven-era question from earlier brainstorm; DEC-019 soft-era style.)
 | **Generational stats** | Citizen stats influence children (Spec D inheritance); schooling can break cycles of disadvantage but costs present trust/morale. Another every-choice-has-a-cost loop. | VISION → Phase 2/4 |
 | **Dual research system** | Massive tree, but not fixed-order: pick specific things + spend focus points. Universities = parallel capacity; more universities = more simultaneous focus. | VISION → Phase 4 |
 | **Worker training & expansion** | The killer feature: build one chemical reactor once, train workers on it; trained workers can replicate/expand it within capacity limits (workers, materials, space). Expansion speed = trained labor. | VISION → Phase 4 |
-| **Modular multiblocks** | Factories as designed assemblies (reactor modules, foundry, assembly lines w/ Create belts, molten metal pouring). Designed by hand or era-tools (blueprint→CAD-ish). | VISION → Phase 5 |
+| **Criteria-defined machines & factories** (DEC-046) | Machines/assemblies defined by FUNCTIONAL CRITERIA, not fixed shape — a machine is a machine when it meets its criteria, like a house when it has its rooms; the player assembles the physical form and the system approves/rejects with reasons (reuses the room-definition criteria engine, DEC-035). One machine type = thousands of forms. Physical 3D manufacturing on Create belts/tables; real-world process chains (motor → lathe/winding/magnets); parametric sizes + gearboxes. NO standard multiblocks (break realism). Designed by hand or era-tools (blueprint→CAD-ish). | VISION → Phase 5 |
 | **Nation status** | Aggregate metrics: standard of living, industrial capacity, knowledge, infrastructure, reach (colonies incl. other planets). | VISION → Phase 2 |
 | **Narrative/policy axes** | Military vs morale, hidden colonies, education vs trust, Organization alignment. All expressed as metrics/sliders (section 3). | VISION → Phase 6 |
 | **Enemies/conflict** | Era-adaptive (DEC-019). Designed as a *stress test on the cascade*: raids target supply chains, not just walls. Additive; decide shape later. | VISION → deferred |
@@ -235,8 +235,9 @@ builder skill tracks (bricklaying/woodwork), research-gated materials.
 **Phase 4 — Research + workforce.** Dual research system (focus points, universities),
 worker training + replication/expansion mechanics.
 
-**Phase 5 — Industry + scale.** Modular multiblocks, factory design tools,
-multiplayer-ready server sim hardening, perf budget enforcement.
+**Phase 5 — Industry + scale.** Criteria-defined machines & factories (DEC-046 —
+no standard multiblocks; machines recognized by functional criteria like rooms),
+factory design tools, multiplayer-ready server sim hardening, perf budget enforcement.
 
 **Phase 6 — Narrative.** Policy axes (military/morale, hidden colonies, education/
 trust), Organization storyline hooks, alignment endgame.
