@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 
 import com.allthechoices.core.ATLCCore;
 import com.allthechoices.core.bridge.ATLCBridgeLab;
+import com.allthechoices.core.compat.ATLCDOReconLab;
 import com.allthechoices.core.colony.ATLCStatusCollector;
 import com.allthechoices.core.colony.ATLCStatusLab;
 import com.allthechoices.core.colony.ATLCStatusSavedData;
@@ -107,6 +108,14 @@ public final class ATLCMineColoniesIntegration {
      */
     public static void runStatusLab(final ServerLevel level) {
         ATLCStatusLab.run(level);
+    }
+
+    /**
+     * Run the Phase 3B DO cutter runtime recon (docs/17_PHASE3B_CUTTER_RECON.md).
+     * Call only inside the MineColonies + domum_ornamentum class-presence guard (see ATLCCore).
+     */
+    public static void runDOReconLab(final ServerLevel level) {
+        ATLCDOReconLab.run(level);
     }
 
     /**

@@ -49,6 +49,10 @@ public class Config {
             .comment("[DEV] In-game days the Wear Yard starts pre-aged (default 60 = slow crumble: apprentice oak visibly weathered, master stone pristine).")
             .defineInRange("wearYardAgeDays", 60, 0, 3650, Integer.class);
 
+    public static final ModConfigSpec.BooleanValue DO_RECON_LAB = BUILDER
+            .comment("[DEV] Run the Phase 3B Domum Ornamentum cutter runtime recon at server start (docs/17, DEC-038). Set false for production.")
+            .define("doReconLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

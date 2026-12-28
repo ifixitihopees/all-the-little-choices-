@@ -1,9 +1,9 @@
 # 17 — Phase 3B Recon: Native Domum Ornamentum Cutter Automation
 
-Status: **STATIC RECON COMPLETE (2026-12-27)** — jar-level, verified against the
-shipped jars. **RUNTIME CHECK (dev-world) = the next task**, per DEC-038/tracker:
-confirm crafters actually use the cutter natively BEFORE the Architect's Table is
-designed. Findings below are design inputs for the 3B spec, not decisions.
+Status: **RUNTIME-VERIFIED (2026-12-27)** — static jar recon + live dev-server lab
+(`ATLCDOReconLab`, DO RECON: PASS 14/14). The native Domum Ornamentum cutter
+automation is proven live BEFORE the Architect's Table is designed (DEC-038).
+Findings below are design inputs for the 3B spec, not decisions.
 
 Method: extracted class files + data from the shipped jars and read their constant
 pools (no decompiler needed; this machine has no JDK on PATH — see §Environment):
@@ -47,8 +47,8 @@ MineColonies `RecipeCraftingType`. At runtime it:
 `DomumOrnamentumUtils` bridges the colony request system
 (`IConcreteDeliverable` → requested items) to DO blocks (`IMateriallyTexturedBlock`).
 The Domum module's ingredient validator is namespace-aware (constant pool shows a
-`domum_ornamentum` namespace check on recipe outputs — exact semantics inferred
-from the pool, confirm at runtime).
+`domum_ornamentum` namespace check on recipe outputs) — **runtime-confirmed**:
+the sawmill validator accepts oak planks and rejects cobblestone (§7 KILL 4e/4f).
 
 ## 3. OFF-SCREEN — workers never touch the physical cutter
 
@@ -90,20 +90,57 @@ slots) implementing vanilla `RecipeInput`. Compat tags let other mods' blocks jo
    the table = spec decision (DEC-038 left it open pending exactly this recon; recon
    says the two paths are fully independent, so "keep both" is cheap).
 
-## 6. Runtime check plan (NEXT TASK — dev-world, before any 3B design)
+## 6. Runtime check plan — DONE (see §7)
 
-The static recon proves the machinery exists; the tracker requires in-world
-confirmation. Plan (mirrors the proven lab pattern — `ATLCWearLab`/`ATLCBatchLab`):
-1. **Registration + recipe load** (small dev lab, config-gated, ServerStartedEvent):
-   assert `ModCraftingTypes.ARCHITECTS_CUTTER` is registered; count loaded
-   `ArchitectsCutterRecipe`s from the `RecipeManager` (expect ~136 files minus
-   non-cutter-type entries); assert a Sawmill `DOCraftingModule` resolves cutter
-   recipes through the plank gate.
-2. **Crafter proof** (stronger, if the lab pattern allows): programmatic colony +
-   sawmill (`ATLCGrowthLab` colony creation = the working reference), assign a
-   worker, observe a DO item actually produced in-world.
-3. Feed results into the 3B spec: extend-vs-replace decision, table mechanics,
-   batch-quality hook placement.
+The static recon proved the machinery exists; the tracker required in-world
+confirmation. Executed 2026-12-27 as a config-gated dev lab
+(`src/main/java/com/allthechoices/core/compat/ATLCDOReconLab.java`, toggle
+`doReconLab` in `atlc_core-common.toml`, runs at ServerStartedEvent behind the
+MineColonies + domum_ornamentum class-presence guards, DEC-013).
+
+## 7. Runtime results — DO RECON: PASS (14/14) (2026-12-27)
+
+Ran on the existing dev world (`runs/server/`), all reads + in-memory module
+instantiation, no world writes, re-run-safe. Log: `runs/server/logs/latest.log`,
+tag `[ATLC DO Recon]`.
+
+| # | Check | Result |
+|---|---|---|
+| KILL 1 | `ARCHITECTS_CUTTER` type in the CRAFTING_TYPES registry | PASS — key `minecolonies:architects_cutter` |
+| KILL 2 | cutter recipes loaded by the server's RecipeManager | PASS — **80** recipes |
+| KILL 3 | `ArchitectsCutterCraftingType.findRecipes()` discovers them | PASS — 80 found, **80 DO-namespace outputs** (samples: `fancy_door_creeper → fancy_door`, `panel_full → panel`, `post_turned → post`) |
+| KILL 4a | sawmill entry has the DO crafting producer | PASS — `sawmill_do_craft` among `[sawmill_work, sawmill_craft, sawmill_do_craft, craft_settings, craft_task_view, stats_module]` |
+| KILL 4b | `produceModuleWithoutBuilding("sawmill_do_craft")` instantiates | PASS — `BuildingSawmill$DOCraftingModule` |
+| KILL 4c | module supports the cutter crafting type | PASS — 1 supported type |
+| KILL 4d | `isRecipeCompatible(sampleCutterRecipe)` | PASS — accepts `domum_ornamentum:fancy_door_creeper` |
+| KILL 4e/4f | ingredient validator gates materials | PASS — oak planks=true, cobblestone=false |
+| KILL 5 | all five buildings have entry + DO producer | PASS — sawmill/stonemason/fletcher/glassblower/mechanic × `*_do_craft` |
+
+**Numbers that correct the static recon:**
+- 136 shipped recipe JSONs → **80 are cutter-type** (the rest are plain vanilla
+  recipes producing DO blocks, §4). The 80 all resolve to DO-namespace outputs.
+- The lab also proved the module system is live end-to-end in memory: a real
+  `DOCraftingModule` instance accepts a real cutter recipe.
+
+**Two gotchas found at runtime (feed the 3B spec + any future lab):**
+1. **Registry key ≠ id**: the CRAFTING_TYPES registry is namespaced
+   `minecolonies` and entries are registered under the type id's **path** —
+   `minecolonies:architects_cutter`, not the full `ARCHITECTS_CUTTER_ID`
+   (`domum_ornamentum:architects_cutter`). Look up by path, or scan.
+2. **Module producer keys are lowercase**: `sawmill_do_craft`, not the field name
+   `SAWMILL_DO_CRAFT`. `BuildingEntry.produceModuleWithoutBuilding(key)` looks up
+   `ModuleProducer.ALL_MODULES` by that exact lowercase string — the uppercase
+   field name returns null and NPEs inside the engine method.
+
+**Not attempted (honest scope note):** the full end-to-end citizen-crafting sim
+(colony + worker + request system + AI timing → a DO item physically produced in
+the world). The deterministic machinery proof above covers the runtime half; if
+the user wants the in-world sim as a design input, it's a separate (bigger) lab
+built on the `ATLCGrowthLab` colony-creation reference.
+
+**Regression check in the same log:** WEAR LAB PASS (10/10), QUALITY SLICE PASS
+(14/14), BATCH QUALITY PASS (9/9), BUILDING VERIFY PASS, GROWTH VERIFY all-true;
+BRIDGE/STATUS labs self-skipped (their lab colonies already exist — re-run-safe).
 
 ## Environment notes (verified 2026-12-27, corrects 09_DEV_WORKFLOW.md)
 

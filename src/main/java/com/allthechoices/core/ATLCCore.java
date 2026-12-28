@@ -72,6 +72,9 @@ public class ATLCCore {
         NeoForge.EVENT_BUS.addListener(this::onServerStartedWearLab);
         NeoForge.EVENT_BUS.addListener(this::onServerTickWearYard);
         NeoForge.EVENT_BUS.addListener(ATLCWearCommand::register);
+        // Phase 3B DO cutter runtime recon (docs/17_PHASE3B_CUTTER_RECON.md, DEC-038):
+        // MineColonies + domum_ornamentum-touching — only class-loaded inside the guards.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedDOReconLab);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -219,6 +222,21 @@ public class ATLCCore {
         } catch (final RuntimeException e) {
             LOGGER.error("[ATLC Core] wear yard daily aging failed", e);
         }
+    }
+
+    /**
+     * Phase 3B runtime recon (docs/17_PHASE3B_CUTTER_RECON.md): proves MineColonies' native
+     * Domum Ornamentum cutter automation is live before the Architect's Table is designed
+     * (DEC-038). Needs MineColonies + domum_ornamentum on the classpath.
+     */
+    private void onServerStartedDOReconLab(final ServerStartedEvent event) {
+        if (!Config.DO_RECON_LAB.get())
+            return;
+        if (!hasMineColonies() || !ModList.get().isLoaded("domum_ornamentum")) {
+            LOGGER.warn("[ATLC Core] DO recon skipped — needs MineColonies + domum_ornamentum in the dev run.");
+            return;
+        }
+        ATLCMineColoniesIntegration.runDOReconLab(event.getServer().overworld());
     }
 
     /** True when the MineColonies jar is on the classpath (classes NOT initialized). */
