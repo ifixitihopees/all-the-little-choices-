@@ -52,6 +52,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
  * Phase 3B Stage 1+2 (docs/07_PHASE_SPECS/phase3b_architects_table.md §Stage 1+2,
@@ -945,6 +950,81 @@ public final class ATLCArchitectsTableLab {
             total += s.getCount();
         }
         return total;
+    }
+
+    /**
+     * Keep the dev-client demo watchable (kill 6): the crafter consumes its materials
+     * per batch, so after one batch the table is empty and the worker idles. Here we top
+     * the table back up from the lab's input template whenever it runs dry, so the worker
+     * keeps the visible-labor loop going and the user can watch the shaping any time they
+     * arrive. Outputs are only logged (never spawned into the world), so this does not
+     * pollute or duplicate items. Dev-lab behavior; gated by the architectsTableLab config.
+     */
+    public static void tickDemoLoop() {
+        if (verifyModule == null || pendingInputs == null || pendingInputs.isEmpty()) {
+            return;
+        }
+        if (!verifyModule.hasInputs()) {
+            verifyModule.setInputs(new ArrayList<>(pendingInputs));
+        }
+    }
+
+    /**
+     * Register /atlc_table (dev command): teleport the player to the lab's Architect's
+     * Table colony so they can watch the visible labor (kill 6). The colony sits at a
+     * fixed lab site far from spawn, so without this the user would have to travel
+     * ~700 blocks. Call only inside the MineColonies class-presence guard (see ATLCCore).
+     */
+    public static void registerCommand(final RegisterCommandsEvent event) {
+        event.getDispatcher().register(
+                Commands.literal("atlc_table")
+                        .executes(ctx -> teleportToTable(ctx.getSource())));
+        LOGGER.info(TAG + "registered /atlc_table (teleport to the Architect's Table lab colony)");
+    }
+
+    private static int teleportToTable(final CommandSourceStack src) {
+        try {
+            if (!(src.getEntity() instanceof final ServerPlayer player)) {
+                src.sendFailure(Component.literal("/atlc_table must be run by a player."));
+                return 0;
+            }
+            final ServerLevel level = player.serverLevel();
+            IColony colony = null;
+            for (final IColony existing
+                    : IServerColonySaveData.getOrComputeSaveData(level).getColonies()) {
+                if (LAB_COLONY_NAME.equals(existing.getName())) {
+                    colony = existing;
+                    break;
+                }
+            }
+            if (colony == null) {
+                src.sendFailure(Component.literal(
+                        "Architect's Table lab colony not found — is the architectsTableLab config enabled?"));
+                return 0;
+            }
+            final BlockPos center = colony.getCenter();
+            // The lab places the table at center + (14, _, 14). Stand ~6 blocks short of it
+            // on the diagonal, above ground, facing the table — a clear view of the worker.
+            final int tx = center.getX() + 14;
+            final int tz = center.getZ() + 14;
+            final int vx = center.getX() + 8;
+            final int vz = center.getZ() + 8;
+            final int groundY = topSolidY(level, vx, vz);
+            final double dx = tx - vx;
+            final double dz = tz - vz;
+            final float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+            player.teleportTo(level, vx + 0.5, groundY + 2.0, vz + 0.5, yaw, 0.0f);
+            src.sendSuccess(() -> Component.literal(
+                    "Teleported to the Architect's Table lab — look for the worker shaping blocks."),
+                    true);
+            LOGGER.info(TAG + "/atlc_table: teleported {} to the lab colony (center {})",
+                    player.getName().getString(), center.toShortString());
+            return 1;
+        } catch (final Throwable t) {
+            LOGGER.error(TAG + "/atlc_table failed", t);
+            src.sendFailure(Component.literal("/atlc_table failed: " + t));
+            return 0;
+        }
     }
 
     /** Reuse the lab colony if a previous run minted it; otherwise create it (BridgeLab pattern). */

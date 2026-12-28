@@ -48,6 +48,9 @@ public class ATLCCore {
         // content. Class-presence guard — atlc_core must boot without MineColonies.
         if (hasMineColonies()) {
             ATLCMineColoniesIntegration.registerBuildingContent(modEventBus);
+            // Phase 3B Stage 2 demo: /atlc_table teleports the player to the lab colony's
+            // Architect's Table. Class-presence guard (DEC-013) — the lab references MC classes.
+            NeoForge.EVENT_BUS.addListener(ATLCMineColoniesIntegration::registerArchitectsTableCommand);
         }
         NeoForge.EVENT_BUS.addListener(this::onServerStartedVerify);
         NeoForge.EVENT_BUS.addListener(this::onServerStartedGrowthLab);
@@ -296,6 +299,8 @@ public class ATLCCore {
             return;
         ATLCMineColoniesIntegration.tickArchitectsTableSpawn();
         ATLCMineColoniesIntegration.tickArchitectsTableVerify();
+        // Demo loop: re-supply inputs so the worker shapes forever (Stage 2 watchability).
+        ATLCMineColoniesIntegration.tickArchitectsTableDemoLoop();
     }
 
     /** True when the MineColonies jar is on the classpath (classes NOT initialized). */

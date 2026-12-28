@@ -21,6 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
  * Class-presence-gated entry point for MineColonies content. This class references
@@ -183,6 +184,20 @@ public final class ATLCMineColoniesIntegration {
      */
     public static void tickArchitectsTableVerify() {
         ATLCArchitectsTableLab.tickInWorldVerify();
+    }
+
+    /**
+     * Keep the Stage 2 demo watchable: re-supply the lab's pending inputs whenever the
+     * worker finishes a batch, so the citizen loops walk-to-table -> shape -> repeat forever.
+     * Call only inside the MineColonies + domum_ornamentum class-presence guard.
+     */
+    public static void tickArchitectsTableDemoLoop() {
+        ATLCArchitectsTableLab.tickDemoLoop();
+    }
+
+    /** Register the /atlc_table teleport command for the lab colony. Call only inside the guard. */
+    public static void registerArchitectsTableCommand(final RegisterCommandsEvent event) {
+        ATLCArchitectsTableLab.registerCommand(event);
     }
 
     /**
