@@ -1,13 +1,50 @@
 # PHASE 3B SPEC — The Architect's Table (visible block-shaping labor)
 
-Status: **DRAFT v1 — awaiting user review (2026-12-27).** No code written yet.
-One-deep-spec rule: this is the ONE spec for milestone 3B. The repair labor economy
-and the layered-wall physical binding get their own homes (section 8) unless the
-user opts them in here (section 3, decision D3).
+Status: **DRAFT v2 — user decisions locked 2026-12-27 (DEC-045); build starting now.**
+One flagged interpretation remains for the user to correct (section 3, "Layered blocks")
+— everything else is locked and the build proceeds on it.
 
-Scope source: DEC-038 (the Table direction, user-directed), DEC-037 §1-3 (batch
-quality + layered walls + visible labor), DEC-044 (repair API ready for 3B),
-doc 16 §5/§5a/§10 (the plan), doc 17 (Phase 3B recon — static + runtime, 14/14).
+Scope source: DEC-038 (the Table direction), DEC-037 §1-3 (batch quality + layered
+walls + visible labor), DEC-044 (repair API ready, deferred to 3C), DEC-045 (this
+revision's locked decisions), doc 16 §5/§5a/§10 (the plan), doc 17 (Phase 3B recon
+— static + runtime, 14/14).
+
+## User directives (2026-12-27 — verbatim, decoded)
+
+> "i would much rather spend far more time getting a more complex system than less
+> time getting something quic up, so lets keep both for one go stragt to building
+> that system ie- rewriting i supose domin ortum or whatever its called, and all
+> multi layerd blocks so you roof shingles are made up of shingles framing and
+> insulation with all of thoes you have many many choices 3 no thats deffently the
+> next step, lets at least try to use thoes,in myu limited time playing with them
+> they are buggy so a rewrtie might not or might hurt badly"
+
+Decoded, decision by decision (section 3 has the full record):
+
+- **Working principle: ambition over speed.** The user explicitly prefers spending
+  *far more time* on a more complex, fully-built system than less time on something
+  quick. This overrides the usual "smallest thing that proves it" caution — but
+  scope still gets stated clearly, never sprawled silently.
+- **D1 — keep both the player's cutter AND the Table.** LOCKED.
+- **D2 — skip the feasibility spike; go straight to building the ambitious
+  system.** "go stragt to building that system ie- rewriting i supose domin
+  ortum or whatever its called" — the user is loose with terminology ("I suppose",
+  "or whatever its called"), so this is decoded as: **rebuild the automation
+  system** (the Table + our own crafter), the api-clean route (Option B below),
+  with no spike in front of it. Recorded as user direction; DEC-013 rationale holds.
+- **D3 — the repair labor economy is NOT in 3B; it's "deffently the next step"**
+  → next milestone (3C). LOCKED. `repairTo()` stays ready and waiting.
+- **D4 — try the existing Domum Ornamentum blocks/recipes as the catalog FIRST**
+  ("lets at least try to use thoes"), **BUT** the user found DO blocks buggy in
+  their own play and a wholesale rewrite "might not or might hurt badly" →
+  **reuse-then-replace-PER-PIECE**, never a wholesale rewrite of DO's blocks.
+  An early in-world DO block sanity check joins the build (Stage 0) because of
+  the bug report.
+- **Layered blocks — NEW SCOPE SIGNAL.** "and all multi layerd blocks so you
+  roof shingles are made up of shingles framing and insulation with all of
+  thoes you have many many choices" → the Table must produce the **layered-wall
+  components** (shingles, framing, insulation), per DEC-037 §2. See the flagged
+  interpretation below.
 
 ## What we're building (plain language)
 
@@ -35,7 +72,7 @@ worker skill + tools + era ──→ batch quality (rides on the output stack)
         ↓
 citizen shapes blocks AT A VISIBLE TABLE over time (progression, not instant)
         ↓
-shaped stock (panels/shingles/frames) ──→ layered-wall construction (later)
+shaped stock (panels/shingles/frames/insulation) ──→ layered-wall construction (next milestone)
         ↓
 better materials ──→ better rooms ──→ happier citizens (the cascade, Phase 1/2)
 ```
@@ -46,7 +83,7 @@ the native system is efficient but invisible; this makes labor a thing you watch
 
 ## Grounding (verified, not assumed)
 
-**From the Phase 3B recon (doc 17, runtime-proven 14/14 this session):**
+**From the Phase 3B recon (doc 17, runtime-proven 14/14 on 2026-12-27):**
 - The cutter machinery is **live**: 80 cutter recipes load, all resolve to
   Domum Ornamentum outputs; the sawmill's automation module instantiates, accepts a
   real recipe, and gates materials correctly (oak planks yes, cobblestone no).
@@ -55,7 +92,7 @@ the native system is efficient but invisible; this makes labor a thing you watch
 - Native automation is **off-screen**: no engine class touches the physical cutter
   block. The visible-labor gap is real. This is what the Table fills.
 
-**From the codebase + today's jar verification (2026-12-27):**
+**From the codebase + jar verification (2026-12-27):**
 - **Custom buildings can carry crafting modules** — `BuildingEntry.Builder` has
   `addBuildingModuleProducer(...)` (javap-verified). Our proven building pattern
   (`ATLCBuildings` / `ATLCPrototypeHut`, DEC-034) is the registration template.
@@ -63,71 +100,99 @@ the native system is efficient but invisible; this makes labor a thing you watch
   each native worker building has a job id (`SAWMILL_ID`, `STONEMASON_ID`, …).
 - **The native crafter plumbing is in `core`, not `api`** — `AbstractJobCrafter`,
   the worker AI classes (`EntityAIWorkSawmill`), and `AbstractCraftingBuildingModule
-  $Domum` all live in `com.minecolonies.core.*`. This is the one real tension with
-  DEC-013 (public API only) — see decision D2.
+  $Domum` all live in `com.minecolonies.core.*`. Per D2 (locked) we do NOT go there:
+  the Table's crafter is built api-clean (Option B), which is also the route that
+  gives us full control of the visible labor — the entire point of 3B.
 - **Batch quality is ready** — Phase 2B's `ATLCBatchQuality` + the `batch_quality`
   ItemStack data component (DEC-043), with the skill/tools/facility/era formula.
 - **The repair API is ready** — `ATLCRoomInstance.repairTo(condition,
-  repairBatchQuality)` (DEC-044), explicitly left for 3B's labor economy.
-- **Lab pattern to mirror** — `compat/ATLCDOReconLab.java` (just written),
-  `building/ATLCGrowthLab.java` (colony creation + building placement, headless).
+  repairBatchQuality)` (DEC-044), explicitly left for 3C's labor economy (D3 locked).
+- **Lab pattern to mirror** — `compat/ATLCDOReconLab.java`, `building/ATLCGrowthLab.java`
+  (colony creation + building placement, headless).
 
-## The design decisions (flagged for the user — section 3)
+## The decisions — record (section 3)
 
-### D1. Keep the player's cutter, or replace it?  → RECOMMEND: keep both
-DEC-038 left this open pending the recon. The recon (doc 17 §5.4) proved the two
-paths are fully independent: the citizen automation and the player's physical
-Architect's Cutter share recipe data but nothing else. **Keeping both is cheap and
-loses nothing** — players who like the instant cutter keep it; the colony's visible
-labor lives at the Table. (Replacing the cutter GUI with the Table's interface is a
-later polish option, not a 3B requirement.)
+### D1. Keep the player's cutter, or replace it? → **LOCKED: keep both**
+The recon (doc 17 §5.4) proved the two paths are fully independent: the citizen
+automation and the player's physical Architect's Cutter share recipe data but
+nothing else. User: *"lets keep both."* Players who like the instant cutter keep it;
+the colony's visible labor lives at the Table. Re-skinning the cutter GUI as the
+Table's player interface stays a later polish option, not a 3B requirement.
 
-### D2. How the Table crafts — the one real architecture decision  → RECOMMEND: stage it, decide at build time
-This is the only genuinely hard call, and it's a DEC-013 tension, so it's flagged
-explicitly rather than buried:
+### D2. How the Table crafts → **LOCKED: build directly, api-clean custom crafter (Option B), no spike**
+User: *"go stragt to building that system."* No feasibility spike — the decision is
+made on evidence we already have:
 
-- **Option A — wrap the native crafter.** Reuse the engine's crafter job + AI +
-  crafting-module plumbing (subclass the `core` classes). Least new code for the
-  plumbing; but it couples us to `com.minecolonies.core.*` (version-fragile, and a
-  gray area under DEC-013's "public API only").
-- **Option B — build the crafter ourselves (api-clean).** A custom `IJob` + our own
-  server-side work logic that reads the DO cutter recipes **as data** (proven easy —
-  doc 17), consumes inputs from the colony stockpile, and produces outputs through
-  public request/stockpile APIs. More code, but fully DEC-013-clean and — importantly
-  — **full control over the visible labor**, which is the entire point of 3B and
-  which we have to write ourselves either way.
-- **Recommendation:** a short feasibility spike at the start of the build (an hour,
-  not a phase) decides A vs B on evidence, defaulting to **B** unless the spike shows
-  the api-clean path is blocked. Either way, the visible-labor AI worker is ours.
-  This decision is logged in the decision log when made (case-by-case per DEC-013's
-  escape-hatch rule if A is chosen).
+- **Option A (rejected by this decision) — wrap the native crafter.** Subclass the
+  `core` classes (`AbstractJobCrafter`, worker AI, `AbstractCraftingBuildingModule
+  $Domum`). Least new plumbing code, but couples us to `com.minecolonies.core.*` —
+  version-fragile and a gray area under DEC-013 (public API only).
+- **Option B (LOCKED) — build the crafter ourselves (api-clean).** A custom `IJob` +
+  our own server-side work logic that reads the DO cutter recipes **as data**
+  (proven easy — doc 17), consumes inputs from the colony stockpile, and produces
+  outputs through public request/stockpile APIs. More code, but fully DEC-013-clean
+  and — importantly — **full control over the visible labor**, which we have to
+  write ourselves either way.
 
-### D3. Does the repair labor economy land in 3B?  → RECOMMEND: defer to 3C (user's call)
-The tracker notes the 3A repair economy ("worker shows up with materials and fixes
-condition") lands around here, and DEC-044 left `repairTo()` ready for it. But the
-repair loop is a **different job** (maintenance, not production) and 3B is already
-the biggest milestone so far. One-deep-spec rule says: **3B = the Table (production +
-visible labor + batch quality); the repair economy is a scoped follow-on (3C) unless
-the user wants it folded in.** Flagged for an explicit yes/no.
+Note on the "rewriting domum ornamentum" phrasing: the user's intent (decoded) is
+to rebuild the **automation system** — the Table and its crafter — not to rewrite
+Domum Ornamentum's blocks (see D4's caution). If the user meant something broader,
+they'll say so; the build proceeds on this reading.
 
-### D4. What does the Table produce?  → RECOMMEND: the native DO recipes first, data-only extras later
-The 80 verified cutter recipes ARE the shaped-stock catalog (panels, shingles,
-frames, posts, doors, gates…). Ship the Table against those first (zero content
-work, proven data), and add our own shaped-stock recipes as datapack JSON later if
-the user wants specific pieces (doc 17 §4 proved this is data-only). This keeps 3B
-about the **building + labor + quality**, not about authoring a content catalog.
+### D3. Does the repair labor economy land in 3B? → **LOCKED: NO — next milestone (3C)**
+User: *"no thats deffently the next step."* 3B = the Table (production + visible
+labor + batch quality). The repair loop (worker shows up with materials and fixes
+condition via `repairTo()`) is a scoped follow-on, 3C. It gets its own spec.
+
+### D4. What does the Table produce? → **LOCKED: try the existing DO recipes/blocks first — per-piece replacement only, no wholesale rewrite**
+User: *"lets at least try to use thoes, in my limited time playing with them they
+are buggy so a rewrtie might not or might hurt badly."* Two halves, both honored:
+
+1. **Try first:** ship the Table against the 80 verified DO cutter recipes (the
+   shaped-stock catalog — panels, shingles, frames, posts, doors, gates). Zero
+   content authoring; proven data.
+2. **Bug caution:** the user has personally found DO blocks buggy in play. So:
+   - **Stage 0** adds a quick in-world sanity check of the DO blocks we're about to
+     build on (registry presence, placeable, valid blockstates, item forms) before
+     any of the build depends on them.
+   - **Reuse-then-replace-per-piece:** if a specific DO piece proves buggy, we
+     replace THAT piece with our own shaped-block version (datapack JSON recipe —
+     doc 17 §4 proved this is data-only). We do **not** wholesale-rewrite DO's
+     blocks; the user's warning ("might hurt badly") stands.
+
+### Layered blocks — flagged interpretation (the one open item for the user)
+User: *"and all multi layerd blocks so you roof shingles are made up of shingles
+framing and insulation with all of thoes you have many many choices."*
+
+**Interpretation adopted for the build:** 3B's Table **produces the layered-wall
+components** — shingles, framing, insulation pieces (DEC-037 §2's layers) — as part
+of its catalog and batch-quality output. The **physical multi-layer wall/roof
+ASSEMBLY** (actually binding shingles + framing + insulation into a layered wall in
+the world; DEC-037 §2 options a/b/c) is the **next milestone**, not 3B. Rationale:
+the user said "go straight to building," so rather than stop and ask, the build
+starts on this reading and produces the components the assembly milestone will
+consume; Stage 4 below makes the component coverage explicit and honest (including
+any layer DO can't supply). **If the user meant the full physical assembly belongs
+in 3B, they say so and the spec grows — ambition over speed says we can take it.**
 
 ## What gets built (staged — each stage proves one thing)
 
-### Stage 1 — The building + the crafting capability (headless-provable)
+### Stage 0 — DO block sanity check (quick; answers the bug report before we depend on DO)
+- Small headless lab addition (or extension of the recon lab): the DO blocks the
+  Table will produce are registered, have item forms, valid blockstates, and
+  survive place/break without errors in the dev world.
+- **Proof:** sanity report in the log (e.g. "DO block sanity: 12/12 blocks OK");
+  any buggy piece gets flagged NOW, so Stage 4's per-piece replacement list starts
+  from evidence, not guesses.
+
+### Stage 1 — The building + the api-clean crafter (headless-provable)
 - **The block + hut:** `atlc:architects_table` block + `AbstractBlockHut` subclass
   (the proven `ATLCPrototypeHut` pattern) + a `BuildingEntry`
-  (`atlc_core:atlc_architects_table`) via `ATLCBuildings`, carrying the crafting
-  module/job producer (D2's choice).
-- **The crafter:** per D2 — either a wrapped native module or an api-clean custom
-  job that reads the DO cutter recipes and produces outputs. Inputs come from the
-  colony stockpile (the worker "shows up with materials"); outputs are the shaped
-  blocks.
+  (`atlc_core:atlc_architects_table`) via `ATLCBuildings`, carrying the crafter
+  (D2's Option B: our own job, not the native `core` module).
+- **The crafter (api-clean):** a custom job + server-side work logic that reads the
+  DO cutter recipes **as data**, consumes inputs from the colony stockpile ("the
+  worker shows up with materials"), and produces outputs through public APIs.
 - **Proof:** a lab (`ATLCArchitectsTableLab`, config-gated `[DEV]`) on the dev
   server — building registers, the crafter recognizes cutter recipes, a work cycle
   consumes inputs and produces outputs (kill criteria 1-2).
@@ -151,10 +216,22 @@ about the **building + labor + quality**, not about authoring a content catalog.
 - **Proof:** apprentice vs master worker → different output batch quality (kill
   criterion 3).
 
-### Stage 4 (optional, D3) — The repair labor economy
-Only if the user opts in: a repair request loop where a worker shows up with
-materials and calls `repairTo()` on a worn room, with the repair's own batch quality
-matterings (a master repair lasts longer). Otherwise this is 3C.
+### Stage 4 — The layered-component catalog pass (the DEC-037 §2 hook)
+- Map the Table's producible catalog onto DEC-037 §2's layers — **framing**
+  (DO framed blocks), **shingles/roof pieces** (DO shingles), **insulation** — and
+  produce whatever DO already supplies; for any layer DO doesn't supply, record an
+  honest gap + the data-only plan (our own shaped-stock recipe, per D4's
+  per-piece rule).
+- This is what makes 3B the **production point** the next milestone's physical
+  layered-wall assembly consumes — the user's "roof shingles are made up of
+  shingles, framing, and insulation" made real as producible stock.
+- **Proof:** a committed coverage map (component → recipe → produced? → gap plan)
+  in the docs; kill criterion 8.
+
+### (Deferred — 3C, D3 locked)
+The repair labor economy: a repair request loop where a worker shows up with
+materials and calls `repairTo()` on a worn room, with the repair's own batch
+quality mattering (a master repair lasts longer). Gets its own spec next milestone.
 
 ## Kill criteria (all must be green, with real numbers in the report)
 
@@ -167,63 +244,70 @@ matterings (a master repair lasts longer). Otherwise this is 3C.
 | 5 | **Legibility** | Describe/tooltip says what's being made + the batch quality | e.g. `"Shaping fancy_door — Masterwork batch (quality 83/100)"` |
 | 6 | **The user can SEE it** | Dev client: worker at the table shaping blocks over time; progression visible | Visual confirmation from the user (the whole point) |
 | 7 | **Boots without MineColonies** | Mod loads with MC absent (the DEC-013 structural guard, like every MC-touching lab) | No crash; lab skipped with a readable warn |
+| 8 | **Layered-component coverage is honest** | Stage 4 coverage map: framing + shingle/roof pieces producible from DO; insulation produced OR a documented gap with a data-only plan | Map committed; no silent holes |
+
+**Stage 0 check (not a kill criterion, a go/no-go input):** DO block sanity report
+— if a piece the build depends on is buggy in-world, it moves to the per-piece
+replacement list before Stage 1 wires around it.
 
 **Regression, same run:** the existing labs must stay green — WEAR 10/10 +
 QUALITY 14/14 + BATCH 9/9 (+ DO RECON 14/14, which this builds on).
 
 ## Explicitly OUT of scope (so we don't rush — each has its own future home)
 
-- **The repair labor economy** (D3) — deferred to 3C unless the user opts in;
-  `repairTo()` is already waiting for it.
-- **Layered physical walls** (DEC-037 §2) — the Table produces the *components*;
-  binding them into actual layered walls (DO framed blocks / two-block shell /
-  custom block) is the next milestone. 3B is the production point, not the wall.
+- **The repair labor economy** (D3 locked) — next milestone (3C); `repairTo()` is
+  already waiting for it.
+- **Physical multi-layer wall/roof ASSEMBLY** (DEC-037 §2 options a/b/c) — next
+  milestone, per the flagged interpretation above; 3B produces the components.
+  If the user pulls assembly into 3B, the spec grows here.
 - **Real-building wear binding** — 3A's tiered-wall system stays demo-only; binding
   to real buildings is later.
-- **Replacing / re-skinning the player's cutter GUI** (D1) — keep both; re-skin is
-  later polish.
-- **Authoring a new content catalog** (D4) — ship against the native DO recipes;
-  custom shaped-stock recipes are data-only and come later if wanted.
+- **Replacing / re-skinning the player's cutter GUI** (D1 locked: keep both) —
+  re-skin is later polish.
+- **Wholesale rewrite of Domum Ornamentum's blocks** (D4 locked: no) — per-piece
+  replacement only, driven by Stage 0 evidence.
+- **Authoring a whole new content catalog** (D4 locked: try DO first) — custom
+  shaped-stock recipes are data-only and appear only where DO falls short.
 - **Apartments / vertical density, heat deepening, room-definition tool** — the
   other Phase 3 candidates (doc 16 §10); the Table is 3B's one thing.
 
 ## Honest timeline note
 
-3B is genuinely the biggest milestone so far — bigger than 3A, because the
-**visible-labor AI worker is new engine-facing work** (the native crafter plumbing
-is reusable-ish, but "watch a citizen shape blocks at a table" is ours to build and
-prove on a client). Expect roughly **three build sessions + one verify/fix
-session**, plus the D2 feasibility spike up front. The 4-minute server boot is fixed
-overhead per run; the dev-client launch (kill criterion 6) may add an asset
-download, same as 3A. We are not rushing: each stage proves one thing before the
-next, and the D2/D3 decisions get made on evidence, not guesses.
+With the user's ambition-over-speed directive and the added Stage 0 + Stage 4, 3B is
+now **bigger than drafted in v1** — bigger than 3A, because the **visible-labor AI
+worker and the api-clean crafter are new engine-facing work** ("watch a citizen
+shape blocks at a table" is ours to build and prove on a client). Honest estimate:
+**four to five build sessions + one verify/fix session**, plus Stage 0 up front.
+The 4-minute server boot is fixed overhead per run; the dev-client launch (kill
+criterion 6) may add an asset download, same as 3A. We are not rushing: each stage
+proves one thing before the next, and the one open interpretation (layered
+components vs assembly) is stated, not buried.
 
 ## File layout (new + edited)
 
 ```
 src/main/java/com/allthechoices/core/building/
     ATLCArchitectsTable.java        NEW — the hut block (AbstractBlockHut subclass)
-    ATLCBuildings.java              EDIT — register atlc_architects_table entry (+ module producer)
+    ATLCBuildings.java              EDIT — register atlc_architects_table entry (+ crafter hookup)
     ATLCBlocks.java                 EDIT — register the table block + item
-    (D2 path decides) crafter class  NEW — wrapped native module OR api-clean custom job
-    (D2 path decides) worker AI class NEW — the visible-labor behavior (Stage 2)
+    crafter (api-clean, D2 Option B) NEW — custom job + work logic reading cutter recipes as data
+    worker AI class                  NEW — the visible-labor behavior (Stage 2)
 src/main/java/com/allthechoices/core/compat/
-    ATLCArchitectsTableLab.java     NEW — dev lab, kill criteria 1-5 + 7 (mirrors ATLCDOReconLab)
+    ATLCArchitectsTableLab.java     NEW — dev lab, kill criteria 1-5 + 7-8 (mirrors ATLCDOReconLab)
+    (Stage 0 may extend ATLCDOReconLab or add a small sanity lab)
 src/main/java/com/allthechoices/core/ (ATLCCore.java)
     listener + config gating         EDIT — tableLab flag, class-presence guarded
 src/main/java/com/allthechoices/core/Config.java   EDIT — tableLab flag
 src/main/resources/assets/atlc/...  NEW — table blockstate/model/textures (client; Stage 2)
-docs/04_DECISION_LOG.md             — D1-D4 outcomes + DEC-013 case note if D2 picks A
+docs/04_DECISION_LOG.md             — DEC-045 (this revision's locked decisions)
 docs/05_TASK_TRACKER.md             — status updates
 docs/00_MASTER_INDEX.md             — current-state line
 ```
 
-## Open questions for the user (answer in plain language)
+## The one open item for the user (everything else is locked)
 
-1. **D1** — keep the player's Architect's Cutter alongside the Table? (recommend: yes)
-2. **D2** — okay to run a one-hour feasibility spike to choose the crafting path,
-   defaulting to the api-clean route? (recommend: yes)
-3. **D3** — is the repair economy ("worker shows up and fixes worn buildings") part
-   of 3B, or the next milestone? (recommend: next milestone — keeps 3B focused)
-4. **D4** — ship the Table making the existing Domum Ornamentum pieces first, and
-   add custom pieces later as data? (recommend: yes)
+**Layered blocks — components vs assembly.** This build has the Table *produce*
+the layered components (shingles, framing, insulation) in 3B, with the *physical*
+multi-layer wall assembly as the next milestone. If you meant the full physical
+layered wall belongs in 3B itself, say so — ambition over speed says we take the
+bigger scope, and the spec grows to match. Otherwise the build proceeds as written.
