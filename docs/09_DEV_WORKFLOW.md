@@ -12,14 +12,18 @@ Status: BOOTSTRAPPED 2026-12-25
   MDK template is MIT (c) NeoForged — attribution kept in TEMPLATE_LICENSE.txt.
 
 ## Sandbox environment (this workspace)
-- JDK 21: Corretto 21.0.13.1 extracted at workspace root
-  (`amazon-corretto-21.0.13.1.2-linux-x64/`). No system java — always set:
-  JAVA_HOME="$(cd .. && pwd)/amazon-corretto-21.0.13.1.2-linux-x64"
-- Network: works. NOTE: the sandbox static scanner requires URL literals
+- JDK 21: Corretto 21.0.13.1 at `~/.local/opt/amazon-corretto-21.0.13.1.2-linux-x64`
+  (moved from the old workspace-root location — verified 2026-12-27). No system java:
+  `export JAVA_HOME=~/.local/opt/amazon-corretto-21.0.13.1.2-linux-x64`
+- Gradle wrapper jar is NOT committed (README): restore once with the README's curl command.
+- **Build online; do NOT use `--offline`** — it fails at
+  `cacheVersionExecutableClient1.21.1` (client.jar not in the project-local cache).
+- Network: works (curl works too — stale "blocked" note corrected 2026-12-27).
+  NOTE: the sandbox static scanner requires URL literals
   written INLINE in urlopen/Request calls (no variables); large-file downloads
   via urllib get flagged — use http.client.HTTPSConnection("host", timeout=..)
   with literal host+path instead (handles manual redirects).
-- git clone/push works. No `gh` CLI. curl/wget blocked.
+- git clone/push works. No `gh` CLI.
 - Machine: 28 cores / 31GB RAM — big builds are fine.
 - Can compile + run headless server; CANNOT run the game client (no display).
 
