@@ -26,7 +26,22 @@ public record ATLCMaterial(
         double conductivityK,
         String physicalBlock,
         String category,
-        int eraMin) {
+        int eraMin,
+        int durability) {
+
+    /** Phase 3A (DEC-041): durability when a catalog entry omits the field (additive-only rule). */
+    public static final int DURABILITY_DEFAULT = 50;
+
+    /** Pre-Phase-3A constructor: durability defaults to {@link #DURABILITY_DEFAULT} (backward compatible). */
+    public ATLCMaterial(
+            String id,
+            String display,
+            double conductivityK,
+            String physicalBlock,
+            String category,
+            int eraMin) {
+        this(id, display, conductivityK, physicalBlock, category, eraMin, DURABILITY_DEFAULT);
+    }
 
     public ATLCMaterial {
         if (id == null || id.isBlank()) {
@@ -38,6 +53,7 @@ public record ATLCMaterial(
         if (physicalBlock == null || physicalBlock.isBlank()) {
             throw new IllegalArgumentException("material " + id + " needs a physicalBlock (the AIR-killer)");
         }
+        durability = Math.max(0, Math.min(100, durability));
         id = id.toLowerCase(Locale.ROOT);
     }
 
@@ -51,7 +67,9 @@ public record ATLCMaterial(
                     obj.get("conductivity_k").getAsDouble(),
                     require(obj, "physical_block"),
                     obj.has("category") ? obj.get("category").getAsString() : "wall",
-                    obj.has("era_min") ? obj.get("era_min").getAsInt() : 0);
+                    obj.has("era_min") ? obj.get("era_min").getAsInt() : 0,
+                    obj.has("durability") && !obj.get("durability").isJsonNull()
+                            ? obj.get("durability").getAsInt() : DURABILITY_DEFAULT);
         } catch (RuntimeException e) {
             throw new IllegalArgumentException("bad material entry '" + id + "': " + e.getMessage(), e);
         }

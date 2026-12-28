@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "atlc_core:block/wear/wall_concrete"
+  }
+}

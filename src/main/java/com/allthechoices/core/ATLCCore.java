@@ -3,11 +3,15 @@ package com.allthechoices.core;
 import org.slf4j.Logger;
 
 import com.allthechoices.core.building.ATLCMineColoniesIntegration;
+import com.allthechoices.core.building.ATLCWearBlocks;
+import com.allthechoices.core.building.ATLCWearYard;
 import com.allthechoices.core.item.ATLCBatchLab;
 import com.allthechoices.core.item.ATLCDataComponents;
+import com.allthechoices.core.item.ATLCWearLab;
 import com.allthechoices.core.quality.ATLCQualityLab;
 import com.mojang.logging.LogUtils;
 
+import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
@@ -16,6 +20,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * All the Little Choices — core module.
@@ -34,6 +39,9 @@ public class ATLCCore {
         // Phase 2B data components (DEC-037): the batch-quality tag that rides on produced
         // stacks. Vanilla NeoForge data components — registered before any stack is built.
         ATLCDataComponents.COMPONENTS.register(modEventBus);
+        // Phase 3A wear content (DEC-041): the tiered wear_wall block + item. Vanilla-only —
+        // registered unconditionally (no MineColonies guard needed; DEC-013 safe).
+        ATLCWearBlocks.register(modEventBus);
         // Spike A prototype lab (bible doc 13): blueprint round-trip at server start, dev-only.
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         // P0 milestone (bible doc 13 §BuildingEntry recon): custom MineColonies building
@@ -57,6 +65,13 @@ public class ATLCCore {
         // Phase 2B batch-quality lab (docs/07_PHASE_SPECS/phase2_status_and_skills.md §2B):
         // vanilla NeoForge (ItemStack data components) — no MineColonies guard needed.
         NeoForge.EVENT_BUS.addListener(this::onServerStartedBatchLab);
+        // Phase 3A wear & degradation (docs/07_PHASE_SPECS/phase3a_degradation.md, DEC-041):
+        // vanilla-only. The yard listener is registered BEFORE the wear lab — the lab reads
+        // the yard's blocks back from the world (kill criterion 6c), so the yard must build first.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedWearYard);
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedWearLab);
+        NeoForge.EVENT_BUS.addListener(this::onServerTickWearYard);
+        NeoForge.EVENT_BUS.addListener(ATLCWearCommand::register);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -160,6 +175,50 @@ public class ATLCCore {
         if (!Config.BATCH_LAB.get())
             return;
         ATLCBatchLab.run(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 3A Wear Yard (spec §6): builds the demo walls near spawn, pre-aged
+     * wearYardAgeDays in-game days. Vanilla-only; try/catch so a yard failure never
+     * kills server start (the lab then reports it readably instead of crashing the boot).
+     */
+    private void onServerStartedWearYard(final ServerStartedEvent event) {
+        if (!Config.WEAR_YARD.get())
+            return;
+        try {
+            ATLCWearYard.ensureBuilt(event.getServer().overworld(), Config.WEAR_YARD_AGE_DAYS.get());
+        } catch (final RuntimeException e) {
+            LOGGER.error("[ATLC Core] wear yard failed to build", e);
+        }
+    }
+
+    /**
+     * Phase 3A wear lab (spec §5): kill criteria 1-6 + backward compat. Runs AFTER the
+     * yard (registration order above) so kill criterion 6c can read the yard's blocks
+     * back from the world and assert model == render.
+     */
+    private void onServerStartedWearLab(final ServerStartedEvent event) {
+        if (!Config.WEAR_LAB.get())
+            return;
+        ATLCWearLab.run(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 3A daily aging hook (spec §6 + perf budget §7): once per in-game day the yard
+     * re-syncs its blockstates to live condition. Day-change detection lives inside the
+     * yard — this handler does no per-tick work, only a cheap check per tick.
+     */
+    private void onServerTickWearYard(final ServerTickEvent.Post event) {
+        if (!Config.WEAR_YARD.get())
+            return;
+        try {
+            final ServerLevel overworld = event.getServer().overworld();
+            if (ATLCWearYard.shouldAgeDaily(overworld)) {
+                ATLCWearYard.ageAndRebuild(overworld, 1);
+            }
+        } catch (final RuntimeException e) {
+            LOGGER.error("[ATLC Core] wear yard daily aging failed", e);
+        }
     }
 
     /** True when the MineColonies jar is on the classpath (classes NOT initialized). */

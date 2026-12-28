@@ -37,6 +37,18 @@ public class Config {
             .comment("[DEV] Run the Phase 2B batch-quality verification lab at server start (docs/07_PHASE_SPECS/phase2_status_and_skills.md). Set false for production.")
             .define("batchLab", true);
 
+    public static final ModConfigSpec.BooleanValue WEAR_LAB = BUILDER
+            .comment("[DEV] Run the Phase 3A wear verification lab at server start (docs/07_PHASE_SPECS/phase3a_degradation.md, DEC-041). Set false for production.")
+            .define("wearLab", true);
+
+    public static final ModConfigSpec.BooleanValue WEAR_YARD = BUILDER
+            .comment("[DEV] Build the Wear Yard demo walls near spawn + /atlc_wear_age command + daily aging (Phase 3A visual wear). Set false for production.")
+            .define("wearYard", true);
+
+    public static final ModConfigSpec.ConfigValue<Integer> WEAR_YARD_AGE_DAYS = BUILDER
+            .comment("[DEV] In-game days the Wear Yard starts pre-aged (default 60 = slow crumble: apprentice oak visibly weathered, master stone pristine).")
+            .defineInRange("wearYardAgeDays", 60, 0, 3650, Integer.class);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

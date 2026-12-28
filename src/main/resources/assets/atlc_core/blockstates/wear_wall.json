@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "material=oak,condition_tier=0": {
+      "model": "atlc_core:block/wear_wall/oak_tier0"
+    },
+    "material=oak,condition_tier=1": {
+      "model": "atlc_core:block/wear_wall/oak_tier1"
+    },
+    "material=oak,condition_tier=2": {
+      "model": "atlc_core:block/wear_wall/oak_tier2"
+    },
+    "material=oak,condition_tier=3": {
+      "model": "atlc_core:block/wear_wall/oak_tier3"
+    },
+    "material=oak,condition_tier=4": {
+      "model": "atlc_core:block/wear_wall/oak_tier4"
+    },
+    "material=stone,condition_tier=0": {
+      "model": "atlc_core:block/wear_wall/stone_tier0"
+    },
+    "material=stone,condition_tier=1": {
+      "model": "atlc_core:block/wear_wall/stone_tier1"
+    },
+    "material=stone,condition_tier=2": {
+      "model": "atlc_core:block/wear_wall/stone_tier2"
+    },
+    "material=stone,condition_tier=3": {
+      "model": "atlc_core:block/wear_wall/stone_tier3"
+    },
+    "material=stone,condition_tier=4": {
+      "model": "atlc_core:block/wear_wall/stone_tier4"
+    },
+    "material=concrete,condition_tier=0": {
+      "model": "atlc_core:block/wear_wall/concrete_tier0"
+    },
+    "material=concrete,condition_tier=1": {
+      "model": "atlc_core:block/wear_wall/concrete_tier1"
+    },
+    "material=concrete,condition_tier=2": {
+      "model": "atlc_core:block/wear_wall/concrete_tier2"
+    },
+    "material=concrete,condition_tier=3": {
+      "model": "atlc_core:block/wear_wall/concrete_tier3"
+    },
+    "material=concrete,condition_tier=4": {
+      "model": "atlc_core:block/wear_wall/concrete_tier4"
+    }
+  }
+}

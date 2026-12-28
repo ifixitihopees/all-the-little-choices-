@@ -44,6 +44,14 @@ public final class ATLCRoomInstance {
     private final List<WallLayer> wallLayers = new ArrayList<>();
     private double furnitureQuality;
     private int actualVolume;
+    /**
+     * Phase 3A (DEC-041): room condition 0-100 — a health bar for the build itself.
+     * Starts at 100 (brand new) and decays daily via {@code ATLCWearEngine} at a rate
+     * set by build quality; condition feeds room quality so a worn room scores worse.
+     */
+    private double condition = 100.0;
+    /** Batch quality of the repair that last restored this room (nullable; future wear-modifier hook). */
+    private Double repairBatchQuality;
 
     // cached stats (invalidated on mutation)
     private Double cachedResistance;
@@ -116,15 +124,48 @@ public final class ATLCRoomInstance {
         return cachedUValue;
     }
 
-    /** Room quality index 0-100 (see ATLCQualityMath.roomQuality), adjusted by wall batch quality. */
+    /**
+     * Room quality index 0-100 (see ATLCQualityMath.roomQuality), adjusted by wall batch
+     * quality (Phase 2B) and then by condition (Phase 3A): a worn room of identical design
+     * scores worse than a new one.
+     */
     public double quality(ATLCCatalogs catalogs) {
         if (cachedQuality == null) {
             double base = ATLCQualityMath.roomQuality(
                     type.comfortBase(), furnitureQuality, uValue(catalogs),
                     actualVolume, type.idealVolume());
-            cachedQuality = ATLCQualityMath.roomQualityWithBatch(base, avgBatchQuality());
+            double withBatch = ATLCQualityMath.roomQualityWithBatch(base, avgBatchQuality());
+            cachedQuality = ATLCQualityMath.roomQualityWithCondition(withBatch, condition);
         }
         return cachedQuality;
+    }
+
+    /** Current condition 0-100 (Phase 3A). 100 = brand new; decays via ATLCWearEngine. */
+    public double condition() {
+        return condition;
+    }
+
+    /** Set condition (clamped 0-100) and invalidate cached stats. */
+    public ATLCRoomInstance withCondition(double newCondition) {
+        this.condition = ATLCQualityMath.clamp100(newCondition);
+        invalidate();
+        return this;
+    }
+
+    /**
+     * Repair: restore condition (clamped). {@code repairBatchQuality} records how good the
+     * repair work itself was (nullable) — a hook for "master repairs last longer" in a
+     * later milestone; the API accepts it now so wiring it later is additive.
+     */
+    public ATLCRoomInstance repairTo(double newCondition, Double repairBatchQuality) {
+        withCondition(newCondition);
+        this.repairBatchQuality = repairBatchQuality == null ? null : ATLCQualityMath.clamp100(repairBatchQuality);
+        return this;
+    }
+
+    /** Batch quality of the last repair (nullable). */
+    public Double repairBatchQuality() {
+        return repairBatchQuality;
     }
 
     /**
@@ -161,6 +202,7 @@ public final class ATLCRoomInstance {
     public String toString() {
         return type.display() + " [q=" + String.format("%.1f", cachedQuality == null ? -1 : cachedQuality)
                 + ", u=" + String.format("%.2f", cachedUValue == null ? -1 : cachedUValue)
-                + ", furniture=" + String.format("%.0f", furnitureQuality) + "]";
+                + ", furniture=" + String.format("%.0f", furnitureQuality)
+                + ", condition=" + String.format("%.1f", condition) + "]";
     }
 }

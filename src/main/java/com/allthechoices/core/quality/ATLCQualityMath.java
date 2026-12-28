@@ -201,4 +201,63 @@ public final class ATLCQualityMath {
                 * (batch - BATCH_WORKMANSHIP_NEUTRAL) / (100.0 - BATCH_WORKMANSHIP_NEUTRAL);
         return clamp100(baseQuality + adjust);
     }
+
+    // ---- wear & degradation (DEC-041 / Phase 3A): poorly built degrades faster ----
+    //
+    // The flip side of batch quality: 2B proves good builds are better, 3A proves bad
+    // builds crumble. Decay rate is a function of build quality (batch + material
+    // durability); condition feeds room quality so a worn room scores worse than a
+    // new one of the same design. Weights/constants live here and only here.
+
+    /** Condition points lost per day by a room with ZERO resilience (worst possible build). */
+    public static final double BASE_WEAR_PER_DAY = 1.0;
+    /** Resilience blend weights (must sum to 1.0): build quality + material durability. */
+    public static final double W_RES_BATCH = 0.5;
+    public static final double W_RES_DURABILITY = 0.5;
+    /** Quality lost at condition 0 (linear from condition 100 = no loss). */
+    public static final double CONDITION_QUALITY_MAX_PENALTY = 30.0;
+
+    /**
+     * Resilience 0-100: how well a build resists decay. Blend of the average batch
+     * quality of its materials and their (thickness-weighted) durability.
+     */
+    public static double resilience(double batchQuality, double materialDurability) {
+        return W_RES_BATCH * clamp100(batchQuality) + W_RES_DURABILITY * clamp100(materialDurability);
+    }
+
+    /** Condition points lost per day: BASE_WEAR scaled by (1 - resilience/100). */
+    public static double wearPerDay(double batchQuality, double materialDurability) {
+        return BASE_WEAR_PER_DAY * (1.0 - resilience(batchQuality, materialDurability) / 100.0);
+    }
+
+    /**
+     * Condition adjustment to room quality: a brand-new room (condition 100) is
+     * unchanged; a ruined room (condition 0) loses up to
+     * {@link #CONDITION_QUALITY_MAX_PENALTY}. Linear in between.
+     */
+    public static double roomQualityWithCondition(double baseQuality, double condition) {
+        double penalty = CONDITION_QUALITY_MAX_PENALTY * (100.0 - clamp100(condition)) / 100.0;
+        return clamp100(baseQuality - penalty);
+    }
+
+    /**
+     * Visual condition tier 0-4 (pristine / weathered / worn / crumbling / ruined)
+     * from a condition value — the blockstate knob the Wear Yard renders (Phase 3A §6).
+     */
+    public static int conditionTier(double condition) {
+        double c = clamp100(condition);
+        if (c >= 80.0) {
+            return 0;
+        }
+        if (c >= 60.0) {
+            return 1;
+        }
+        if (c >= 40.0) {
+            return 2;
+        }
+        if (c >= 20.0) {
+            return 3;
+        }
+        return 4;
+    }
 }

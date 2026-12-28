@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.allthechoices.core.quality.ATLCCitizenStats;
+import com.allthechoices.core.quality.ATLCRoomWear;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -41,11 +42,15 @@ public final class ATLCStatusStore {
     public static final String NBT_CITIZENS = "citizens";
     public static final String NBT_CITIZEN_ID = "citizenId";
     public static final String NBT_STATS = "stats";
-    public static final int SCHEMA_VERSION = 1;
+    /** Phase 3A (DEC-041): per-room wear states (additive section; absent in v1 saves). */
+    public static final String NBT_ROOMS = "rooms";
+    /** v2 adds the rooms section; v1 saves load with an empty rooms map (condition defaults apply). */
+    public static final int SCHEMA_VERSION = 2;
     public static final String NBT_SCHEMA = "schemaVersion";
 
     private final Map<Integer, ATLCColonyStatus> colonyStatuses = new LinkedHashMap<>();
     private final Map<CitizenKey, ATLCCitizenStats> citizenStats = new LinkedHashMap<>();
+    private final Map<String, ATLCRoomWear> roomWear = new LinkedHashMap<>();
     private ATLCNationStatus nationStatus = new ATLCNationStatus();
     private boolean changed;
 
@@ -129,6 +134,25 @@ public final class ATLCStatusStore {
         markChanged();
     }
 
+    // ---- room wear (Phase 3A) ----
+
+    public ATLCRoomWear getRoomWear(final String roomId) {
+        return roomWear.get(roomId);
+    }
+
+    public void putRoomWear(final ATLCRoomWear wear) {
+        roomWear.put(wear.roomId(), wear);
+        markChanged();
+    }
+
+    public int roomWearCount() {
+        return roomWear.size();
+    }
+
+    public Collection<ATLCRoomWear> roomWearEntries() {
+        return roomWear.values();
+    }
+
     // ---- persistence (explicit NBT, additive-only; schema_version bumps additively) ----
 
     public void writeToNBT(final CompoundTag tag) {
@@ -160,6 +184,18 @@ public final class ATLCStatusStore {
             citizens.add(entry);
         }
         tag.put(NBT_CITIZENS, citizens);
+
+        // Phase 3A rooms section — written only when non-empty (absent section = v1 shape,
+        // which older readers and new readers both treat as "no wear tracked yet").
+        if (!roomWear.isEmpty()) {
+            final ListTag rooms = new ListTag();
+            for (final ATLCRoomWear wear : roomWear.values()) {
+                final CompoundTag entry = new CompoundTag();
+                wear.writeToNBT(entry);
+                rooms.add(entry);
+            }
+            tag.put(NBT_ROOMS, rooms);
+        }
     }
 
     public static ATLCStatusStore readFromNBT(final CompoundTag tag) {
@@ -183,12 +219,22 @@ public final class ATLCStatusStore {
             final CitizenKey key = new CitizenKey(entry.getInt(NBT_COLONY_ID), entry.getInt(NBT_CITIZEN_ID));
             store.citizenStats.put(key, ATLCCitizenStats.readFromNBT(entry.getCompound(NBT_STATS)));
         }
+
+        // Phase 3A rooms section is additive: a v1 save has no "rooms" tag -> empty map,
+        // and every room simply starts at condition 100 (new-build default).
+        if (tag.contains(NBT_ROOMS, Tag.TAG_LIST)) {
+            final ListTag rooms = tag.getList(NBT_ROOMS, Tag.TAG_COMPOUND);
+            for (int i = 0; i < rooms.size(); i++) {
+                final ATLCRoomWear wear = ATLCRoomWear.readFromNBT(rooms.getCompound(i));
+                store.roomWear.put(wear.roomId(), wear);
+            }
+        }
         return store;
     }
 
     /** Legibility string — ledger size in one line. */
     public String describe() {
-        return String.format("colonies=%d citizens=%d nation=[%s]",
-                colonyCount(), citizenCount(), nationStatus.describe());
+        return String.format("colonies=%d citizens=%d rooms=%d nation=[%s]",
+                colonyCount(), citizenCount(), roomWearCount(), nationStatus.describe());
     }
 }

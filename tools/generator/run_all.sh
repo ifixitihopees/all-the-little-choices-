@@ -15,3 +15,6 @@ python3 validate_schemas.py
 
 echo "################ growth-house family (data-driven MineColonies tiers) ################"
 python3 atlc_growth_house.py --no-deploy
+
+echo "################ wear textures (Phase 3A) ################"
+python3 wear_textures.py
