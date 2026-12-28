@@ -3,6 +3,8 @@ package com.allthechoices.core;
 import org.slf4j.Logger;
 
 import com.allthechoices.core.building.ATLCMineColoniesIntegration;
+import com.allthechoices.core.item.ATLCBatchLab;
+import com.allthechoices.core.item.ATLCDataComponents;
 import com.allthechoices.core.quality.ATLCQualityLab;
 import com.mojang.logging.LogUtils;
 
@@ -29,6 +31,9 @@ public class ATLCCore {
     public ATLCCore(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener(this::commonSetup);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        // Phase 2B data components (DEC-037): the batch-quality tag that rides on produced
+        // stacks. Vanilla NeoForge data components — registered before any stack is built.
+        ATLCDataComponents.COMPONENTS.register(modEventBus);
         // Spike A prototype lab (bible doc 13): blueprint round-trip at server start, dev-only.
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         // P0 milestone (bible doc 13 §BuildingEntry recon): custom MineColonies building
@@ -49,6 +54,9 @@ public class ATLCCore {
         // only class-loaded inside the hasMineColonies() guard.
         NeoForge.EVENT_BUS.addListener(this::onServerStartedReattach);
         NeoForge.EVENT_BUS.addListener(this::onServerStartedStatusLab);
+        // Phase 2B batch-quality lab (docs/07_PHASE_SPECS/phase2_status_and_skills.md §2B):
+        // vanilla NeoForge (ItemStack data components) — no MineColonies guard needed.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedBatchLab);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -140,6 +148,18 @@ public class ATLCCore {
             return;
         }
         ATLCMineColoniesIntegration.runStatusLab(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 2B batch-quality lab (docs/07_PHASE_SPECS/phase2_status_and_skills.md §2B): proves
+     * skill -> batch -> room -> citizen, the batch data component's ItemStack NBT round-trip, the
+     * era gate, and legibility. Vanilla NeoForge (no MineColonies), but needs a running server for
+     * registry access (ItemStack serialization).
+     */
+    private void onServerStartedBatchLab(final ServerStartedEvent event) {
+        if (!Config.BATCH_LAB.get())
+            return;
+        ATLCBatchLab.run(event.getServer().overworld());
     }
 
     /** True when the MineColonies jar is on the classpath (classes NOT initialized). */

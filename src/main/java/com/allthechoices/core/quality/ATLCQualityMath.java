@@ -149,4 +149,56 @@ public final class ATLCQualityMath {
         final double x = Math.max(0.0, xp);
         return clamp100(100.0 * x / (x + fullAt));
     }
+
+    // ---- batch quality (DEC-037 / Phase 2B): how good THIS stack of material is ----
+    //
+    // "The catalog defines what a material IS; the batch carries how good THIS stack is"
+    // (DEC-037 rule 1). Two stacks of "bricks" can differ: an apprentice laying them with
+    // dull tools in a rough workshop makes a worse batch than a master with good tools.
+    // Weights sum to 1.0; tuning happens here and only here (extensibility rule 3).
+
+    /** Batch quality weights (must sum to 1.0). Skill dominates: it's the worker's craft. */
+    public static final double W_BATCH_SKILL = 0.40;
+    public static final double W_BATCH_TOOLS = 0.25;
+    public static final double W_BATCH_FACILITY = 0.20;
+    public static final double W_BATCH_ERA = 0.15;
+
+    /** Skill level at which skill alone scores a perfect 100 (level 10 = master). */
+    public static final int BATCH_SKILL_LEVEL_PERFECT = 10;
+
+    /** Skill level -> 0-100 score (linear to {@link #BATCH_SKILL_LEVEL_PERFECT}). */
+    public static double batchSkillScore(int skillLevel) {
+        return clamp100(100.0 * Math.max(0, skillLevel) / BATCH_SKILL_LEVEL_PERFECT);
+    }
+
+    /**
+     * Batch quality 0-100 = weighted blend of worker skill level, tool quality,
+     * facility/workshop quality, and era tech. All non-skill inputs already 0-100.
+     */
+    public static double batchQuality(int skillLevel, double toolQuality, double facilityQuality, double eraTech) {
+        double q = W_BATCH_SKILL * batchSkillScore(skillLevel)
+                + W_BATCH_TOOLS * clamp100(toolQuality)
+                + W_BATCH_FACILITY * clamp100(facilityQuality)
+                + W_BATCH_ERA * clamp100(eraTech);
+        return clamp100(q);
+    }
+
+    /**
+     * Workmanship adjustment: how the batch quality of a room's wall materials lifts or
+     * drags its room quality. Master batch (100) adds up to +{@link #BATCH_WORKMANSHIP_MAX_ADJUST};
+     * apprentice batch (0) subtracts the same. A {@code null} average (no batch data on any
+     * layer) returns the base quality UNCHANGED — Phase 1 behaviour, fully backward compatible.
+     */
+    public static final double BATCH_WORKMANSHIP_NEUTRAL = 50.0;
+    public static final double BATCH_WORKMANSHIP_MAX_ADJUST = 15.0;
+
+    public static double roomQualityWithBatch(double baseQuality, Double avgBatchQuality) {
+        if (avgBatchQuality == null) {
+            return baseQuality;
+        }
+        double batch = clamp100(avgBatchQuality);
+        double adjust = BATCH_WORKMANSHIP_MAX_ADJUST
+                * (batch - BATCH_WORKMANSHIP_NEUTRAL) / (100.0 - BATCH_WORKMANSHIP_NEUTRAL);
+        return clamp100(baseQuality + adjust);
+    }
 }

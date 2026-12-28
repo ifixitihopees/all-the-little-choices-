@@ -33,6 +33,10 @@ public class Config {
             .comment("[DEV] Run the Phase 2A status-cascade verification lab at server start (docs/07_PHASE_SPECS/phase2_status_and_skills.md). Set false for production.")
             .define("statusLab", true);
 
+    public static final ModConfigSpec.BooleanValue BATCH_LAB = BUILDER
+            .comment("[DEV] Run the Phase 2B batch-quality verification lab at server start (docs/07_PHASE_SPECS/phase2_status_and_skills.md). Set false for production.")
+            .define("batchLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

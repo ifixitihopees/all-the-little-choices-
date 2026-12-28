@@ -14,13 +14,24 @@ package com.allthechoices.core.quality;
  */
 public final class ATLCInfluenceEngine {
 
-    /** What the world gives a citizen today (Phase 1 slice; grows additively). */
-    public record DailyInputs(double housingQuality, double heatDeficitW, double workQuality, double jobXpGain) {
+    /**
+     * What the world gives a citizen today (Phase 1 slice; grows additively).
+     * Phase 2B adds skill-specific xp ({@code skillXpGain} + {@code skillId}) so builder
+     * skills (bricklaying/woodwork) rise with work and flow into batch quality (DEC-037).
+     * The 4-arg constructor keeps Phase 1 call sites working (skill xp defaults to 0).
+     */
+    public record DailyInputs(double housingQuality, double heatDeficitW, double workQuality, double jobXpGain,
+                              double skillXpGain, String skillId) {
+        public DailyInputs(double housingQuality, double heatDeficitW, double workQuality, double jobXpGain) {
+            this(housingQuality, heatDeficitW, workQuality, jobXpGain, 0.0, null);
+        }
+
         public DailyInputs {
             housingQuality = ATLCQualityMath.clamp100(housingQuality);
             heatDeficitW = Math.max(0, heatDeficitW);
             workQuality = ATLCQualityMath.clamp100(workQuality);
             jobXpGain = Math.max(0, jobXpGain);
+            skillXpGain = Math.max(0, skillXpGain);
         }
     }
 
@@ -72,6 +83,11 @@ public final class ATLCInfluenceEngine {
         // Work xp accrues (skills level off ATLCCitizenStats.skillLevel).
         if (inputs.jobXpGain() > 0) {
             stats.addJobXp(inputs.jobXpGain());
+        }
+        // Skill-specific xp accrues too (Phase 2B): bricklaying/woodwork rise with the work,
+        // and those levels feed batch quality (DEC-037). skillId null = no skill gain.
+        if (inputs.skillXpGain() > 0 && inputs.skillId() != null && !inputs.skillId().isBlank()) {
+            stats.addSkillXp(inputs.skillId(), inputs.skillXpGain());
         }
     }
 

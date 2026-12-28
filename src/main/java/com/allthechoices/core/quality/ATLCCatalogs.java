@@ -101,6 +101,21 @@ public final class ATLCCatalogs {
         return m;
     }
 
+    /**
+     * Resolve a material by id, enforcing its {@code era_min} against the given era (Phase 2B,
+     * research-gated materials, DEC-037). A material below its era is rejected with a readable
+     * message naming the material and the era gap — data-only gating, zero code per material.
+     * The real research tree (universities/focus points) is Phase 4; here era is a single number.
+     */
+    public ATLCMaterial material(String id, int era) {
+        ATLCMaterial m = material(id);
+        if (m.eraMin() > era) {
+            throw new IllegalArgumentException("material '" + id + "' requires era " + m.eraMin()
+                    + " but the nation is only era " + era + " — research it first");
+        }
+        return m;
+    }
+
     /** Resolve a room type by id. Readable error naming the id. */
     public ATLCRoomType roomType(String id) {
         ATLCRoomType r = roomTypes.get(id);

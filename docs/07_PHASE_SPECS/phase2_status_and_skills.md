@@ -1,12 +1,14 @@
 # PHASE 2 SPEC — Status + Skills (the ladder goes up, the loop closes)
 
-Status: **MILESTONE 2A DONE — 2026-12-27, runtime-proven: STATUS LAB PASS 22/22** (all
-five kill criteria green on a fresh world; see DEC-042). Built the colony/nation status
-cascade + persistent ledger (`status` package: colony/nation metrics + store; `colony`
-package: SavedData wrapper + event-driven collector + re-attach-on-load). Builds on the
-proven Phase 1 quality slice (DEC-036, 14/14) and Phase 1b live-citizen bridge (DEC-039,
-11/11). This is the ONE deep spec for Phase 2; **next = Milestone 2B** (batch quality +
-builder skills), spec §2B below.
+Status: **PHASE 2 COMPLETE — 2026-12-27.** Milestone 2A runtime-proven: **STATUS LAB PASS
+22/22** (DEC-042); Milestone 2B runtime-proven: **BATCH QUALITY LAB PASS 9/9** (DEC-043).
+2A built the colony/nation status cascade + persistent ledger (`status` pure metrics/store +
+`colony` SavedData wrapper + event-driven collector + re-attach-on-load). 2B built material
+batch quality — the labor→materials→housing→citizens loop (skill→batch→room→citizen, batch
+riding on an ItemStack data component, era gate, legible describe). Both green on a fresh
+world with regression **QUALITY 14/14 + BRIDGE 11/11 + STATUS 22/22** in the same run. This
+was the ONE deep spec for Phase 2; **next = Phase 3** (doc 16 §10: Architect's Table / batch
+production, per-room condition/degradation, seasons, heat deepening).
 
 Scope source: doc 16 §10 ("Phase 2 — Status + skills: colony status aggregation,
 nation status metrics, builder skill tracks, research-gated materials") + DEC-037

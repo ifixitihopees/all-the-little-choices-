@@ -16,14 +16,26 @@ import java.util.List;
  */
 public final class ATLCRoomInstance {
 
-    /** One wall layer: catalog material id + thickness in blocks (1 block = 1 thickness unit). */
-    public record WallLayer(String materialId, double thickness) {
+    /**
+     * One wall layer: catalog material id + thickness in blocks (1 block = 1 thickness unit)
+     * + optional batch quality (DEC-037 / Phase 2B). The batch quality is how good THIS
+     * stack of that material is (0-100); {@code null} = catalog default (Phase 1 behaviour,
+     * fully backward compatible). Two stacks of "bricks" can differ — the batch carries it.
+     */
+    public record WallLayer(String materialId, double thickness, Double batchQuality) {
+        public WallLayer(String materialId, double thickness) {
+            this(materialId, thickness, null);
+        }
+
         public WallLayer {
             if (materialId == null || materialId.isBlank()) {
                 throw new IllegalArgumentException("wall layer needs a materialId");
             }
             if (thickness <= 0) {
                 throw new IllegalArgumentException("wall layer " + materialId + " needs thickness > 0");
+            }
+            if (batchQuality != null) {
+                batchQuality = ATLCQualityMath.clamp100(batchQuality);
             }
         }
     }
@@ -57,6 +69,13 @@ public final class ATLCRoomInstance {
 
     public ATLCRoomInstance withWallLayer(String materialId, double thickness) {
         wallLayers.add(new WallLayer(materialId, thickness));
+        invalidate();
+        return this;
+    }
+
+    /** Add a wall layer carrying an explicit batch quality (master bricks vs apprentice bricks). */
+    public ATLCRoomInstance withWallLayer(String materialId, double thickness, Double batchQuality) {
+        wallLayers.add(new WallLayer(materialId, thickness, batchQuality));
         invalidate();
         return this;
     }
@@ -97,14 +116,31 @@ public final class ATLCRoomInstance {
         return cachedUValue;
     }
 
-    /** Room quality index 0-100 (see ATLCQualityMath.roomQuality). */
+    /** Room quality index 0-100 (see ATLCQualityMath.roomQuality), adjusted by wall batch quality. */
     public double quality(ATLCCatalogs catalogs) {
         if (cachedQuality == null) {
-            cachedQuality = ATLCQualityMath.roomQuality(
+            double base = ATLCQualityMath.roomQuality(
                     type.comfortBase(), furnitureQuality, uValue(catalogs),
                     actualVolume, type.idealVolume());
+            cachedQuality = ATLCQualityMath.roomQualityWithBatch(base, avgBatchQuality());
         }
         return cachedQuality;
+    }
+
+    /**
+     * Average batch quality across the wall layers that carry one; {@code null} when no
+     * layer has batch data (Phase 1 default — room quality is then unadjusted).
+     */
+    public Double avgBatchQuality() {
+        double sum = 0;
+        int count = 0;
+        for (WallLayer layer : wallLayers) {
+            if (layer.batchQuality() != null) {
+                sum += layer.batchQuality();
+                count++;
+            }
+        }
+        return count == 0 ? null : sum / count;
     }
 
     public double furnitureQuality() {
