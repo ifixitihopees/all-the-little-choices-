@@ -81,6 +81,11 @@ public class ATLCCore {
         // Phase 3B Stage 1 Architect's Table lab (docs/07_PHASE_SPECS/phase3b_architects_table.md,
         // DEC-045 D2 Option B): registration + api-clean crafter proof. Guarded the same way.
         NeoForge.EVENT_BUS.addListener(this::onServerStartedArchitectsTableLab);
+        // Phase 3B Stage 2 visible labor (kill criterion 6): retry the deferred worker
+        // entity spawn on server ticks until the colony chunk entity-ticks, then run the
+        // in-world verification phase (AI alive -> walking -> shaping -> batch complete).
+        // Guarded the same way.
+        NeoForge.EVENT_BUS.addListener(this::onServerTickArchitectsTableSpawn);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -275,6 +280,22 @@ public class ATLCCore {
             return;
         }
         ATLCMineColoniesIntegration.runArchitectsTableLab(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 3B Stage 2 (spec §"The visible labor", kill criterion 6): retry the deferred
+     * Architect's Table worker entity spawn on server ticks. The spawn is gated by the colony
+     * chunk being entity-ticking (no player ticket at ServerStarted on a playerless server),
+     * so this fires it as soon as a player connects (dev client) or a keep-loaded ticket lands.
+     * Cheap per-tick check; needs MineColonies + domum_ornamentum.
+     */
+    private void onServerTickArchitectsTableSpawn(final ServerTickEvent.Post event) {
+        if (!Config.ARCHITECTS_TABLE_LAB.get())
+            return;
+        if (!hasMineColonies() || !ModList.get().isLoaded("domum_ornamentum"))
+            return;
+        ATLCMineColoniesIntegration.tickArchitectsTableSpawn();
+        ATLCMineColoniesIntegration.tickArchitectsTableVerify();
     }
 
     /** True when the MineColonies jar is on the classpath (classes NOT initialized). */

@@ -165,6 +165,27 @@ public final class ATLCMineColoniesIntegration {
     }
 
     /**
+     * Drive the deferred Architect's Table worker entity spawn on server ticks (Stage 2,
+     * kill criterion 6). The spawn is gated by the colony chunk being entity-ticking, which
+     * isn't true at ServerStarted; this fires it as soon as a player (dev client) or a
+     * keep-loaded ticket brings the chunk into tick range. Call only inside the MineColonies
+     * + domum_ornamentum class-presence guard.
+     */
+    public static void tickArchitectsTableSpawn() {
+        ATLCArchitectsTableLab.tickPendingSpawn();
+    }
+
+    /**
+     * Drive the in-world kill-6 verification phase (Stage 2): after the worker is
+     * assigned, log the engine-driven milestones (AI alive -> walking -> shaping ->
+     * batch complete) as the server ticks. Call only inside the MineColonies +
+     * domum_ornamentum class-presence guard.
+     */
+    public static void tickArchitectsTableVerify() {
+        ATLCArchitectsTableLab.tickInWorldVerify();
+    }
+
+    /**
      * Production re-attach on server load (DEC-039 carry-over / Phase 2A): the engine drops
      * the ATLC housing modifier on its own save/load, so rebuild one per citizen from the
      * persistent ledger. No-op when the ledger has no citizen stats (influence engine is not

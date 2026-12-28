@@ -253,6 +253,40 @@ in 3B, they say so and the spec grows — ambition over speed says we can take i
 - **Proof:** headless asserts the progression state advances (kill criterion 4);
   the dev client shows the worker shaping blocks (kill criterion 6 — the user
   confirms, same as 3A's "you can SEE it").
+- **RESULT 2026-12-28: server-side PROVEN — batch complete + kill criterion 6
+  awaiting the dev-client check.** The citizen walks to the table, shapes blocks
+  over time (progress 25→50→75→complete, AI ticks advancing), and the batch
+  completes: `in-world verify: batch complete — Idle — last batch:
+  domum_ornamentum:fancy_doorx2 (batches=1, AI ticks=64)`. Telemetry confirms the
+  engine AI is genuinely ticking (`entityTickCount` climbs past the old ~220
+  freeze point, `citizenAIState=WORKING`, `chunkTickable=true`). Kill criterion 6
+  (the user SEEING it in the dev client) is the remaining confirmation — a fresh
+  run is needed for a live demo since the proven citizen finished its batch.
+
+**Root cause found + fixed (THE big one — vanilla-source-proven, NOT chunk ticketing):**
+The long-standing citizen freeze (worker stopped shaping mid-batch, frozen at
+`entityTickCount≈220` with every MineColonies AI gate green) was traced to
+`ServerLevel.tickChildren`: the whole entity loop + `tickBlockEntities()` sits
+behind `if (flag1 || this.emptyTime++ < 300)`, where `flag1 = !players.isEmpty() ||
+ForcedChunkManager.hasForcedChunks(this)`. On a playerless headless server with no
+NeoForge forced chunks, `flag1` is always false → `emptyTime` climbs → **at 300 the
+entity loop stops permanently.** The citizen spawned ~80 ticks in, ticked ~220
+ times, then froze when emptyTime hit 300. **The fix:** call
+`ServerLevel.resetEmptyTime()` (public) every server tick from ATLCCore's
+ServerTickEvent.Post listener — `pendingLevel.resetEmptyTime()` in
+`tickPendingSpawn()` and `vlevel.resetEmptyTime()` at the top of the in-world verify
+block — so emptyTime never reaches 300 during the proof. Belt-and-suspenders kept
+as harmless robustness: an immune entity-tick ticket (`TicketType.create
+("atlc:entity_tick", ...)`, timeout 0, unknown to MineColonies' own cleanup) +
+re-assertion of the worker's current chunk every 20 ticks.
+
+**Gotcha for the modpack (see DEC-047):** any playerless dedicated server stops
+ ticking ALL entities after 300 empty ticks unless something keeps `flag1` true
+ (players, or NeoForge forced chunks). Future colony work on headless servers needs
+ this considered — forced chunks via ForcedChunkManager, or resetEmptyTime
+ discipline. The chunk-ticket theory that was chased first was a dead end: the
+ chunk was tickable all along (`chunkTickable=true`); the ticket work is kept only
+ as harmless robustness.
 
 ### Stage 3 — Batch quality on the output (closes the labor→materials loop)
 - The Table's output stacks carry the `batch_quality` data component, computed by

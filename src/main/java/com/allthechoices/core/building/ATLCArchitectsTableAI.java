@@ -1,47 +1,46 @@
 package com.allthechoices.core.building;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 
-import com.minecolonies.api.entity.ai.ITickingStateAI;
-import com.minecolonies.api.entity.ai.statemachine.states.AIWorkerState;
-import com.minecolonies.api.entity.ai.statemachine.states.IAIState;
-import com.minecolonies.api.entity.ai.statemachine.states.IState;
-import com.minecolonies.api.entity.ai.statemachine.tickratestatemachine.ITickRateStateMachine;
-import com.minecolonies.api.entity.ai.statemachine.tickratestatemachine.TickRateStateMachine;
+import com.minecolonies.core.colony.buildings.DefaultBuildingInstance;
+import com.minecolonies.core.entity.ai.workers.AbstractEntityAIBasic;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 
 /**
- * Phase 3B Stage 2 (docs/07_PHASE_SPECS/phase3b_architects_table.md §Stage 2,
- * DEC-045 D2 Option B): the api-clean crafter's worker AI — the <b>visible
- * labor</b>. It walks the citizen through {@link ATLCTableWorkState} over time:
- * walk to the table, shape blocks tick-by-tick (progression advances here —
- * kill criterion 4), then complete the batch (consume inputs, produce outputs)
- * and loop or idle. The engine ticks it every tick via
- * {@code job.getWorkerAI().tick()} (bytecode-verified; the engine's core-class
- * reads are instanceof-guarded, so a custom api AI + custom IAIState are safe).
+ * Phase 3B Stage 2 (docs/07_PHASE_SPECS/phase3b_architects_table.md §Stage 2):
+ * the crafter's worker AI — the <b>visible labor</b>. It walks the citizen to
+ * the table and shapes blocks over time through {@link ATLCTableWorkState}
+ * (kill criterion 4: progression advances here), then completes the batch
+ * (consume inputs, produce outputs) and loops or idles.
+ *
+ * <p>Stage 2 wiring (bytecode-verified 2026-12-28): the engine only drives a
+ * job's AI once the AI is an instance of the core {@link AbstractEntityAIBasic}
+ * (the WORK-state instanceof gate in {@code CitizenAI.calculateNextState()});
+ * an api-clean {@code ITickingStateAI} is never ticked for real entities. This
+ * AI therefore extends the core base class. The base class registers the
+ * engine's standard worker transitions on its private state machine, but this
+ * class <b>overrides {@link #tick()}</b> with its own module-driven loop, so
+ * that machinery stays inert; {@code canGoIdle()} stays false (the base
+ * default), which keeps the engine's citizen in the WORK state.
  *
  * <p>The work STATE lives on {@link ATLCArchitectsTableModule} (the table's
- * work-state carrier); this AI only drives it. Headless (no citizen entity) the
- * walk is treated as "arrived" so the dev lab can prove the progression without
- * a world entity; with a real entity it navigates via vanilla pathfinding.
+ * work-state carrier); this AI only drives it. Citizens are
+ * {@code PathfinderMob}s (bytecode-verified 2026-12-28), so the walk uses the
+ * vanilla pathfinder on the worker entity.
  *
  * <p>Only class-loaded inside the MineColonies class-presence guard (DEC-013).
  */
-public class ATLCArchitectsTableAI implements ITickingStateAI {
+public class ATLCArchitectsTableAI
+        extends AbstractEntityAIBasic<ATLCArchitectsTableJob, DefaultBuildingInstance> {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-
-    private final ATLCArchitectsTableJob job;
-    private final TickRateStateMachine<IAIState> stateAI;
 
     /** The logical visible-labor state the citizen is in. */
     private ATLCTableWorkState workState = ATLCTableWorkState.INIT;
@@ -50,17 +49,17 @@ public class ATLCArchitectsTableAI implements ITickingStateAI {
     private int ticksLived;
 
     public ATLCArchitectsTableAI(final ATLCArchitectsTableJob job) {
-        this.job = job;
-        this.stateAI = new TickRateStateMachine<>(
-                AIWorkerState.INIT,
-                t -> LOGGER.error("[ATLC] architects-table AI state error", t),
-                20);
+        super(job);
+    }
+
+    @Override
+    public Class<DefaultBuildingInstance> getExpectedBuildingClass() {
+        return DefaultBuildingInstance.class;
     }
 
     @Override
     public void tick() {
         ticksLived++;
-        stateAI.tick();
 
         final ATLCArchitectsTableModule module = module();
         if (module == null) {
@@ -78,8 +77,9 @@ public class ATLCArchitectsTableAI implements ITickingStateAI {
                 workState = ATLCTableWorkState.WALKING_TO_TABLE;
                 break;
             case WALKING_TO_TABLE:
-                if (arrivedOrHeadless()) {
+                if (arrived()) {
                     workState = ATLCTableWorkState.SHAPING_BLOCKS;
+                    LOGGER.info("[ATLC] architects table worker arrived at the table — shaping blocks");
                 }
                 break;
             case SHAPING_BLOCKS:
@@ -115,24 +115,26 @@ public class ATLCArchitectsTableAI implements ITickingStateAI {
     }
 
     /**
-     * True when the citizen is at the table (or there is no entity — headless, so
-     * the walk is treated as done). Otherwise issue a vanilla path move and stay.
+     * True when the citizen is at the table. Otherwise issue a vanilla path move
+     * and stay. The worker entity is a {@code PathfinderMob} (citizen hierarchy),
+     * so {@code worker.getNavigation()} is safe.
      */
-    private boolean arrivedOrHeadless() {
-        final Optional<? extends net.minecraft.world.entity.Entity> entityOpt =
-                job.getCitizen().getEntity().map(e -> (net.minecraft.world.entity.Entity) e);
-        if (entityOpt.isEmpty()) {
-            return true; // headless / not spawned yet: treat as arrived
-        }
+    private boolean arrived() {
         final BlockPos target = job.getBuildingPos();
         if (target == null || target.equals(BlockPos.ZERO)) {
             return true; // no building wired yet: treat as arrived
         }
-        final net.minecraft.world.entity.Mob entity = (net.minecraft.world.entity.Mob) entityOpt.get();
-        if (entity.position().distanceTo(Vec3.atCenterOf(target)) < 2.5) {
+        // Horizontal reach only: the table's anchor block sits a few blocks above the
+        // ground the worker stands on (raised platform + pergola), so a 3D distance to
+        // the anchor would never drop below the threshold. XZ proximity = "at the table".
+        // Measured 2026-12-28: the pathfinder parks the citizen at the nearest reachable
+        // point ~4.0 XZ from the anchor, so the threshold needs margin beyond that.
+        final double dx = worker.position().x - (target.getX() + 0.5);
+        final double dz = worker.position().z - (target.getZ() + 0.5);
+        if (Math.sqrt(dx * dx + dz * dz) < 6.0) {
             return true; // close enough to work
         }
-        entity.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
+        worker.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
         return false;
     }
 
@@ -163,36 +165,26 @@ public class ATLCArchitectsTableAI implements ITickingStateAI {
     }
 
     @Override
-    public ITickRateStateMachine<IAIState> getStateAI() {
-        return stateAI;
-    }
-
-    @Override
-    public IState getState() {
-        return workState;
-    }
-
-    @Override
     public void onRemoval() {
+        super.onRemoval();
         ticksLived = 0;
         workState = ATLCTableWorkState.INIT;
     }
 
     @Override
     public void resetAI() {
+        super.resetAI();
         ticksLived = 0;
         workState = ATLCTableWorkState.INIT;
     }
 
+    /** Lab-visible proof of life: how many ticks this AI has been ticked. */
     public int getTicksLived() {
         return ticksLived;
     }
 
+    /** The logical visible-labor state (the engine's getState() is final and inert here). */
     public ATLCTableWorkState getWorkState() {
         return workState;
-    }
-
-    public ATLCArchitectsTableJob getJob() {
-        return job;
     }
 }

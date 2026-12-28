@@ -1,43 +1,62 @@
 package com.allthechoices.core.compat;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import org.slf4j.Logger;
 
+import com.allthechoices.core.building.ATLCBlocks;
 import com.allthechoices.core.building.ATLCBuildings;
 import com.allthechoices.core.building.ATLCJobs;
 import com.allthechoices.core.building.ATLCArchitectsTableAI;
 import com.allthechoices.core.building.ATLCArchitectsTableJob;
 import com.allthechoices.core.building.ATLCArchitectsTableModule;
 import com.allthechoices.core.building.ATLCArchitectsTableWorkLogic;
+import com.allthechoices.core.building.ATLCTableWorkState;
+import com.ldtteam.structurize.api.RotationMirror;
+import com.ldtteam.structurize.blockentities.interfaces.IBlueprintDataProviderBE;
+import com.ldtteam.structurize.blueprints.v1.Blueprint;
+import com.ldtteam.structurize.placement.BlockPlacementResult;
+import com.ldtteam.structurize.placement.StructurePhasePlacementResult;
+import com.ldtteam.structurize.placement.StructurePlacer;
+import com.ldtteam.structurize.placement.structure.CreativeStructureHandler;
+import com.ldtteam.structurize.storage.StructurePacks;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.buildings.IBuilding;
+import com.minecolonies.api.tileentities.AbstractTileEntityColonyBuilding;
 import com.minecolonies.api.colony.buildings.registry.BuildingEntry;
-import com.minecolonies.api.colony.jobs.registry.IJobRegistry;
 import com.minecolonies.api.colony.jobs.registry.IJobRegistry;
 import com.minecolonies.api.colony.jobs.registry.JobEntry;
 import com.minecolonies.api.colony.managers.interfaces.ICitizenManager;
 import com.minecolonies.api.colony.savedata.IServerColonySaveData;
 import com.minecolonies.api.crafting.IGenericRecipe;
+import com.minecolonies.api.util.constant.ColonyConstants;
 import com.minecolonies.apiimp.CommonMinecoloniesAPIImpl;
 import com.minecolonies.core.colony.Colony;
+import com.minecolonies.core.colony.jobs.AbstractJob;
+import com.minecolonies.core.entity.ai.workers.AbstractEntityAIBasic;
+import com.minecolonies.core.entity.citizen.EntityCitizen;
 import com.minecolonies.core.util.ChunkDataHelper;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 
 /**
- * Phase 3B Stage 1 (docs/07_PHASE_SPECS/phase3b_architects_table.md §Stage 1,
- * DEC-045 D2 Option B): the headless proof of the Architect's Table's api-clean
- * crafter — kill criteria 1-2 plus the job→AI tick chain:
+ * Phase 3B Stage 1+2 (docs/07_PHASE_SPECS/phase3b_architects_table.md §Stage 1+2,
+ * DEC-045 D2 Option B): the headless proof of the Architect's Table crafter plus
+ * the in-world visible-labor proof (kill criterion 6):
  *
  * <ol>
  *   <li>KILL 1 — registration: the hut block + item + BuildingEntry land in the
@@ -48,10 +67,16 @@ import net.minecraft.world.level.block.Block;
  *   the honest data Stage 2's visible labor designs against).</li>
  *   <li>KILL 2b — work cycle: inputs consumed, outputs produced (primary +
  *   additional), and the negative case (empty inputs → no run).</li>
- *   <li>KILL 2c — the chain: a real data-only citizen gets the custom job via
- *   the engine's own setJob, the custom AI ticks 20× without an entity, and the
- *   job's NBT round-trips. (Bonus beyond the spec's kill criteria — proves the
- *   DEC-013 "api-clean job+AI" wiring the engine actually accepts.)</li>
+ *   <li>KILL 2c — the chain: a real data-only citizen gets the engine-native
+ *   custom job (a core {@link AbstractJob} subclass — Stage 2 finding: the
+ *   engine only ticks an AI that is a core {@link AbstractEntityAIBasic} via the
+ *   WORK-state instanceof gate) via the engine's own setJob, and the job's NBT
+ *   round-trips (nameTag is NOT engine-persisted — checked honestly).</li>
+ *   <li>KILL 4/5 — the visible labor: the module work loop progresses over
+ *   ticks (monotonic, not instant), completes a batch, consumes inputs, and
+ *   describes itself legibly mid-batch and at rest. The engine-driven AI path
+ *   (job→AI→citizen walking) is proven in-world by {@link #tickInWorldVerify()}.
+ *   </li>
  * </ol>
  *
  * <p>Re-run-safe: reuses its own lab colony if present (distinct site/name from
@@ -73,9 +98,73 @@ public final class ATLCArchitectsTableLab {
     private static final ResourceLocation TABLE_KEY =
             ResourceLocation.fromNamespaceAndPath("atlc_core", "atlc_architects_table");
 
+    /**
+     * A never-timeout chunk ticket whose only job is to keep the lab's chunks in
+     * entity-ticking range so the worker never freezes mid-labor. Unknown to MineColonies
+     * (its colony-chunk unloader only removes its own KEEP_LOADED tickets) and timeout 0
+     * (vanilla never purges it). See {@link #ensureEntityTickTicket}.
+     */
+    private static final TicketType<ChunkPos> ATLC_ENTITY_TICKET_TYPE = TicketType.create(
+            "atlc:entity_tick", Comparator.comparingLong(ChunkPos::toLong));
+
     private final List<String> results = new ArrayList<>();
     private int passed;
     private int failed;
+
+    // ---- Stage 2 deferred citizen spawn (kill criterion 6) ----
+    // The entity spawn is gated by the colony chunk being entity-ticking
+    // (WorldUtil.isEntityBlockLoaded -> ServerLevel.isPositionEntityTicking), which is
+    // NOT true at ServerStarted for a far-away lab colony on a playerless server: there
+    // is no player ticket, and MineColonies only applies its keep-loaded ticket on later
+    // ticks. Hold the scene context here and retry on server ticks until the chunk ticks
+    // — which happens when a player connects (dev client) or the keep-loaded ticket we
+    // add is processed. Static: one lab scene at a time; driven by ATLCCore's
+    // ServerTickEvent.Post listener (inside the MineColonies + DO guard).
+
+    private static ServerLevel pendingLevel;
+    private static IColony pendingColony;
+    private static ICitizenData pendingData;
+    private static IBuilding pendingBuilding;
+    private static BlockPos pendingSite;
+    private static int pendingGroundY;
+    private static List<ItemStack> pendingInputs;
+    private static int pendingTicks;
+    private static boolean pendingActive;
+
+    private static final int SPAWN_RETRY_INTERVAL = 40;     // ticks between spawn attempts
+    private static final int SPAWN_WAIT_LOG_INTERVAL = 600; // ticks between "still waiting" logs
+    private static final int SPAWN_GIVEUP_TICKS = 24000;    // ~20 min at 20 tps
+
+    // ---- Stage 2 in-world verification (kill criterion 6, server-side proof) ----
+    // After the worker is assigned (engine-native order), the engine's citizen state
+    // machine should reach WORK (AI instanceof AbstractEntityAIBasic gate) and tick our
+    // AI. Measured cadence 2026-12-28: ~1 AI tick per ~141 server ticks. This phase logs
+    // the proof milestones ONCE each — "AI alive", "walking", "arrived — shaping", "batch
+    // complete" — plus telemetry every 200 ticks, and holds the day/weather back so the
+    // engine's sleep/rain gates cannot interrupt the labor mid-proof. If the window
+    // expires, the give-up diagnostic reports the measured cadence + ETA.
+
+    private static ATLCArchitectsTableModule verifyModule;
+    private static ATLCArchitectsTableAI verifyAI;
+    private static ICitizenData verifyTarget;
+    private static int verifyTicks;
+    private static boolean verifyActive;
+    private static boolean verifyAliveLogged;
+    private static boolean verifyWalkingLogged;
+    private static boolean verifyArrivedLogged;
+    private static boolean verifyBatchLogged;
+    private static int verifyMidPercent;
+    private static int verifyLastAiTicks; // telemetry delta baseline
+    private static int reassertCount;     // how many times the entity-tick ticket was re-asserted
+
+    // Measured 2026-12-28: the engine ticks our AI ~1 time per ~141 server ticks, so a
+    // 60-step batch needs ~8500 ticks of shaping on top of the walk. The window covers
+    // that with margin (~11.7 min at 20 tps).
+    private static final int VERIFY_WINDOW_TICKS = 14000;
+
+    // How often (server ticks) the verifier re-asserts the entity-tick ticket for the
+    // worker's current chunk, so a chunk-ticket removal can never freeze the labor for long.
+    private static final int TICKET_REASSERT_INTERVAL = 20;
 
     public static void run(final ServerLevel level) {
         new ATLCArchitectsTableLab().execute(level);
@@ -90,6 +179,7 @@ public final class ATLCArchitectsTableLab {
             checkWorkCycle(level);
             checkJobAiChain(level);
             checkVisibleLabor(level);
+            setupInWorldScene(level);
         } catch (final Throwable t) {
             LOGGER.error(TAG + "lab crashed", t);
             fail("lab crashed: " + t);
@@ -238,31 +328,29 @@ public final class ATLCArchitectsTableLab {
         final JobEntry jobEntry = ATLCJobs.ARCHITECTS_TABLE.get();
         final ATLCArchitectsTableJob job = (ATLCArchitectsTableJob) jobEntry.produceJob(citizen);
         job.setRegistryEntry(jobEntry); // mimic the engine's registration wiring
+        check("KILL 2c: job is engine-native (core AbstractJob subclass)",
+                job instanceof AbstractJob, "class=" + job.getClass().getSimpleName());
         citizen.setJob(job);            // the engine's own assignment path
         check("KILL 2c: custom job assigned to a real citizen via engine setJob",
                 citizen.getJob() == job, "job=" + job.getClass().getSimpleName());
 
-        job.createAI();
-        final ATLCArchitectsTableAI ai = job.getWorkerAI();
-        check("KILL 2c: custom AI generated (api ITickingStateAI)",
-                ai != null && ai.getState() != null && ai.getStateAI() != null,
-                ai == null ? "null AI" : "state=" + ai.getState());
-
-        for (int i = 0; i < 20; i++) {
-            ai.tick(); // entity-free ticks — the same call the engine makes per tick
-        }
-        check("KILL 2c: AI ticks 20x headlessly (ticks counted, state machine alive)",
-                ai.getTicksLived() == 20, "ticksLived=" + ai.getTicksLived());
-
-        // NBT round-trip: the job persists its progress.
+        // NBT round-trip: the job persists its progress. NOTE (bytecode-verified
+        // 2026-12-28): AbstractJob does NOT persist nameTag, and workBuildingPos is
+        // null on a fresh job — serializeNBT null-checks it and deserializeNBT
+        // contains-checks the tag, so the round-trip is safe either way.
         job.setNameTag("Architect's Table worker");
         job.incrementActionsDone(7);
         final net.minecraft.nbt.CompoundTag tag = job.serializeNBT(level.registryAccess());
         final ATLCArchitectsTableJob restored = new ATLCArchitectsTableJob(citizen);
         restored.deserializeNBT(level.registryAccess(), tag);
-        check("KILL 2c: job NBT round-trip (actions + nameTag survive)",
-                restored.getActionsDone() == 7 && "Architect's Table worker".equals(restored.getNameTagDescription()),
+        check("KILL 2c: job NBT round-trip (actionsDone survives; nameTag is engine-dropped)",
+                restored.getActionsDone() == 7 && restored.getNameTagDescription().isEmpty(),
                 "actions=" + restored.getActionsDone() + " name='" + restored.getNameTagDescription() + "'");
+
+        // The AI-creation + engine-tick path (the real kill 2c) needs a live entity:
+        // the core AI base class throws without one (AbstractAISkeleton ctor), so the
+        // headless lab cannot create it. It is proven in-world instead (kill 6):
+        // assignWorker -> engine AI attach -> the WORK-state gate -> AI ticks.
 
         // Hygiene: take the job back off the citizen.
         citizen.setJob(null);
@@ -275,39 +363,28 @@ public final class ATLCArchitectsTableLab {
             fail("KILL 4/5: no sample recipe (2a failed) — visible labor untested");
             return;
         }
-        final IColony colony = obtainColony(level);
-        if (colony == null) {
-            fail("KILL 4/5: no lab colony — visible labor untested");
-            return;
-        }
-        final ICitizenData citizen = colony.getCitizenManager().createAndRegisterCivilianData();
-        if (citizen == null) {
-            fail("KILL 4/5: citizen creation failed — visible labor untested");
-            return;
-        }
 
-        // The table's work-state carrier, loaded with this recipe's materials.
+        // Drive the table's work-state carrier directly — the same loop the AI's
+        // tick() drives in-world (INIT -> beginWork -> advanceWork x N ->
+        // completeWork). The engine-driven AI path is proven in-world (kill 6);
+        // this headless proof isolates the progression logic itself.
         final ATLCArchitectsTableModule module = new ATLCArchitectsTableModule();
         module.setLevel(level);
         module.setWorkRequired(40); // short batch so the headless loop is quick
         module.setInputs(new ArrayList<>(sampleInputs));
         final int before = totalCount(sampleInputs);
 
-        final JobEntry jobEntry = ATLCJobs.ARCHITECTS_TABLE.get();
-        final ATLCArchitectsTableJob job = (ATLCArchitectsTableJob) jobEntry.produceJob(citizen);
-        job.setRegistryEntry(jobEntry);
-        citizen.setJob(job);
-        job.assignTo(module);            // the job now knows its work module (headless: no building pos)
-        module.assignCitizen(citizen);   // IAssignsCitizen wiring
-        job.createAI();
-        final ATLCArchitectsTableAI ai = job.getWorkerAI();
+        module.beginWork();
+        check("KILL 4/5: recipe matched for the sample inputs",
+                module.getCurrentRecipe() != null,
+                module.getCurrentRecipe() == null ? "no recipe matched" : module.describe());
 
         boolean progressed = false;
         boolean midSeen = false;   // a sample strictly between 0 and 100 -> it's a process, not instant
         String midDescribe = null; // describe() captured while actually shaping
         int lastPercent = -1;
-        for (int i = 0; i < 200 && module.getBatchesDone() < 1; i++) {
-            ai.tick();
+        for (int i = 0; i < module.getWorkRequired() + 10; i++) {
+            module.advanceWork();
             final int p = module.getProgressPercent();
             if (p > lastPercent) {
                 progressed = true;
@@ -323,8 +400,11 @@ public final class ATLCArchitectsTableLab {
 
         check("KILL 4: progression advanced over ticks (monotonic, not instant)",
                 progressed && midSeen, "lastPercent=" + lastPercent + " midSeen=" + midSeen);
-        check("KILL 4: batch completed through the AI loop", module.getBatchesDone() >= 1,
-                "batches=" + module.getBatchesDone());
+        check("KILL 4: batch complete after workRequired ticks", module.isWorkComplete(),
+                "progress=" + module.getWorkProgress() + "/" + module.getWorkRequired());
+        final List<ItemStack> outputs = module.completeWork();
+        check("KILL 4: batch completed through the work loop", module.getBatchesDone() >= 1,
+                "batches=" + module.getBatchesDone() + " outputs=" + describe(outputs));
         final int after = totalCount(module.getInputs());
         check("KILL 4: inputs consumed at completion", after < before,
                 "before=" + before + " after=" + after);
@@ -332,10 +412,531 @@ public final class ATLCArchitectsTableLab {
                 midDescribe != null && midDescribe.contains("Shaping"),
                 midDescribe == null ? "(never captured a shaping describe)" : midDescribe);
         check("KILL 5: describe() legible at rest", !module.describe().isEmpty(), module.describe());
+    }
 
-        // Hygiene: take the job + assignment back off the citizen.
-        module.removeCitizen(citizen);
-        citizen.setJob(null);
+    // ---- Stage 2 in-world scene (kill criterion 6 setup): place the table + spawn a worker ----
+
+    /**
+     * Best-effort, dev-only: place the Architect's Table structure in-world (the proven
+     * growth-lab single-placement flow) and spawn + assign a citizen entity so the dev
+     * CLIENT can show a worker visibly shaping blocks at the table (kill criterion 6).
+     * Re-run-safe: skips placement if the anchor is already present. Never throws —
+     * a failure here is logged, not fatal to the headless checks.
+     */
+    private void setupInWorldScene(final ServerLevel level) {
+        try {
+            final IColony colony = obtainColony(level);
+            if (colony == null) {
+                LOGGER.info(TAG + "in-world scene: no colony — skipped");
+                return;
+            }
+            final Blueprint bp = StructurePacks.getBlueprint(
+                    ATLCBuildings.ARCHITECTS_TABLE_SCHEMATIC,
+                    "structures/" + ATLCBuildings.ARCHITECTS_TABLE_SCHEMATIC + "1.blueprint",
+                    level.registryAccess());
+            if (bp == null) {
+                LOGGER.warn(TAG + "in-world scene: blueprint pack not found — skipped");
+                return;
+            }
+            bp.setRotationMirror(RotationMirror.NONE, level);
+
+            // Site: a cleared pad offset from the colony center. Anchor local y=3 over a
+            // foundation at local y=0, so anchor world y = ground + 1 + 3.
+            final BlockPos c = colony.getCenter();
+            final int gx = c.getX() + 14;
+            final int gz = c.getZ() + 14;
+            final int groundY = topSolidY(level, gx, gz);
+            final BlockPos site = new BlockPos(gx, groundY + 4, gz);
+            LOGGER.info(TAG + "in-world scene: colony center " + c.toShortString()
+                    + ", ground " + groundY + ", site " + site.toShortString());
+            if (level.getBlockState(site).is(ATLCBlocks.ARCHITECTS_TABLE.get())) {
+                if (level.getBlockEntity(site) instanceof AbstractTileEntityColonyBuilding) {
+                    LOGGER.info(TAG + "in-world scene: table already at " + site.toShortString()
+                            + " (re-run) — skipping placement/spawn");
+                    return;
+                }
+                // Leftover from a failed placement (block state without a TE) — clear it.
+                level.setBlockAndUpdate(site,
+                        net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                LOGGER.warn(TAG + "in-world scene: stale TE-less table block at "
+                        + site.toShortString() + " — cleared, placing fresh");
+            }
+            clearPad(level, gx, gz, groundY, 7);
+
+            // Place the anchor block (mints the TE via our BlockEntityType) + wire the blueprint data.
+            final BlockPos anchorLocal = bp.getPrimaryBlockOffset();
+            level.setBlockAndUpdate(site, bp.getBlockState(anchorLocal));
+            final AbstractTileEntityColonyBuilding te =
+                    (AbstractTileEntityColonyBuilding) level.getBlockEntity(site);
+            if (te == null) {
+                LOGGER.warn(TAG + "in-world scene: anchor placed but no TE — skipped");
+                return;
+            }
+            te.setRotationMirror(RotationMirror.NONE);
+            te.setPackName(ATLCBuildings.ARCHITECTS_TABLE_SCHEMATIC);
+            te.setBlueprintPath("structures/" + ATLCBuildings.ARCHITECTS_TABLE_SCHEMATIC + "1.blueprint");
+            final CompoundTag teData = bp.getTileEntityData(site, anchorLocal);
+            if (teData != null && te instanceof IBlueprintDataProviderBE provider) {
+                provider.readSchematicDataFromNBT(teData);
+                te.setChanged();
+            }
+            final IBuilding building = colony.getServerBuildingManager().addNewBuilding(te, level);
+            if (building == null) {
+                LOGGER.warn(TAG + "in-world scene: addNewBuilding returned null — skipped");
+                return;
+            }
+
+            // Place the remaining structure blocks with the engine's creative placer.
+            final CreativeStructureHandler handler =
+                    new CreativeStructureHandler(level, site, bp, RotationMirror.NONE, false);
+            final StructurePlacer placer = new StructurePlacer(handler, "default");
+            final int steps = placeStructure(level, placer);
+            LOGGER.info(TAG + "in-world scene: table placed at " + site.toShortString()
+                    + " (level " + building.getBuildingLevel() + ", " + steps + " placer steps)");
+
+            // Create the citizen data now; the entity spawn is DEFERRED to server ticks
+            // (see tickPendingSpawn). The spawn is gated by the colony chunk being
+            // entity-ticking, which is not true at ServerStarted for a far-away lab colony
+            // on a playerless server. Deferring lets the spawn fire as soon as the chunk
+            // ticks — when a player connects (dev client) or the keep-loaded ticket we add
+            // in tickPendingSpawn is processed.
+            final ICitizenManager manager = colony.getCitizenManager();
+            final ICitizenData data = manager.createAndRegisterCivilianData();
+            if (data == null) {
+                LOGGER.warn(TAG + "in-world scene: citizen data creation failed");
+                return;
+            }
+            beginPendingSpawn(level, colony, data, building, site, groundY, sampleInputs);
+        } catch (final Throwable t) {
+            LOGGER.error(TAG + "in-world scene failed (non-fatal)", t);
+        }
+    }
+
+    // ---- Stage 2 deferred spawn: retry the entity spawn on server ticks until it sticks ----
+
+    /** Store the scene context and arm the deferred spawn (called once from setupInWorldScene). */
+    private static void beginPendingSpawn(final ServerLevel level, final IColony colony,
+            final ICitizenData data, final IBuilding building, final BlockPos site,
+            final int groundY, final List<ItemStack> inputs) {
+        pendingLevel = level;
+        pendingColony = colony;
+        pendingData = data;
+        pendingBuilding = building;
+        pendingSite = site;
+        pendingGroundY = groundY;
+        pendingInputs = (inputs != null) ? new ArrayList<>(inputs) : null;
+        pendingTicks = 0;
+        pendingActive = true;
+        LOGGER.info(TAG + "in-world scene: table placed + citizen data created — entity spawn "
+                + "deferred to server ticks (waiting for the colony chunk to entity-tick).");
+    }
+
+    /**
+     * Retry the deferred citizen entity spawn on server ticks. Driven by ATLCCore's
+     * ServerTickEvent.Post listener (inside the MineColonies + DO guard). The spawn is
+     * gated by the colony chunk being entity-ticking; it succeeds once a player brings the
+     * chunk into tick range (dev client) or the keep-loaded ticket is processed. On success
+     * the labor module + job + AI are wired up and the worker is live at the table (kill 6).
+     */
+    public static void tickPendingSpawn() {
+        if (!pendingActive || pendingLevel == null) {
+            return;
+        }
+        // THE Stage-2 freeze fix (found via vanilla source, not chunk ticketing): a
+        // playerless headless server stops ticking ALL entities once it has been "empty"
+        // (no players, no NeoForge forced chunks) for 300 ticks — ServerLevel's
+        // `if (flag1 || this.emptyTime++ < 300)` gate around the entity loop. That is what
+        // stalled the worker at entityTickCount~220 (it spawns ~80 ticks in, ticks until
+        // emptyTime hits 300, then freezes with every AI gate still green). Reset the empty
+        // timer every tick so the entity loop keeps running for the whole proof.
+        pendingLevel.resetEmptyTime();
+        pendingTicks++;
+        if (pendingTicks > SPAWN_GIVEUP_TICKS) {
+            pendingActive = false;
+            LOGGER.warn(TAG + "deferred spawn: gave up after " + (SPAWN_GIVEUP_TICKS / 20)
+                    + "s — colony chunk never entity-ticked. Expected on a playerless server; "
+                    + "connect the dev client near the colony and the worker will spawn + work.");
+            return;
+        }
+        if (pendingTicks % SPAWN_RETRY_INTERVAL != 0) {
+            return;
+        }
+        final ServerLevel level = pendingLevel;
+        final IColony colony = pendingColony;
+        final ICitizenData data = pendingData;
+        if (colony == null || data == null) {
+            pendingActive = false;
+            return;
+        }
+        // Already spawned (e.g. the engine's own path got there first)? Wire up + done.
+        if (data.getEntity().isPresent()) {
+            assignWorker(level, data);
+            pendingActive = false;
+            return;
+        }
+        try {
+            final BlockPos center = colony.getCenter();
+            final BlockPos padSpot =
+                    new BlockPos(pendingSite.getX() + 6, pendingGroundY + 1, pendingSite.getZ());
+            // Keep the spawn + table chunks entity-ticking (MineColonies' keep-loaded
+            // ticket), force-loading them first. Without this the spawn gate
+            // (isPositionEntityTicking) stays false on a playerless server.
+            ensureChunkTicking(level, center);
+            ensureChunkTicking(level, padSpot);
+            ensureChunkTicking(level, pendingSite);
+            // force=true bypasses the colony's MOVE_IN setting (false for a lab colony
+            // with no town hall) while keeping the engine's full entity wiring
+            // (UUID/position/colony handler/registerCivilian, which links the entity
+            // back to the citizen data). Spawn at the colony center so the worker has a
+            // visible walk to the table; fall back to the cleared pad beside it.
+            final ICitizenManager manager = colony.getCitizenManager();
+            for (final BlockPos spot : new BlockPos[] {center, padSpot}) {
+                final ICitizenData spawned =
+                        manager.spawnOrCreateCivilian(data, level, List.of(spot), true);
+                if (spawned != null && spawned.getEntity().isPresent()) {
+                    assignWorker(level, spawned);
+                    pendingActive = false;
+                    return;
+                }
+            }
+            if (pendingTicks % SPAWN_WAIT_LOG_INTERVAL == 0) {
+                LOGGER.info(TAG + "deferred spawn: still waiting for the colony chunk to "
+                        + "entity-tick (" + (pendingTicks / 20) + "s) — no player near the lab "
+                        + "colony yet.");
+            }
+        } catch (final Throwable t) {
+            LOGGER.warn(TAG + "deferred spawn attempt failed (will retry): " + t);
+        }
+    }
+
+    /** Force-load a chunk and add tickets so it stays entity-ticking. */
+    private static void ensureChunkTicking(final ServerLevel level, final BlockPos pos) {
+        level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        final ChunkPos chunkPos = new ChunkPos(pos);
+        try {
+            level.getChunkSource().addRegionTicket(
+                    ColonyConstants.KEEP_LOADED_TYPE, chunkPos, 2, chunkPos, true);
+        } catch (final Throwable t) {
+            // Best-effort: the spawn may still succeed via a player's ticket (dev client).
+            LOGGER.debug(TAG + "keep-loaded ticket failed for {} — {}", pos.toShortString(), t.toString());
+        }
+        // Belt-and-suspenders: also add the never-timeout, MineColonies-immune ticket so the
+        // chunk keeps entity-ticking even if MineColonies unloads it (see below).
+        ensureEntityTickTicket(level, chunkPos);
+    }
+
+    /**
+     * Add a never-timeout ticket that keeps this chunk in entity-ticking range
+     * (DistanceManager level <= 31). MineColonies removes its own KEEP_LOADED tickets when
+     * it unloads colony chunks, and vanilla purges timed-out tickets — either silently stops
+     * the chunk entity-ticking and freezes the worker mid-labor (entity.tickCount stops while
+     * every AI gate stays fine). This ticket type is unknown to MineColonies (its unloader
+     * never removes it) and has timeout 0 (vanilla never purges it), so the chunk keeps
+     * ticking no matter what. Idempotent: re-adding the same ticket is a no-op.
+     */
+    private static void ensureEntityTickTicket(final ServerLevel level, final ChunkPos chunkPos) {
+        try {
+            level.getChunkSource().addRegionTicket(
+                    ATLC_ENTITY_TICKET_TYPE, chunkPos, 2, chunkPos, true);
+        } catch (final Throwable t) {
+            LOGGER.debug(TAG + "entity-tick ticket failed for {} — {}", chunkPos, t.toString());
+        }
+    }
+
+    /**
+     * Wire the labor module + job + AI onto the spawned citizen so it works at the
+     * table (kill 6). Engine-native order (bytecode-verified 2026-12-28):
+     *
+     * <ol>
+     *   <li>module: setBuilding + level + inputs + batch size</li>
+     *   <li>produceJob + setRegistryEntry</li>
+     *   <li><b>job.assignTo(module) FIRST</b> — it sets the job's work building,
+     *   then calls citizen.setJob(this), which (entity present) runs
+     *   CitizenJobHandler.onJobChanged -> job.createAI() -> our AI's core base
+     *   class sees a valid DefaultBuildingInstance work building and registers
+     *   cleanly. A manual setJob BEFORE assignTo would leave workBuilding null ->
+     *   the core AI base class unassigns the job (its ctor error path).</li>
+     *   <li>module.assignCitizen(target) — IAssignsCitizen wiring</li>
+     * </ol>
+     */
+    private static void assignWorker(final ServerLevel level, final ICitizenData target) {
+        // Dodge the engine's night-sleep + rain gates during the proof window
+        // (citizen AI: SLEEP when dayTime%24000 > 10600; IDLE while raining).
+        level.setDayTime(1000);
+        // A long clear spell: clearTime=0 lets the engine re-roll the weather almost
+        // immediately (possibly rain), and the citizen idles in rain.
+        level.setWeatherParameters(24000 * 30, 0, false, false); // ~30 days clear, no thunder
+
+        final ATLCArchitectsTableModule module = new ATLCArchitectsTableModule();
+        module.setBuilding(pendingBuilding);
+        module.setLevel(level);
+        module.setWorkRequired(60);
+        if (pendingInputs != null) {
+            module.setInputs(new ArrayList<>(pendingInputs));
+        }
+        final JobEntry jobEntry = ATLCJobs.ARCHITECTS_TABLE.get();
+        final ATLCArchitectsTableJob job = (ATLCArchitectsTableJob) jobEntry.produceJob(target);
+        job.setRegistryEntry(jobEntry);
+        if (!job.assignTo(module)) {
+            LOGGER.error(TAG + "worker assign: assignTo refused (job/module entry mismatch?) — kill 6 unproven");
+            return;
+        }
+        module.assignCitizen(target);
+
+        verifyModule = module;
+        verifyAI = job.getWorkerAI();
+        verifyTarget = target;
+        verifyTicks = 0;
+        verifyActive = true;
+        verifyAliveLogged = false;
+        verifyWalkingLogged = false;
+        verifyArrivedLogged = false;
+        verifyBatchLogged = false;
+        verifyMidPercent = 0;
+        verifyLastAiTicks = 0;
+        LOGGER.info(TAG + "in-world scene: worker assigned at the table (entity present="
+                + target.getEntity().isPresent() + ", engine AI attached="
+                + (verifyAI instanceof AbstractEntityAIBasic) + ") — the dev client shows the labor (kill 6). "
+                + "Day time + clear weather set to dodge the engine's sleep/rain gates.");
+    }
+
+    /**
+     * The in-world kill-6 proof (server-side): after {@link #assignWorker}, watch
+     * the engine's citizen state machine drive OUR AI — log the milestones once
+     * each ("AI alive", "walking", "arrived — shaping", "batch complete") or an
+     * honest give-up diagnostic if the window expires. Driven by ATLCCore's
+     * ServerTickEvent.Post listener (inside the MineColonies + DO guard).
+     */
+    public static void tickInWorldVerify() {
+        if (!verifyActive) {
+            return;
+        }
+        verifyTicks++;
+        if (verifyTicks > VERIFY_WINDOW_TICKS) {
+            verifyActive = false;
+            LOGGER.warn(TAG + "in-world verify: gave up after " + (VERIFY_WINDOW_TICKS / 20)
+                    + "s — " + describeVerifyState());
+            return;
+        }
+        final ICitizenData target = verifyTarget;
+        if (target == null || target.getEntity().isEmpty()) {
+            verifyActive = false;
+            LOGGER.warn(TAG + "in-world verify: worker entity gone — " + describeVerifyState());
+            return;
+        }
+
+        // 0. Keep the proof continuous: the engine's citizen sleeps once the day passes
+        //    ~10600 and idles in rain, and at the measured AI cadence a 60-step batch
+        //    outlasts one day. Hold the day + clear weather back so the engine's gates
+        //    do not interrupt the visible labor mid-proof.
+        final ServerLevel vlevel = verifyModule == null ? null : verifyModule.getLevel();
+        if (vlevel != null) {
+            // Keep the playerless world's entity loop running (see tickPendingSpawn):
+            // reset the empty-time counter every tick so the 300-tick "empty server"
+            // freeze cannot stall the worker mid-labor.
+            vlevel.resetEmptyTime();
+            if (vlevel.getDayTime() % 24000L > 8000L) {
+                vlevel.setDayTime(1000L);
+                LOGGER.info(TAG + "in-world verify: day-time guard — held the day back so the "
+                        + "engine's night-sleep gate does not interrupt the labor.");
+            }
+            if (vlevel.isRaining()) {
+                vlevel.setWeatherParameters(24000 * 30, 0, false, false);
+                LOGGER.info(TAG + "in-world verify: weather guard — cleared rain so the "
+                        + "engine's rain gate does not interrupt the labor.");
+            }
+        }
+
+        // 0b. Keep the worker's chunk entity-ticking (the Stage-2 freeze fix). MineColonies
+        //     removes its KEEP_LOADED tickets when it unloads colony chunks — on a playerless
+        //     server that fires a short while after spawn — dropping the chunk above the
+        //     entity-ticking level and freezing the worker mid-labor (entity.tickCount stops
+        //     growing while every engine gate stays fine). Re-assert a never-timeout ticket
+        //     that MineColonies never touches, for the citizen's CURRENT chunk, so the labor
+        //     cannot stall on chunk-ticking again.
+        if (vlevel != null && verifyTicks % TICKET_REASSERT_INTERVAL == 0) {
+            final ICitizenData reassertTarget = verifyTarget;
+            if (reassertTarget != null && reassertTarget.getEntity().isPresent()) {
+                ensureEntityTickTicket(vlevel,
+                        new ChunkPos(reassertTarget.getEntity().get().blockPosition()));
+                reassertCount++;
+            }
+        }
+
+        // 1. Proof of life: the engine reached WORK and is ticking our AI.
+        final int ticksLived = verifyAI.getTicksLived();
+        if (ticksLived > 0 && !verifyAliveLogged) {
+            verifyAliveLogged = true;
+            LOGGER.info(TAG + "in-world verify: engine-driven AI alive (ticksLived=" + ticksLived
+                    + ") — the WORK-state gate passed; the engine is ticking our AI.");
+        }
+
+        // 2. The visible labor states, once each + mid-progress updates.
+        final ATLCTableWorkState ws = verifyAI.getWorkState();
+        if (ws == ATLCTableWorkState.WALKING_TO_TABLE && !verifyWalkingLogged) {
+            verifyWalkingLogged = true;
+            LOGGER.info(TAG + "in-world verify: citizen walking to the table (state=" + ws + ")");
+        }
+        final int percent = verifyModule.getProgressPercent();
+        if (ws == ATLCTableWorkState.SHAPING_BLOCKS) {
+            if (!verifyArrivedLogged) {
+                verifyArrivedLogged = true;
+                LOGGER.info(TAG + "in-world verify: arrived — shaping blocks (" + percent + "%)");
+            } else if (percent >= verifyMidPercent + 25) {
+                verifyMidPercent = percent;
+                LOGGER.info(TAG + "in-world verify: shaping progress " + percent + "%");
+            }
+        }
+
+        // 3. The kill criterion: a batch actually completed through the engine.
+        if (verifyModule.getBatchesDone() >= 1 && !verifyBatchLogged) {
+            verifyBatchLogged = true;
+            verifyActive = false;
+            LOGGER.info(TAG + "in-world verify: batch complete — " + verifyModule.describe()
+                    + " (batches=" + verifyModule.getBatchesDone() + ", AI ticks="
+                    + verifyAI.getTicksLived() + ") — kill criterion 6 PROVEN server-side.");
+        }
+
+        // 4. Rich telemetry: every 200 server ticks, log every engine gate that can
+        //    stop the labor — the entity's own tick counter, the entity state machine
+        //    (isActive), the citizenAI work machine's state, the job link, and the
+        //    leisure/hunger/sick/sleep flags — so the next run pinpoints exactly which
+        //    gate fires instead of guessing.
+        if (verifyTicks % 200 == 0) {
+            final int delta = ticksLived - verifyLastAiTicks;
+            verifyLastAiTicks = ticksLived;
+            LOGGER.info(TAG + "in-world verify telemetry: serverTick=" + verifyTicks
+                    + ", aiTicks=" + ticksLived + " (delta " + delta + ")"
+                    + ", workState=" + ws + ", progress=" + percent + "%"
+                    + ", batches=" + verifyModule.getBatchesDone()
+                    + " | " + describeEngineGates());
+        }
+    }
+
+    /**
+     * The engine-side gates that can stop the labor, read through public API only:
+     * the entity's own tick counter (frozen = the entity stopped ticking at all),
+     * isActive() (the entity state machine), the citizenAI work machine's state,
+     * noAi, the sleep flags, the job link (NULL = the engine dropped our job), and
+     * the leisure/hunger/sick flags used by CitizenAI.calculateNextState().
+     */
+    private static String describeEngineGates() {
+        final StringBuilder sb = new StringBuilder();
+        final ICitizenData target = verifyTarget;
+        if (target == null) {
+            return "target=n/a";
+        }
+        final var entityOpt = target.getEntity();
+        if (entityOpt.isPresent()) {
+            final var ent = entityOpt.get();
+            sb.append("entityTickCount=").append(ent.tickCount);
+            if (ent instanceof EntityCitizen ec) {
+                sb.append(", isActive=").append(ec.isActive())
+                        .append(", citizenAIState=")
+                        .append(ec.getCitizenAI() == null ? "n/a"
+                                : String.valueOf(ec.getCitizenAI().getState()))
+                        .append(", noAi=").append(ec.isNoAi());
+                final var sleep = ec.getCitizenSleepHandler();
+                if (sleep != null) {
+                    sb.append(", asleep=").append(sleep.isAsleep())
+                            .append(", shouldGoSleep=").append(sleep.shouldGoSleep());
+                }
+            }
+            sb.append(", pos=").append(ent.blockPosition().toShortString());
+            final ServerLevel cl = verifyModule == null ? null : verifyModule.getLevel();
+            if (cl != null) {
+                sb.append(", chunkPos=").append(ent.chunkPosition())
+                        .append(", chunkTickable=")
+                        .append(cl.getChunkSource().chunkMap.getDistanceManager()
+                                .inEntityTickingRange(ent.chunkPosition().toLong()));
+            }
+        } else {
+            sb.append("entity=absent");
+        }
+        final var jobNow = target.getJob();
+        sb.append(", job=").append(jobNow == null ? "NULL" : jobNow.getClass().getSimpleName())
+                .append(", leisureTime=").append(target.getLeisureTime())
+                .append(", justAte=").append(target.justAte());
+        if (target.getCitizenDiseaseHandler() != null) {
+            sb.append(", sick=").append(target.getCitizenDiseaseHandler().isSick());
+        }
+        sb.append(", reasserts=").append(reassertCount);
+        return sb.toString();
+    }
+
+    /** One-line diagnostics for the in-world verifier's give-up path. */
+    private static String describeVerifyState() {
+        final StringBuilder sb = new StringBuilder();
+        final int aiTicks = verifyAI == null ? 0 : verifyAI.getTicksLived();
+        sb.append("ticksLived=").append(aiTicks);
+        if (verifyTicks > 0 && aiTicks > 0) {
+            sb.append(", measuredCadence=1 AI tick per ~")
+                    .append(Math.round((double) verifyTicks / aiTicks)).append(" server ticks");
+        }
+        sb.append(", workState=").append(verifyAI == null ? "n/a" : verifyAI.getWorkState());
+        if (verifyModule != null) {
+            final int remaining = Math.max(0,
+                    verifyModule.getWorkRequired() - verifyModule.getWorkProgress());
+            sb.append(", progress=").append(verifyModule.getProgressPercent()).append("%")
+                    .append(", batches=").append(verifyModule.getBatchesDone())
+                    .append(", stepsRemaining=").append(remaining);
+            if (verifyTicks > 0 && aiTicks > 0) {
+                final long etaTicks = (long) remaining * verifyTicks / aiTicks;
+                sb.append(", etaTicks=").append(etaTicks).append(" (~").append(etaTicks / 20).append("s)");
+            }
+        } else {
+            sb.append(", progress=n/a, batches=n/a");
+        }
+        if (verifyTarget != null && verifyTarget.getEntity().isPresent()) {
+            sb.append(", entityPos=")
+                    .append(verifyTarget.getEntity().get().blockPosition().toShortString());
+        } else {
+            sb.append(", entity=absent");
+        }
+        final ServerLevel vl = verifyModule == null ? null : verifyModule.getLevel();
+        if (vl != null) {
+            sb.append(", raining=").append(vl.isRaining())
+                    .append(", dayTime=").append(vl.getDayTime() % 24000L);
+        }
+        sb.append(" | ").append(describeEngineGates());
+        return sb.toString();
+    }
+
+    /** Clear blocks above ground within a radius so the pad isn't buried in terrain. */
+    private static void clearPad(final ServerLevel level, final int cx, final int cz,
+            final int groundY, final int radius) {
+        final net.minecraft.world.level.block.state.BlockState air =
+                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                for (int y = groundY + 1; y <= groundY + 9; y++) {
+                    level.setBlockAndUpdate(new BlockPos(cx + dx, y, cz + dz), air);
+                }
+            }
+        }
+    }
+
+    /** Drive the creative placer to completion (same loop as the growth lab). */
+    private static int placeStructure(final ServerLevel level, final StructurePlacer placer) {
+        BlockPos progress = BlockPos.ZERO;
+        int steps = 0;
+        BlockPlacementResult.Result result;
+        do {
+            final StructurePhasePlacementResult res = placer.executeStructureStep(level, null, progress,
+                    StructurePlacer.Operation.BLOCK_PLACEMENT,
+                    () -> placer.getIterator().increment((info, pos, handler) -> false),
+                    false);
+            result = res.getBlockResult().getResult();
+            progress = res.getIteratorPos();
+            steps++;
+            if (result == BlockPlacementResult.Result.FAIL
+                    || result == BlockPlacementResult.Result.BREAK_BLOCK
+                    || result == BlockPlacementResult.Result.MISSING_ITEMS) {
+                LOGGER.error(TAG + "placer aborted: {} at {}", result, progress.toShortString());
+                break;
+            }
+        } while (result != BlockPlacementResult.Result.FINISHED && steps < 200_000);
+        return steps;
     }
 
     private static int totalCount(final List<ItemStack> stacks) {
@@ -369,10 +970,14 @@ public final class ATLCArchitectsTableLab {
         }
     }
 
+    /** Topmost non-air, non-fluid block y of a column, or the build floor when empty. */
     private static int topSolidY(final ServerLevel level, final int x, final int z) {
         for (int y = level.getMaxBuildHeight() - 1; y >= level.getMinBuildHeight(); y--) {
             final var state = level.getBlockState(new BlockPos(x, y, z));
             if (!state.isAir() && !state.getFluidState().isEmpty()) {
+                continue; // fluid (water/lava) is not solid ground
+            }
+            if (!state.isAir()) {
                 return y;
             }
         }
@@ -423,8 +1028,9 @@ public final class ATLCArchitectsTableLab {
         }
         LOGGER.info(TAG + "ARCHITECTS TABLE STAGE 1+2: " + (failed == 0 ? "PASS" : "FAIL")
                 + " (" + passed + "/" + (passed + failed) + " checks passed)");
-        LOGGER.info(TAG + "next: kill criterion 6 — the dev CLIENT check (a worker visibly shaping "
-                + "blocks at the table; the headless loop + blueprint are proven, the client confirms).");
+        LOGGER.info(TAG + "next: kill criterion 6 — the in-world verify phase logs the milestones "
+                + "(AI alive -> walking -> shaping -> batch complete) as the server ticks; the dev "
+                + "CLIENT confirms the worker visibly shaping blocks at the table.");
         LOGGER.info(TAG + "=== Phase 3B Stage 1 Architect's Table lab complete ===");
     }
 
