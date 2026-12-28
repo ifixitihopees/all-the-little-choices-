@@ -33,6 +33,14 @@ public final class ATLCBlocks {
             ITEMS.register("atlc_growth_house_hut",
                     () -> new BlockItem(GROWTH_HOUSE.get(), new Item.Properties()));
 
+    /** "The Architect's Table" (Phase 3B, DEC-045) — shaped-block production hut anchor. */
+    public static final DeferredHolder<Block, ATLCArchitectsTableHut> ARCHITECTS_TABLE =
+            BLOCKS.register("atlc_architects_table", ATLCArchitectsTableHut::new);
+
+    public static final DeferredHolder<Item, BlockItem> ARCHITECTS_TABLE_ITEM =
+            ITEMS.register("atlc_architects_table",
+                    () -> new BlockItem(ARCHITECTS_TABLE.get(), new Item.Properties()));
+
     private ATLCBlocks() {
     }
 }

@@ -78,6 +78,9 @@ public class ATLCCore {
         // Phase 3B Stage 0 DO block sanity (docs/07_PHASE_SPECS/phase3b_architects_table.md,
         // DEC-045 D4): flags buggy DO pieces before the build depends on them. Guarded the same way.
         NeoForge.EVENT_BUS.addListener(this::onServerStartedDOBlockSanityLab);
+        // Phase 3B Stage 1 Architect's Table lab (docs/07_PHASE_SPECS/phase3b_architects_table.md,
+        // DEC-045 D2 Option B): registration + api-clean crafter proof. Guarded the same way.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedArchitectsTableLab);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -256,6 +259,22 @@ public class ATLCCore {
             return;
         }
         ATLCMineColoniesIntegration.runDOBlockSanityLab(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 3B Stage 1 Architect's Table lab (spec §Stage 1, DEC-045 D2 Option B):
+     * building/job registration, cutter-recipe recognition by the api-clean crafter's
+     * work logic, a consume→produce work cycle, and the job→AI tick chain on a real
+     * data-only citizen. Needs MineColonies + domum_ornamentum (reads cutter recipes).
+     */
+    private void onServerStartedArchitectsTableLab(final ServerStartedEvent event) {
+        if (!Config.ARCHITECTS_TABLE_LAB.get())
+            return;
+        if (!hasMineColonies() || !ModList.get().isLoaded("domum_ornamentum")) {
+            LOGGER.warn("[ATLC Core] architects-table lab skipped — needs MineColonies + domum_ornamentum in the dev run.");
+            return;
+        }
+        ATLCMineColoniesIntegration.runArchitectsTableLab(event.getServer().overworld());
     }
 
     /** True when the MineColonies jar is on the classpath (classes NOT initialized). */

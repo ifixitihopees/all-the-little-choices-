@@ -57,6 +57,10 @@ public class Config {
             .comment("[DEV] Run the Phase 3B Stage 0 DO block sanity lab at server start (docs/07_PHASE_SPECS/phase3b_architects_table.md, DEC-045 D4). Set false for production.")
             .define("doBlockSanityLab", true);
 
+    public static final ModConfigSpec.BooleanValue ARCHITECTS_TABLE_LAB = BUILDER
+            .comment("[DEV] Run the Phase 3B Stage 1 Architect's Table lab at server start (docs/07_PHASE_SPECS/phase3b_architects_table.md, DEC-045 D2). Set false for production.")
+            .define("architectsTableLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

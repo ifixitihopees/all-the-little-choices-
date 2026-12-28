@@ -6,10 +6,12 @@ import com.allthechoices.core.ATLCCore;
 import com.allthechoices.core.bridge.ATLCBridgeLab;
 import com.allthechoices.core.compat.ATLCDOBlockSanityLab;
 import com.allthechoices.core.compat.ATLCDOReconLab;
+import com.allthechoices.core.compat.ATLCArchitectsTableLab;
 import com.allthechoices.core.colony.ATLCStatusCollector;
 import com.allthechoices.core.colony.ATLCStatusLab;
 import com.allthechoices.core.colony.ATLCStatusSavedData;
 import com.minecolonies.api.colony.buildings.registry.BuildingEntry;
+import com.minecolonies.api.colony.jobs.registry.JobEntry;
 import com.minecolonies.apiimp.CommonMinecoloniesAPIImpl;
 import com.mojang.logging.LogUtils;
 
@@ -34,16 +36,20 @@ public final class ATLCMineColoniesIntegration {
             ResourceLocation.fromNamespaceAndPath(ATLCCore.MODID, "atlc_prototype_hut");
     public static final ResourceLocation GROWTH_HOUSE_KEY =
             ResourceLocation.fromNamespaceAndPath(ATLCCore.MODID, "atlc_growth_house_hut");
+    public static final ResourceLocation ARCHITECTS_TABLE_KEY =
+            ResourceLocation.fromNamespaceAndPath(ATLCCore.MODID, "atlc_architects_table");
 
     /** Register block/item/building-entry content. Call from the mod constructor. */
     public static void registerBuildingContent(final IEventBus modEventBus) {
         ATLCBlocks.BLOCKS.register(modEventBus);
         ATLCBlocks.ITEMS.register(modEventBus);
         ATLCBuildings.BUILDINGS.register(modEventBus);
+        // Phase 3B Stage 1 (DEC-045 D2): the api-clean crafter's job on the public JOBS registry.
+        ATLCJobs.JOBS.register(modEventBus);
         // BlockEntityTypes reference MineColonies classes — safe only inside this guard.
         ATLCBlockEntities.BLOCK_ENTITIES.register(modEventBus);
-        LOGGER.info("[ATLC Core] MineColonies integration: registering custom building content '{}' + '{}'.",
-                PROTOTYPE_HUT_KEY, GROWTH_HOUSE_KEY);
+        LOGGER.info("[ATLC Core] MineColonies integration: registering custom building content '{}' + '{}' + '{}' + crafter job '{}'.",
+                PROTOTYPE_HUT_KEY, GROWTH_HOUSE_KEY, ARCHITECTS_TABLE_KEY, ATLCJobs.ARCHITECTS_TABLE.getKey());
     }
 
     /** Post-startup verification: the entry must exist in the live BUILDINGS registry. */
@@ -79,6 +85,26 @@ public final class ATLCMineColoniesIntegration {
                     growth != null, growthBlock, teType, teValid);
             if (growth == null || !growthBlock || !teType || !teValid) {
                 LOGGER.error("[ATLC Core] GROWTH VERIFY: FAIL — growth-house registration incomplete");
+            }
+
+            // Architect's Table (Phase 3B Stage 1, DEC-045): entry + block + crafter job
+            // on the JOBS registry + the module producer instantiates.
+            final BuildingEntry table = registry.getOptional(ARCHITECTS_TABLE_KEY).orElse(null);
+            final boolean tableBlock = blockRegistry.getOptional(ARCHITECTS_TABLE_KEY).isPresent();
+            final JobEntry tableJob = com.minecolonies.api.colony.jobs.registry.IJobRegistry.getInstance()
+                    .getOptional(ResourceLocation.fromNamespaceAndPath(ATLCCore.MODID, "atlc_architects_table"))
+                    .orElse(null);
+            com.minecolonies.api.colony.buildings.modules.IBuildingModule tableModule = null;
+            try {
+                tableModule = BuildingEntry.produceModuleWithoutBuilding(
+                        ATLCBuildings.ARCHITECTS_TABLE_CRAFTER_MODULE_KEY);
+            } catch (final Throwable t) {
+                LOGGER.warn("[ATLC Core] architects-table module producer threw", t);
+            }
+            LOGGER.info("[ATLC Core] TABLE VERIFY: entry={} block={} job={} module={}",
+                    table != null, tableBlock, tableJob != null, tableModule != null);
+            if (table == null || !tableBlock || tableJob == null || tableModule == null) {
+                LOGGER.error("[ATLC Core] TABLE VERIFY: FAIL — architects-table registration incomplete");
             }
         } catch (final Throwable t) {
             LOGGER.error("[ATLC Core] BUILDING VERIFY: ERROR — {}", t.toString(), t);
@@ -126,6 +152,16 @@ public final class ATLCMineColoniesIntegration {
      */
     public static void runDOBlockSanityLab(final ServerLevel level) {
         ATLCDOBlockSanityLab.run(level);
+    }
+
+    /**
+     * Run the Phase 3B Stage 1 Architect's Table lab (docs/07_PHASE_SPECS/
+     * phase3b_architects_table.md §Stage 1, DEC-045 D2 Option B): registration +
+     * api-clean crafter (recipe recognition, work cycle, job→AI tick chain).
+     * Call only inside the MineColonies + domum_ornamentum class-presence guard.
+     */
+    public static void runArchitectsTableLab(final ServerLevel level) {
+        ATLCArchitectsTableLab.run(level);
     }
 
     /**

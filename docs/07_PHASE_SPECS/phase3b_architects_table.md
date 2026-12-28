@@ -207,6 +207,41 @@ in 3B, they say so and the spec grows — ambition over speed says we can take i
 - **Proof:** a lab (`ATLCArchitectsTableLab`, config-gated `[DEV]`) on the dev
   server — building registers, the crafter recognizes cutter recipes, a work cycle
   consumes inputs and produces outputs (kill criteria 1-2).
+- **RESULT 2026-12-27: `ATLCArchitectsTableLab` — ARCHITECTS TABLE STAGE 1: PASS
+  (17/17), first run, zero errors.** Regression same run: BATCH 9/9 + DO RECON
+  14/14 + DO SANITY 44/44 + QUALITY 14/14 + WEAR 10/10.
+  - **Stage 1 API recon (javap vs shipped jar) — the architecture, evidence-locked:**
+    the engine ticks worker AI via the INTERFACE call `getColonyJob().getWorkerAI().tick()`
+    and every core-class cast in `EntityCitizen` is `instanceof`-guarded → a purely
+    api custom job+AI **is** ticked safely (D2 Option B / DEC-013 confirmed viable);
+    `AbstractJob` (core) forces a core AI base via its generics — so we implement
+    `IJob` directly (~40 methods, mostly trivial state holders).
+  - **Crash-found gotcha:** `JobEntry.Builder.createJobEntry()` requireNonNull's ALL
+    THREE fields — jobProducer + registryName + **jobViewProducer**. Fixed with
+    `DefaultJobView::new` (the same core-view pattern the proven BuildingEntries use
+    for `DefaultBuildingInstance`/`EmptyView`).
+  - **Registry facts:** JOBS = NeoForge `NewRegistryEvent` registry (`DeferredRegister`
+    pattern applies, like BUILDINGS — `ATLCJobs`); translation key auto-derives
+    (`com.atlc_core.job.atlc_architects_table`); `IJobRegistry.getInstance()` static api.
+  - **Recipe data fact (Stage 2 design input):** `IGenericRecipe.getInputs()` = list of
+    OR-slots — each slot is a list of ALTERNATIVE stacks (fancy_door_creeper takes
+    cream_stone_bricks OR many other blocks). Work logic matches per-slot alternatives.
+  - **Built:** `ATLCArchitectsTableWorkLogic` (recipe-as-data match/consume/produce —
+    the crafter core, stockpile-agnostic: caller supplies inputs), `ATLCArchitectsTableJob`
+    (direct `IJob` impl), `ATLCArchitectsTableAI` (api `ITickingStateAI` +
+    `TickRateStateMachine`, entity-free, tick-counted), `ATLCArchitectsTableModule`
+    (minimal api `IBuildingModule`, server-only null-view producer),
+    `ATLCArchitectsTableHut` + block/item + BuildingEntry (crafter module producer
+    wired on the entry), `ATLCJobs`.
+  - **Kill criteria:** 1 registration green (entry/block/item/module-producer +
+    startup `TABLE VERIFY: entry=true block=true job=true module=true`); 2a 80 cutter
+    recipes visible to the work logic + a recipe's own inputs match; 2b work cycle
+    consumes inputs → produces `fancy_door x2` (+ negative case: empty inputs → no run);
+    **2c BONUS chain (beyond spec):** real data-only citizen → engine `setJob` → custom
+    AI generated → 20 entity-free ticks → job NBT round-trip (actions + nameTag survive).
+  - Lab colony `ATLC-ArchitectsTable-Lab` at 700,700 (reuse-on-rerun, distinct from
+    growth/bridge labs). Stockpile/request-system wiring deliberately deferred —
+    Stage 1 simulates "the worker shows up with materials" via supplied input lists.
 
 ### Stage 2 — The visible labor (the "see it" stage)
 - **Work-at-the-table behavior:** the citizen's job AI drives them to the table and
