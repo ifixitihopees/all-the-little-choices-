@@ -75,6 +75,9 @@ public class ATLCCore {
         // Phase 3B DO cutter runtime recon (docs/17_PHASE3B_CUTTER_RECON.md, DEC-038):
         // MineColonies + domum_ornamentum-touching — only class-loaded inside the guards.
         NeoForge.EVENT_BUS.addListener(this::onServerStartedDOReconLab);
+        // Phase 3B Stage 0 DO block sanity (docs/07_PHASE_SPECS/phase3b_architects_table.md,
+        // DEC-045 D4): flags buggy DO pieces before the build depends on them. Guarded the same way.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedDOBlockSanityLab);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -237,6 +240,22 @@ public class ATLCCore {
             return;
         }
         ATLCMineColoniesIntegration.runDOReconLab(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 3B Stage 0 DO block sanity (spec §Stage 0, DEC-045 D4): the user reported DO
+     * blocks as buggy in their own play, so this runs before the Architect's Table build
+     * depends on them — registry/item-form/blockstate checks + an in-world round-trip +
+     * the cutter-output catalog audit. Needs MineColonies + domum_ornamentum.
+     */
+    private void onServerStartedDOBlockSanityLab(final ServerStartedEvent event) {
+        if (!Config.DO_BLOCK_SANITY_LAB.get())
+            return;
+        if (!hasMineColonies() || !ModList.get().isLoaded("domum_ornamentum")) {
+            LOGGER.warn("[ATLC Core] DO block sanity skipped — needs MineColonies + domum_ornamentum in the dev run.");
+            return;
+        }
+        ATLCMineColoniesIntegration.runDOBlockSanityLab(event.getServer().overworld());
     }
 
     /** True when the MineColonies jar is on the classpath (classes NOT initialized). */

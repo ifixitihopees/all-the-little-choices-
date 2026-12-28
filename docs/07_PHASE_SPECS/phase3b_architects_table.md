@@ -184,6 +184,17 @@ in 3B, they say so and the spec grows — ambition over speed says we can take i
 - **Proof:** sanity report in the log (e.g. "DO block sanity: 12/12 blocks OK");
   any buggy piece gets flagged NOW, so Stage 4's per-piece replacement list starts
   from evidence, not guesses.
+- **RESULT 2026-12-27: `ATLCDOBlockSanityLab` — DO BLOCK SANITY: PASS (44/44).**
+  12 DO block families collected (timber frames total=10, pillars total=3):
+  all registered under `domum_ornamentum`, all have registered item forms, all
+  default blockstates valid; 7-family in-world place/read-back/restore round-trip
+  all green (shingle, timber frame, panel, post, pillar, fancy door, dynamic
+  timber frame). **Cutter-output catalog: 42 unique outputs, 42/42 resolve to
+  registered DO blocks, 0 gaps** — the whole D4 catalog is clean server-side, so
+  Stage 4's per-piece replacement list starts empty. Caveat (honest): server-side
+  only — the user's reported bugs may be client rendering, which needs the dev
+  client (kill criterion 6). Lab: `compat/ATLCDOBlockSanityLab.java`, config
+  `doBlockSanityLab`.
 
 ### Stage 1 — The building + the api-clean crafter (headless-provable)
 - **The block + hut:** `atlc:architects_table` block + `AbstractBlockHut` subclass

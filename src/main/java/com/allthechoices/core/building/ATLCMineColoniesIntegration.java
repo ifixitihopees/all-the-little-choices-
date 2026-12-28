@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 
 import com.allthechoices.core.ATLCCore;
 import com.allthechoices.core.bridge.ATLCBridgeLab;
+import com.allthechoices.core.compat.ATLCDOBlockSanityLab;
 import com.allthechoices.core.compat.ATLCDOReconLab;
 import com.allthechoices.core.colony.ATLCStatusCollector;
 import com.allthechoices.core.colony.ATLCStatusLab;
@@ -116,6 +117,15 @@ public final class ATLCMineColoniesIntegration {
      */
     public static void runDOReconLab(final ServerLevel level) {
         ATLCDOReconLab.run(level);
+    }
+
+    /**
+     * Run the Phase 3B Stage 0 DO block sanity lab (docs/07_PHASE_SPECS/
+     * phase3b_architects_table.md §Stage 0, DEC-045 D4). Call only inside the
+     * MineColonies + domum_ornamentum class-presence guard (see ATLCCore).
+     */
+    public static void runDOBlockSanityLab(final ServerLevel level) {
+        ATLCDOBlockSanityLab.run(level);
     }
 
     /**

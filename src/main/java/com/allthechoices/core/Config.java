@@ -53,6 +53,10 @@ public class Config {
             .comment("[DEV] Run the Phase 3B Domum Ornamentum cutter runtime recon at server start (docs/17, DEC-038). Set false for production.")
             .define("doReconLab", true);
 
+    public static final ModConfigSpec.BooleanValue DO_BLOCK_SANITY_LAB = BUILDER
+            .comment("[DEV] Run the Phase 3B Stage 0 DO block sanity lab at server start (docs/07_PHASE_SPECS/phase3b_architects_table.md, DEC-045 D4). Set false for production.")
+            .define("doBlockSanityLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}
