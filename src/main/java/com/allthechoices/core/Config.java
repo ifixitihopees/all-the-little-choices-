@@ -21,6 +21,14 @@ public class Config {
             .comment("[DEV] Run the Growing Croft in-world T1->T5 growth lab at server start (docs 00/05/13, DEC-033). Set false for production.")
             .define("growthLab", true);
 
+    public static final ModConfigSpec.BooleanValue QUALITY_LAB = BUILDER
+            .comment("[DEV] Run the Phase 1 quality-slice verification lab at server start (docs/07_PHASE_SPECS/phase1_quality_slice.md, DEC-035). Set false for production.")
+            .define("qualityLab", true);
+
+    public static final ModConfigSpec.BooleanValue BRIDGE_LAB = BUILDER
+            .comment("[DEV] Run the Phase 1b live-citizen happiness bridge lab at server start (docs/07_PHASE_SPECS/phase1b_live_citizen_bridge.md). Set false for production.")
+            .define("bridgeLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

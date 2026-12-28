@@ -1,5 +1,11 @@
 # Task Tracker
 ## NEXT UP
+- [x] ~~**EXECUTE THE PLAN — Phase 1 quality slice**~~ DONE 2026-12-27 (**DEC-036**) — full chain built + **runtime-proven on a real dev server: QUALITY SLICE PASS 14/14**. `com.allthechoices.core.quality`: JSON catalogs (materials/rooms, data-only extensibility proven), quality model (R/U-value wall physics, bottleneck rule), citizen stats + NBT round-trip (DEC-021a), influence engine, ATLCQualityLab. All 4 kill criteria verified in-world: housing diverges morale (67.5 vs 58.9 / 30d), stats survive save/load, 12/12 materials map to registered blocks (AIR-killer dead), new room+material = zero code. Spec + results: docs/07_PHASE_SPECS/phase1_quality_slice.md.
+- [ ] **Phase 3 planning input (DEC-038):** "The Architect's Table" — custom MineColonies building where a citizen visibly shapes blocks (layered-wall components + shaped stock; worker skill → batch quality). FIRST TASK of that spec: dev-world check of native DO cutter automation (`ArchitectsCutterCraftingType` verified in jar) before building anything. BuildingEntry pattern already proven (DEC-034).
+- [ ] **Phase 2 planning input (DEC-037):** material batch quality (worker skill + tools + facility + era tech → quality on the produced stack; catalog defines type, stack carries batch) is a first-class Phase 2 piece; layered physical walls (DO/two-block-shell/custom options) + visible-labor direction specced Phase 3/lived-in phase. Spec A metallurgy slots behind batch quality (Phase 4). See doc 16 §5a.
+- [x] ~~**Phase 1b: attach quality to LIVE MineColonies citizens**~~ DONE 2026-12-27 (**DEC-039**) — **BRIDGE: PASS 11/11** on a fresh dev world (`ATLCBridgeLab`, `atlc_core.bridgeLab`): real colony + real engine citizens, housing quality now moves the engine's own happiness number (well-housed 1.37 vs poorly-housed 1.21, factors 0.647 vs 0.451), modifier survives daily processing + NBT round-trip, QualityLab re-verified 14/14 same run. Findings: engine pre-populates ~10 default modifiers (ours coexists; weight tuning = Phase 2), engine `VALID_HAPPINESS_MODIFIERS` not extensible → re-attach modifier from persistent ATLC stats on load = Phase 2 requirement. Spec + results: docs/07_PHASE_SPECS/phase1b_live_citizen_bridge.md.
+- [ ] Phase 1 build note: offline gradle needs the project-local `.gradle/caches/minecraft` populated (copied from `~/.gradle/caches` + neoformruntime artifacts) and a daemon started with the sandbox proxy (`GRADLE_OPTS` with current `HTTPS_PROXY` port — it changes per command). See 09_DEV_WORKFLOW.md for the recipe if added there.
+- [ ] (superseded by doc 16) design→physical block mapping via DO shingles — kept as reference only; new architecture owns material→block mapping in Java at placement time
 - [x] ~~FIRST GRADLE BUILD of atlc_core~~ DONE 2026-12-25 — BUILD SUCCESSFUL 3m33s, jar at build/libs/atlc_core-0.1.0.jar
 - [x] ~~Control panel app~~ DONE 2026-12-25 — tools/panel/, http://localhost:8765
 - [x] ~~Connect GitHub remote + first push~~ DONE 2026-12-25 — fine-grained PAT (Code R/W + Workflows R/W), force-pushed 6 commits over remote Initial commit, token saved in panel .gh_token (gitignored)
@@ -56,6 +62,13 @@
 
 ## Blocked
 - (none)
+
+## Session log 2026-12-27
+- ✅ **Phase 1 quality slice BUILT + runtime-proven (DEC-036)** — QUALITY SLICE PASS 14/14; JSON catalogs, R/U wall physics, bottleneck rule, citizen stats + NBT round-trip, influence engine; `atlc:`→AIR blocker dead by design (12/12 materials → registered blocks)
+- ✅ **DEC-037 (material batch quality + layered physical walls) + DEC-038 (Architect's Table)** logged as Phase 2/3 planning inputs
+- ✅ **Phase 1b live-citizen happiness bridge BUILT + runtime-proven (DEC-039)** — BRIDGE: PASS 11/11 on a fresh world; real MineColonies citizens' engine happiness now reflects ATLC housing quality; correct API packages javap-verified; engine-defaults discovery documented (dilution → Phase 2 weight tuning; not-extensible persistence → Phase 2 re-attach requirement)
+- ✅ Clean re-run protocol fixed: the dev server's real run dir is `runs/server/` (plural — `runs { }` block in build.gradle), NOT `run/server/`; stale labs disabled in `runs/server/config/atlc_core-common.toml` before the fresh-world re-run
+- ⏭ NEXT: **Phase 2 planning** — colony/nation status aggregation + material batch quality (DEC-037) + modifier weight tuning + re-attach-on-load design
 
 ## Session log 2026-12-26
 - ✅ **BuildingEntry API recon COMPLETE** (jar decompile via javap; cheat-sheet in `13_P0_SPIKE_RESULTS.md` §BuildingEntry recon) — minimal custom building = 3-method `AbstractBlockHut` subclass + `DefaultBuildingInstance` + `EmptyView` + `DeferredRegister.create(CommonMinecoloniesAPIImpl.BUILDINGS, "atlc_core")`. No circular-dependency risk (block's `getBuildingEntry()` only called at runtime; BE type reuses MineColonies' own `BUILDING`).

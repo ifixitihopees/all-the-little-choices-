@@ -1,0 +1,139 @@
+package com.allthechoices.core.quality;
+
+/**
+ * Every quality formula in one place (doc 16 extensibility rule 3: tuning never
+ * means hunting through the codebase).
+ *
+ * <p>Physics model (game-tuned, real-world ORDER preserved — educational pillar):
+ * <ul>
+ *   <li>Wall assembly: layers in series. Thermal resistance R = sum(thickness / k)
+ *       per layer, plus fixed surface resistances. U-value = 1 / R_total.
+ *       (Same R=Σt/k, U=1/R math the Python generator prototyped — now real data.)</li>
+ *   <li>Thermal score: 100 when U is at or below the ideal band, falling to 0 at
+ *       the "freezing" band. Thick low-k walls score well (the user's
+ *       "bad insulation but super thick is okish" intuition, as math — DEC-030).</li>
+ *   <li>Room quality (0-100): comfort base + furniture + thermal + size sanity.</li>
+ *   <li>Building quality (0-100): weighted room average with a BOTTLENECK penalty
+ *       (DEC-027: one terrible room drags the building harder than a plain average).</li>
+ * </ul>
+ *
+ * <p>Pure statics, no state, no Minecraft imports.
+ */
+public final class ATLCQualityMath {
+
+    /** Surface resistances (game-tuned): inside air film + outside air film. */
+    public static final double R_SURFACE_INSIDE = 0.13;
+    public static final double R_SURFACE_OUTSIDE = 0.04;
+
+    /** U-value bands: at/below ideal = perfect thermal score, at/above bad = zero. */
+    public static final double U_IDEAL = 0.35;
+    public static final double U_FREEZING = 2.5;
+
+    /** Room quality weights (must sum to 1.0). */
+    public static final double W_COMFORT = 0.40;
+    public static final double W_FURNITURE = 0.30;
+    public static final double W_THERMAL = 0.20;
+    public static final double W_SIZE = 0.10;
+
+    /** Bottleneck rule (DEC-027): when the worst room is below this, apply penalty. */
+    public static final double BOTTLENECK_THRESHOLD = 40.0;
+    /** Fraction of the (average - min) gap subtracted as bottleneck penalty. */
+    public static final double BOTTLENECK_FACTOR = 0.25;
+
+    private ATLCQualityMath() {
+    }
+
+    /** Total thermal resistance of a wall assembly: surface films + each layer (thickness/k), in series. */
+    public static double wallResistance(double[][] layersThicknessAndK) {
+        double r = R_SURFACE_INSIDE + R_SURFACE_OUTSIDE;
+        for (double[] layer : layersThicknessAndK) {
+            double thickness = layer[0];
+            double k = layer[1];
+            if (thickness <= 0 || k <= 0) {
+                throw new IllegalArgumentException("wall layer needs thickness > 0 and k > 0");
+            }
+            r += thickness / k;
+        }
+        return r;
+    }
+
+    /** U-value = 1 / R_total (W/m²K, game-tuned). */
+    public static double uValue(double resistance) {
+        if (resistance <= 0) {
+            throw new IllegalArgumentException("resistance must be > 0");
+        }
+        return 1.0 / resistance;
+    }
+
+    /** Thermal score 0-100: 100 at/below U_IDEAL, linear down to 0 at U_FREEZING. */
+    public static double thermalScore(double u) {
+        if (u <= U_IDEAL) {
+            return 100.0;
+        }
+        if (u >= U_FREEZING) {
+            return 0.0;
+        }
+        return 100.0 * (U_FREEZING - u) / (U_FREEZING - U_IDEAL);
+    }
+
+    /** Size sanity 0-100: rooms near their type's ideal volume score 100; tiny or cavernous decay. */
+    public static double sizeScore(int actualVolume, int idealVolume) {
+        if (idealVolume <= 0 || actualVolume <= 0) {
+            return 50.0;
+        }
+        double ratio = (double) actualVolume / idealVolume;
+        // 1.0 = perfect; deviation either direction costs, floors at 0
+        double deviation = Math.abs(1.0 - ratio);
+        return clamp100(100.0 - deviation * 150.0);
+    }
+
+    /**
+     * Room quality 0-100 = weighted comfort base + furniture quality + thermal score
+     * + size sanity. All inputs already 0-100 (except u, scored internally).
+     */
+    public static double roomQuality(int comfortBase, double furnitureQuality, double u, int actualVolume, int idealVolume) {
+        double q = W_COMFORT * comfortBase
+                + W_FURNITURE * clamp100(furnitureQuality)
+                + W_THERMAL * thermalScore(u)
+                + W_SIZE * sizeScore(actualVolume, idealVolume);
+        return clamp100(q);
+    }
+
+    /**
+     * Building quality index 0-100 from room qualities: weighted average minus a
+     * bottleneck penalty when the worst room is below {@link #BOTTLENECK_THRESHOLD}
+     * (DEC-027 aggregate + bottleneck rule). Weights are uniform for Phase 1;
+     * category weights arrive with Phase 2 colony status.
+     */
+    public static double buildingQuality(double[] roomQualities) {
+        if (roomQualities == null || roomQualities.length == 0) {
+            throw new IllegalArgumentException("building needs at least one room");
+        }
+        double sum = 0;
+        double min = Double.MAX_VALUE;
+        for (double q : roomQualities) {
+            sum += q;
+            min = Math.min(min, q);
+        }
+        double average = sum / roomQualities.length;
+        double penalty = min < BOTTLENECK_THRESHOLD ? BOTTLENECK_FACTOR * (average - min) : 0.0;
+        return clamp100(average - penalty);
+    }
+
+    /**
+     * Heat deficit for a room: demand minus its share of the building heat source.
+     * Returns watts short (0 = warm enough). Phase 1: equal share per room;
+     * Phase 3 replaces this with per-floor zones + seasons (DEC-020).
+     */
+    public static double heatDeficitW(double roomDemandW, double buildingSourceW, int roomCount) {
+        if (roomCount <= 0) {
+            throw new IllegalArgumentException("roomCount must be > 0");
+        }
+        double share = buildingSourceW / roomCount;
+        return Math.max(0.0, roomDemandW - share);
+    }
+
+    public static double clamp100(double v) {
+        return Math.max(0.0, Math.min(100.0, v));
+    }
+}

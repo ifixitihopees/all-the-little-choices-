@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "_comment": "ATLC room type catalog (Phase 1). Rooms are the segments buildings are composed from - a building is an aggregation, not an object (doc 16). comfort_base 0-100, ideal_volume in blocks, heat_demand_w game-tuned, satisfies = needs this room covers (feeds Phase 2 colony status + DEC-026 'meet requirements' auto-compose). era_min gates by era (soft-era rule, DEC-019). Adding a room type = adding an entry here. Zero code.",
+  "room_types": [
+    { "id": "atlc:bedroom",     "display": "Bedroom",     "category": "residential", "comfort_base": 55, "ideal_volume": 36, "heat_demand_w": 900,  "furniture_slots": ["bed", "wardrobe", "rug"],        "satisfies": ["sleep", "privacy"],       "era_min": 0 },
+    { "id": "atlc:living_room", "display": "Living Room", "category": "residential", "comfort_base": 60, "ideal_volume": 48, "heat_demand_w": 1100, "furniture_slots": ["sofa", "table", "hearth"],       "satisfies": ["social", "warmth"],        "era_min": 0 },
+    { "id": "atlc:kitchen",     "display": "Kitchen",     "category": "utility",     "comfort_base": 45, "ideal_volume": 30, "heat_demand_w": 1300, "furniture_slots": ["stove", "table", "cupboard"],   "satisfies": ["cooking", "food_storage"], "era_min": 0 },
+    { "id": "atlc:storage",     "display": "Storage",     "category": "utility",     "comfort_base": 25, "ideal_volume": 24, "heat_demand_w": 0,    "furniture_slots": ["shelves", "crates"],            "satisfies": ["storage"],               "era_min": 0 },
+    { "id": "atlc:workshop",    "display": "Workshop",    "category": "industrial",  "comfort_base": 40, "ideal_volume": 60, "heat_demand_w": 1600, "furniture_slots": ["workbench", "tools", "anvil"],  "satisfies": ["crafting", "production"],  "era_min": 1 },
+    { "id": "atlc:hall",        "display": "Hall",        "category": "residential", "comfort_base": 50, "ideal_volume": 72, "heat_demand_w": 1800, "furniture_slots": ["table", "chairs", "hearth"],     "satisfies": ["social", "gathering"],    "era_min": 0 }
+  ]
+}

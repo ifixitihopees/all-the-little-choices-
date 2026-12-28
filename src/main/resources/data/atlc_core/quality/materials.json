@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "_comment": "ATLC quality material catalog (Phase 1, docs/07_PHASE_SPECS/phase1_quality_slice.md). conductivity_k is game-tuned (real-world ORDER, not SI). physical_block is the REAL registered block this material becomes in the world - design identity and physical identity are the same row, which is why design tokens can never map to AIR again. Adding a material = adding an entry here. Zero code.",
+  "materials": [
+    { "id": "atlc:oak_planks",       "display": "Oak Planks",        "conductivity_k": 0.13, "physical_block": "minecraft:oak_planks",       "category": "wall", "era_min": 0 },
+    { "id": "atlc:spruce_log",       "display": "Spruce Log",        "conductivity_k": 0.18, "physical_block": "minecraft:spruce_log",       "category": "wall", "era_min": 0 },
+    { "id": "atlc:stone_bricks",     "display": "Stone Bricks",      "conductivity_k": 1.10, "physical_block": "minecraft:stone_bricks",     "category": "wall", "era_min": 0 },
+    { "id": "atlc:mud_bricks",       "display": "Mud Bricks",        "conductivity_k": 0.80, "physical_block": "minecraft:mud_bricks",       "category": "wall", "era_min": 0 },
+    { "id": "atlc:thatch",           "display": "Thatch",            "conductivity_k": 0.07, "physical_block": "minecraft:hay_block",        "category": "roof", "era_min": 0 },
+    { "id": "atlc:insulation_board", "display": "Insulation Board",  "conductivity_k": 0.04, "physical_block": "minecraft:white_wool",       "category": "insulation", "era_min": 2 },
+    { "id": "atlc:gypsum_board",     "display": "Gypsum Board",      "conductivity_k": 0.25, "physical_block": "minecraft:white_concrete",   "category": "wall", "era_min": 3 },
+    { "id": "atlc:gray_concrete",    "display": "Gray Concrete",     "conductivity_k": 1.50, "physical_block": "minecraft:gray_concrete",    "category": "wall", "era_min": 4 },
+    { "id": "atlc:glass_pane",       "display": "Glass Pane",        "conductivity_k": 1.00, "physical_block": "minecraft:glass_pane",       "category": "window", "era_min": 1 },
+    { "id": "atlc:bricks",           "display": "Bricks",            "conductivity_k": 0.80, "physical_block": "minecraft:bricks",           "category": "wall", "era_min": 1 },
+    { "id": "atlc:clay_tile",        "display": "Clay Tile",         "conductivity_k": 1.00, "physical_block": "minecraft:terracotta",       "category": "roof", "era_min": 1 },
+    { "id": "atlc:cut_copper",       "display": "Cut Copper",        "conductivity_k": 2.00, "physical_block": "minecraft:cut_copper",       "category": "wall", "era_min": 5 }
+  ]
+}

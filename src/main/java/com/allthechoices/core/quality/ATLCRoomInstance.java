@@ -1,0 +1,130 @@
+package com.allthechoices.core.quality;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * One room in a composition: a type + its actual wall assembly + furniture quality.
+ * Computes the room's stats (R, U, thermal score, quality, heat deficit share).
+ *
+ * <p>Wall layers are (materialId, thicknessInBlocks) pairs; materials resolve through
+ * the catalog. Unknown material = readable validation error, never a crash or AIR
+ * (Phase 1 kill criterion 3).
+ *
+ * <p>Mutable by design during composition (rooms get renovated — DEC-026 add-later);
+ * stats recompute on demand and are cached until the next mutation.
+ */
+public final class ATLCRoomInstance {
+
+    /** One wall layer: catalog material id + thickness in blocks (1 block = 1 thickness unit). */
+    public record WallLayer(String materialId, double thickness) {
+        public WallLayer {
+            if (materialId == null || materialId.isBlank()) {
+                throw new IllegalArgumentException("wall layer needs a materialId");
+            }
+            if (thickness <= 0) {
+                throw new IllegalArgumentException("wall layer " + materialId + " needs thickness > 0");
+            }
+        }
+    }
+
+    private final ATLCRoomType type;
+    private final List<WallLayer> wallLayers = new ArrayList<>();
+    private double furnitureQuality;
+    private int actualVolume;
+
+    // cached stats (invalidated on mutation)
+    private Double cachedResistance;
+    private Double cachedUValue;
+    private Double cachedQuality;
+
+    public ATLCRoomInstance(ATLCRoomType type, double furnitureQuality, int actualVolume) {
+        if (type == null) {
+            throw new IllegalArgumentException("room needs a type");
+        }
+        this.type = type;
+        this.furnitureQuality = ATLCQualityMath.clamp100(furnitureQuality);
+        this.actualVolume = actualVolume;
+    }
+
+    public ATLCRoomType type() {
+        return type;
+    }
+
+    public List<WallLayer> wallLayers() {
+        return List.copyOf(wallLayers);
+    }
+
+    public ATLCRoomInstance withWallLayer(String materialId, double thickness) {
+        wallLayers.add(new WallLayer(materialId, thickness));
+        invalidate();
+        return this;
+    }
+
+    public ATLCRoomInstance withFurnitureQuality(double q) {
+        this.furnitureQuality = ATLCQualityMath.clamp100(q);
+        invalidate();
+        return this;
+    }
+
+    public ATLCRoomInstance withVolume(int volume) {
+        this.actualVolume = volume;
+        invalidate();
+        return this;
+    }
+
+    /** Total thermal resistance of this room's wall assembly (needs materials to resolve). */
+    public double thermalResistance(ATLCCatalogs catalogs) {
+        if (cachedResistance == null) {
+            double r = ATLCQualityMath.R_SURFACE_INSIDE + ATLCQualityMath.R_SURFACE_OUTSIDE;
+            if (wallLayers.isEmpty()) {
+                throw new IllegalStateException("room '" + type.id() + "' has no wall layers — add at least one");
+            }
+            for (WallLayer layer : wallLayers) {
+                ATLCMaterial m = catalogs.material(layer.materialId());
+                r += layer.thickness() / m.conductivityK();
+            }
+            cachedResistance = r;
+        }
+        return cachedResistance;
+    }
+
+    /** U-value = 1/R (game-tuned W/m²K). */
+    public double uValue(ATLCCatalogs catalogs) {
+        if (cachedUValue == null) {
+            cachedUValue = ATLCQualityMath.uValue(thermalResistance(catalogs));
+        }
+        return cachedUValue;
+    }
+
+    /** Room quality index 0-100 (see ATLCQualityMath.roomQuality). */
+    public double quality(ATLCCatalogs catalogs) {
+        if (cachedQuality == null) {
+            cachedQuality = ATLCQualityMath.roomQuality(
+                    type.comfortBase(), furnitureQuality, uValue(catalogs),
+                    actualVolume, type.idealVolume());
+        }
+        return cachedQuality;
+    }
+
+    public double furnitureQuality() {
+        return furnitureQuality;
+    }
+
+    public int actualVolume() {
+        return actualVolume;
+    }
+
+    private void invalidate() {
+        cachedResistance = null;
+        cachedUValue = null;
+        cachedQuality = null;
+    }
+
+    @Override
+    public String toString() {
+        return type.display() + " [q=" + String.format("%.1f", cachedQuality == null ? -1 : cachedQuality)
+                + ", u=" + String.format("%.2f", cachedUValue == null ? -1 : cachedUValue)
+                + ", furniture=" + String.format("%.0f", furnitureQuality) + "]";
+    }
+}

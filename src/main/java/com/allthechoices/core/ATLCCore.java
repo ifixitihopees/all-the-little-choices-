@@ -3,6 +3,7 @@ package com.allthechoices.core;
 import org.slf4j.Logger;
 
 import com.allthechoices.core.building.ATLCMineColoniesIntegration;
+import com.allthechoices.core.quality.ATLCQualityLab;
 import com.mojang.logging.LogUtils;
 
 import net.neoforged.bus.api.IEventBus;
@@ -37,6 +38,12 @@ public class ATLCCore {
         }
         NeoForge.EVENT_BUS.addListener(this::onServerStartedVerify);
         NeoForge.EVENT_BUS.addListener(this::onServerStartedGrowthLab);
+        // Phase 1 quality slice (docs/07_PHASE_SPECS/phase1_quality_slice.md, DEC-035):
+        // vanilla-only, no MineColonies guard needed.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedQualityLab);
+        // Phase 1b live-citizen happiness bridge (docs/07_PHASE_SPECS/phase1b_live_citizen_bridge.md):
+        // MineColonies-touching — only class-loaded inside the hasMineColonies() guard.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedBridgeLab);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -72,6 +79,35 @@ public class ATLCCore {
             return;
         }
         ATLCMineColoniesIntegration.runGrowthLab(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 1 quality-slice lab (DEC-035): verifies the room -> building -> citizen
+     * chain, NBT round-trip, physical-block mappings, and data-only extensibility on a
+     * real running server. Pure computation + registry reads — no world writes, so
+     * re-running at every server start is safe.
+     */
+    private void onServerStartedQualityLab(final ServerStartedEvent event) {
+        if (!Config.QUALITY_LAB.get())
+            return;
+        ATLCQualityLab.run();
+    }
+
+    /**
+     * Phase 1b bridge lab (docs/07_PHASE_SPECS/phase1b_live_citizen_bridge.md): attaches
+     * the ATLC housing-quality modifier to real engine citizens and verifies the
+     * engine's own happiness calculation reflects it. Dev-only; needs MineColonies.
+     */
+    private void onServerStartedBridgeLab(final ServerStartedEvent event) {
+        if (!Config.BRIDGE_LAB.get())
+            return;
+        if (!hasMineColonies() || !ModList.get().isLoaded("structurize")) {
+            LOGGER.warn("[ATLC Core] bridge lab skipped — needs MineColonies + Structurize in the dev run.");
+            return;
+        }
+        // ATLCBridgeLab is only class-loaded inside this guard (via the integration
+        // class), so its MineColonies imports never resolve when the mod is absent.
+        ATLCMineColoniesIntegration.runBridgeLab(event.getServer().overworld());
     }
 
     /** True when the MineColonies jar is on the classpath (classes NOT initialized). */

@@ -3,6 +3,7 @@ package com.allthechoices.core.building;
 import org.slf4j.Logger;
 
 import com.allthechoices.core.ATLCCore;
+import com.allthechoices.core.bridge.ATLCBridgeLab;
 import com.minecolonies.api.colony.buildings.registry.BuildingEntry;
 import com.minecolonies.apiimp.CommonMinecoloniesAPIImpl;
 import com.mojang.logging.LogUtils;
@@ -85,6 +86,15 @@ public final class ATLCMineColoniesIntegration {
      */
     public static void runGrowthLab(final ServerLevel level) {
         ATLCGrowthLab.run(level);
+    }
+
+    /**
+     * Run the Phase 1b live-citizen happiness bridge lab
+     * (docs/07_PHASE_SPECS/phase1b_live_citizen_bridge.md). Call only inside the
+     * MineColonies class-presence guard (see ATLCCore).
+     */
+    public static void runBridgeLab(final ServerLevel level) {
+        ATLCBridgeLab.run(level);
     }
 
     private ATLCMineColoniesIntegration() {
