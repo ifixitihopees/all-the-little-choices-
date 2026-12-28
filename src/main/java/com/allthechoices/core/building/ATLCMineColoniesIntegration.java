@@ -1,5 +1,8 @@
 package com.allthechoices.core.building;
 
+import java.util.List;
+import java.util.Map;
+
 import org.slf4j.Logger;
 
 import com.allthechoices.core.ATLCCore;
@@ -12,6 +15,9 @@ import com.allthechoices.core.colony.ATLCStatusLab;
 import com.allthechoices.core.colony.ATLCStatusSavedData;
 import com.minecolonies.api.colony.buildings.registry.BuildingEntry;
 import com.minecolonies.api.colony.jobs.registry.JobEntry;
+import com.minecolonies.api.sounds.EventType;
+import com.minecolonies.api.sounds.ModSoundEvents;
+import com.minecolonies.api.util.Tuple;
 import com.minecolonies.apiimp.CommonMinecoloniesAPIImpl;
 import com.mojang.logging.LogUtils;
 
@@ -19,6 +25,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -49,8 +56,57 @@ public final class ATLCMineColoniesIntegration {
         ATLCJobs.JOBS.register(modEventBus);
         // BlockEntityTypes reference MineColonies classes — safe only inside this guard.
         ATLCBlockEntities.BLOCK_ENTITIES.register(modEventBus);
+        // Custom-job citizen sounds (crash fix, DEC-049): the engine's sound map only knows
+        // its own jobs — register ours so player-bumping the worker doesn't NPE the server.
+        registerCustomJobCitizenSounds();
         LOGGER.info("[ATLC Core] MineColonies integration: registering custom building content '{}' + '{}' + '{}' + crafter job '{}'.",
                 PROTOTYPE_HUT_KEY, GROWTH_HOUSE_KEY, ARCHITECTS_TABLE_KEY, ATLCJobs.ARCHITECTS_TABLE.getKey());
+    }
+
+    /**
+     * Custom-job citizen sound entry (crash fix, DEC-049). MineColonies builds
+     * {@code ModSoundEvents.CITIZEN_SOUND_EVENTS} from its OWN job list
+     * ({@code ModJobs.getJobs()}) plus unemployed/visitor/child — and
+     * {@code SoundUtils.playSoundAtCitizenWith} (called from
+     * {@code AbstractCivilianEntity.onPlayerCollide} when a PLAYER bumps a citizen) does
+     * {@code map.get(jobPath).get(eventType)} with NO null guard. A citizen with a custom
+     * job (ours: atlc_architects_table) has no entry → NullPointerException → server
+     * crash (observed twice in the dev client, 2026-12-28: the user walked into the
+     * worker). Fix: register our job key with the engine's "unemployed" sound set —
+     * built by the same loop, complete across all EventTypes + voice profiles, and
+     * guaranteed present regardless of job-registry timing. Read-only sharing of the
+     * engine's inner map; no engine code modified, no mixins (DEC-013-clean: public
+     * static field, public API).
+     */
+    private static void registerCustomJobCitizenSounds() {
+        try {
+            final String jobPath = ATLCJobs.ARCHITECTS_TABLE.getKey().location().getPath();
+            final Map<String, Map<EventType, List<Tuple<SoundEvent, SoundEvent>>>> map =
+                    ModSoundEvents.CITIZEN_SOUND_EVENTS;
+            if (map.containsKey(jobPath)) {
+                return; // idempotent
+            }
+            String source = "unemployed";
+            Map<EventType, List<Tuple<SoundEvent, SoundEvent>>> sounds = map.get(source);
+            if (sounds == null) {
+                source = "visitor";
+                sounds = map.get(source);
+            }
+            if (sounds == null && !map.isEmpty()) {
+                source = "any existing entry";
+                sounds = map.values().iterator().next();
+            }
+            if (sounds == null) {
+                LOGGER.warn("[ATLC Core] citizen sound map is empty — custom-job sounds NOT "
+                        + "registered (player bumping the custom-job worker may crash the server).");
+                return;
+            }
+            map.put(jobPath, sounds);
+            LOGGER.info("[ATLC Core] registered citizen sounds for custom job '{}' (copied the "
+                    + "engine's '{}' set) — player-bump crash fixed.", jobPath, source);
+        } catch (final Throwable t) {
+            LOGGER.error("[ATLC Core] custom-job citizen sound registration failed (non-fatal)", t);
+        }
     }
 
     /** Post-startup verification: the entry must exist in the live BUILDINGS registry. */

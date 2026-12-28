@@ -97,6 +97,9 @@ public final class ATLCArchitectsTableLab {
     private static final int SITE_X = 700;
     private static final int SITE_Z = 700;
 
+    /** Max ring radius for the dry-site scan around the fixed lab site (see findDrySite). */
+    private static final int LAB_SITE_MAX_RADIUS = 32;
+
     /** Colony name used for the lab; also the re-run guard key. */
     private static final String LAB_COLONY_NAME = "ATLC-ArchitectsTable-Lab";
 
@@ -1040,9 +1043,7 @@ public final class ATLCArchitectsTableLab {
                     return existing;
                 }
             }
-            level.getChunk(SITE_X >> 4, SITE_Z >> 4);
-            final int groundY = topSolidY(level, SITE_X, SITE_Z);
-            final BlockPos center = new BlockPos(SITE_X, groundY + 1, SITE_Z);
+            final BlockPos center = findDrySite(level);
             final IColony colony = IServerColonySaveData.getOrComputeSaveData(level)
                     .createColony(level, LAB_COLONY_NAME, center);
             ChunkDataHelper.claimColonyChunks(level, true, (Colony) colony, colony.getCenter());
@@ -1052,6 +1053,54 @@ public final class ATLCArchitectsTableLab {
             LOGGER.error(TAG + "colony obtain failed", t);
             return null;
         }
+    }
+
+    /**
+     * Scan outward in rings from the fixed lab site for a DRY colony center: the first spot
+     * where the center, the table site (+14,+14) and the viewing spot (+8,+8) are all above
+     * sea level. Without this, a world whose (700,700) happens to be ocean generates the
+     * whole demo underwater (observed in the first dev-client run, 2026-12-28) —
+     * topSolidY skips fluids, so over an ocean it returns the seafloor. Falls back to the
+     * old fixed site if no dry spot is found within the radius (never fails the lab).
+     */
+    private static BlockPos findDrySite(final ServerLevel level) {
+        final int sea = level.getSeaLevel();
+        for (int radius = 0; radius <= LAB_SITE_MAX_RADIUS; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    // Only the ring boundary (Chebyshev distance == radius) — no column checked twice.
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                        continue;
+                    }
+                    final int cx = SITE_X + dx;
+                    final int cz = SITE_Z + dz;
+                    level.getChunk(cx >> 4, cz >> 4);
+                    final int groundY = topSolidY(level, cx, cz);
+                    if (groundY < sea) {
+                        continue;
+                    }
+                    level.getChunk((cx + 14) >> 4, (cz + 14) >> 4);
+                    if (topSolidY(level, cx + 14, cz + 14) < sea) {
+                        continue;
+                    }
+                    level.getChunk((cx + 8) >> 4, (cz + 8) >> 4);
+                    if (topSolidY(level, cx + 8, cz + 8) < sea) {
+                        continue;
+                    }
+                    if (radius > 0) {
+                        LOGGER.info(TAG + "lab site: fixed site ({},{}) is not dry land — using "
+                                + "dry site ({},{}) instead ({} blocks away)",
+                                SITE_X, SITE_Z, cx, cz, radius);
+                    }
+                    return new BlockPos(cx, groundY + 1, cz);
+                }
+            }
+        }
+        LOGGER.warn(TAG + "lab site: no dry spot within " + LAB_SITE_MAX_RADIUS
+                + " blocks of ({},{}) — falling back to the fixed site (may be underwater)",
+                SITE_X, SITE_Z);
+        level.getChunk(SITE_X >> 4, SITE_Z >> 4);
+        return new BlockPos(SITE_X, topSolidY(level, SITE_X, SITE_Z) + 1, SITE_Z);
     }
 
     /** Topmost non-air, non-fluid block y of a column, or the build floor when empty. */
