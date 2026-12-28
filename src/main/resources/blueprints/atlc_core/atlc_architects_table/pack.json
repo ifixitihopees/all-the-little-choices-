@@ -1,0 +1,14 @@
+{
+  "icon": "atlc_core:blocks/atlc_architects_table",
+  "name": "atlc_architects_table",
+  "authors": [
+    "ATLC"
+  ],
+  "desc": "The Architect's Table \u2014 an open-air workshop pergola where a citizen shapes blocks over time.",
+  "mods": [
+    "atlc_core",
+    "minecolonies"
+  ],
+  "version": 1,
+  "pack-format": 1
+}

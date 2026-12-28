@@ -37,6 +37,7 @@ BASE = {
     "minecraft:grindstone": (130, 130, 130), "minecraft:ladder": (150, 115, 65),
     "minecraft:lantern": (250, 200, 100), "minecraft:loom": (140, 105, 60),
     "atlc_core:atlc_growth_house_hut": (150, 60, 190),  # anchor marker
+    "atlc_core:atlc_architects_table": (200, 60, 120),  # anchor marker
 }
 STAIR_COLORS = {  # roof skins render slightly darker so the slope reads
     "minecraft:spruce_stairs": (96, 71, 48), "minecraft:oak_stairs": (160, 128, 82),

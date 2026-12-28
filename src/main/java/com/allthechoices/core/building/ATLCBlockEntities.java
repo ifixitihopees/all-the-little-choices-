@@ -43,6 +43,19 @@ public final class ATLCBlockEntities {
                             ATLCBlocks.GROWTH_HOUSE.get())
                     .build(null));
 
+    /**
+     * "The Architect's Table" hut TE type (Phase 3B Stage 2, docs/07_PHASE_SPECS/
+     * phase3b_architects_table.md) — valid block: ATLCBlocks.ARCHITECTS_TABLE. The
+     * blueprint generator writes this type's id into the table's TE NBT so the
+     * placer mints the right BlockEntity (see class javadoc).
+     */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileEntityColonyBuilding>> ARCHITECTS_TABLE_TYPE =
+            BLOCK_ENTITIES.register("atlc_architects_table", () -> BlockEntityType.Builder
+                    .of((pos, state) -> new TileEntityColonyBuilding(ATLCBlockEntities.ARCHITECTS_TABLE_TYPE.get(),
+                                    pos, state),
+                            ATLCBlocks.ARCHITECTS_TABLE.get())
+                    .build(null));
+
     private ATLCBlockEntities() {
     }
 }

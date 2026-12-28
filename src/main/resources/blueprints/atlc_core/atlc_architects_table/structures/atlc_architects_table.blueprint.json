@@ -1,0 +1,19 @@
+{
+  "structures": {
+    "atlc_architects_table:atlc_architects_table": {
+      "footprints": {
+        "atlc_architects_table1.blueprint": {
+          "1": [
+            "atlc_architects_table1.blueprint"
+          ]
+        }
+      },
+      "weight": 50,
+      "terrain_offset": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

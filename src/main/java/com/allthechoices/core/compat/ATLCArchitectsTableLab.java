@@ -89,6 +89,7 @@ public final class ATLCArchitectsTableLab {
             checkRecipeRecognition(level);
             checkWorkCycle(level);
             checkJobAiChain(level);
+            checkVisibleLabor(level);
         } catch (final Throwable t) {
             LOGGER.error(TAG + "lab crashed", t);
             fail("lab crashed: " + t);
@@ -267,6 +268,84 @@ public final class ATLCArchitectsTableLab {
         citizen.setJob(null);
     }
 
+    // ---- KILL 4 + 5: the visible labor (Stage 2) — progression over time + legibility ----
+
+    private void checkVisibleLabor(final ServerLevel level) {
+        if (sampleRecipe == null || sampleInputs == null) {
+            fail("KILL 4/5: no sample recipe (2a failed) — visible labor untested");
+            return;
+        }
+        final IColony colony = obtainColony(level);
+        if (colony == null) {
+            fail("KILL 4/5: no lab colony — visible labor untested");
+            return;
+        }
+        final ICitizenData citizen = colony.getCitizenManager().createAndRegisterCivilianData();
+        if (citizen == null) {
+            fail("KILL 4/5: citizen creation failed — visible labor untested");
+            return;
+        }
+
+        // The table's work-state carrier, loaded with this recipe's materials.
+        final ATLCArchitectsTableModule module = new ATLCArchitectsTableModule();
+        module.setLevel(level);
+        module.setWorkRequired(40); // short batch so the headless loop is quick
+        module.setInputs(new ArrayList<>(sampleInputs));
+        final int before = totalCount(sampleInputs);
+
+        final JobEntry jobEntry = ATLCJobs.ARCHITECTS_TABLE.get();
+        final ATLCArchitectsTableJob job = (ATLCArchitectsTableJob) jobEntry.produceJob(citizen);
+        job.setRegistryEntry(jobEntry);
+        citizen.setJob(job);
+        job.assignTo(module);            // the job now knows its work module (headless: no building pos)
+        module.assignCitizen(citizen);   // IAssignsCitizen wiring
+        job.createAI();
+        final ATLCArchitectsTableAI ai = job.getWorkerAI();
+
+        boolean progressed = false;
+        boolean midSeen = false;   // a sample strictly between 0 and 100 -> it's a process, not instant
+        String midDescribe = null; // describe() captured while actually shaping
+        int lastPercent = -1;
+        for (int i = 0; i < 200 && module.getBatchesDone() < 1; i++) {
+            ai.tick();
+            final int p = module.getProgressPercent();
+            if (p > lastPercent) {
+                progressed = true;
+                lastPercent = p;
+            }
+            if (p > 0 && p < 100) {
+                midSeen = true;
+            }
+            if (midDescribe == null && module.getCurrentRecipe() != null) {
+                midDescribe = module.describe();
+            }
+        }
+
+        check("KILL 4: progression advanced over ticks (monotonic, not instant)",
+                progressed && midSeen, "lastPercent=" + lastPercent + " midSeen=" + midSeen);
+        check("KILL 4: batch completed through the AI loop", module.getBatchesDone() >= 1,
+                "batches=" + module.getBatchesDone());
+        final int after = totalCount(module.getInputs());
+        check("KILL 4: inputs consumed at completion", after < before,
+                "before=" + before + " after=" + after);
+        check("KILL 5: describe() says what's being shaped mid-batch",
+                midDescribe != null && midDescribe.contains("Shaping"),
+                midDescribe == null ? "(never captured a shaping describe)" : midDescribe);
+        check("KILL 5: describe() legible at rest", !module.describe().isEmpty(), module.describe());
+
+        // Hygiene: take the job + assignment back off the citizen.
+        module.removeCitizen(citizen);
+        citizen.setJob(null);
+    }
+
+    private static int totalCount(final List<ItemStack> stacks) {
+        int total = 0;
+        for (final ItemStack s : stacks) {
+            total += s.getCount();
+        }
+        return total;
+    }
+
     /** Reuse the lab colony if a previous run minted it; otherwise create it (BridgeLab pattern). */
     private IColony obtainColony(final ServerLevel level) {
         try {
@@ -342,10 +421,10 @@ public final class ATLCArchitectsTableLab {
         for (final String line : results) {
             LOGGER.info(TAG + line);
         }
-        LOGGER.info(TAG + "ARCHITECTS TABLE STAGE 1: " + (failed == 0 ? "PASS" : "FAIL")
+        LOGGER.info(TAG + "ARCHITECTS TABLE STAGE 1+2: " + (failed == 0 ? "PASS" : "FAIL")
                 + " (" + passed + "/" + (passed + failed) + " checks passed)");
-        LOGGER.info(TAG + "next: Stage 2 — visible labor (walk-to-table + shape-over-time states "
-                + "on the AI, blueprint asset, client check = kill criterion 6).");
+        LOGGER.info(TAG + "next: kill criterion 6 — the dev CLIENT check (a worker visibly shaping "
+                + "blocks at the table; the headless loop + blueprint are proven, the client confirms).");
         LOGGER.info(TAG + "=== Phase 3B Stage 1 Architect's Table lab complete ===");
     }
 
