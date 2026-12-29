@@ -141,7 +141,7 @@ damages independently (feeds 3C's condition binding later). Mechanism to be
 
 ## Stages (each proves one thing before the next)
 
-### Stage 0 — composite-block spike (go/no-go input, small; re-scoped by DEC-052 D1)
+### Stage 0 — composite-block spike (go/no-go input; re-scoped by DEC-052 D1) — **DONE 2026-12-28, fallback fired**
 Recon the DO composite block from the local 1.0.223-snapshot jar (exact
 registration, block entity, component storage, save/load shape, any
 per-component state), then place a test wall segment whose composite components
@@ -156,6 +156,43 @@ segment, round-trip lossless including components, degradation mechanism
 identified + feasible. **If the composite fails any of these, stop and revisit
 D1 with (b) true multi-block armed with the findings — that is the cheap place
 to find out.**
+
+**RESULT: the composite block does not exist — fallback fired.** The local
+1.0.223-snapshot jar has zero composite classes or lang entries, and the
+GitHub changelogs 1.0.223 → 1.0.237 never add one. Per the pre-armed clause
+above, Stage 0 pivoted to arming option (b) with hard evidence:
+`ATLCThickWallSpikeLab` (commits 1912eae + 4e65842) synthesizes a 12×5×5
+layered blueprint (3-thick insulated brick|wool|planks + air gap + 1-thick
+medieval planks = 240 non-air cells), round-trips it through a real structure
+pack losslessly (300/300 cells), places it through the SAME
+blueprint→`StructurePlacer` pipeline the builder AI uses, and proves
+persistence across a full server stop/restart:
+- **RUN 1 (fresh world): PASS 10/10** — world == blueprint 240/240 non-air
+cells, 0 orphans, layer order brick|wool|planks|gap|planks verified outside→
+inside, graceful halt saved all levels.
+- **RUN 2 (save/load, fresh JVM): PASS 3/3** — 240/240 cells read back off
+disk, layer order intact, pack chain check OK.
+
+**Engine bug found + fixed (bytecode-proven against structurize-1.0.837):**
+`StructurePlacer.executeStructureStep` unconditionally calls
+`iterator.setProgressPos(progress)` and `AbstractBlueprintIterator.NULL_POS =
+(-1,-1,-1)`; the iterator seeds its first cell only when progressPos ==
+NULL_POS. Starting placement at `BlockPos.ZERO` therefore skips cell
+(0,0,0) entirely (Run 1 v1 failed 8/10 with exactly that one missing cell).
+**Rule: any StructurePlacer driver must start progress at (-1,-1,-1).**
+`ATLCGrowthLab.placeTier` passes ZERO — the same latent bug, masked because
+house bbox corners are air; fix separately with user awareness. Secondary
+fix: footprint/pad bounds must derive from `getPrimaryBlockOffset()`
+(anchorLocal), not `SIZE/2` integer division (off-by-one for odd sizes).
+
+**D1 revisit (user decision, DEC-053 pending):** agent recommendation =
+**(b) true multi-block walls** built from doc 18's Table components, with
+era-gated thickness (medieval 1-2 blocks; insulated eras 2-3; insulation
+optional per assembly) — the wall-assembly schema already allows 1-5 layers,
+and this directly answers the 2026-12-26 "walls are a bit thick" feedback.
+Per-layer degradation (the user's hard requirement) is carried by the D2
+wall ledger identically for either D1 option. Stages 1-4 below adapt to the
+winning option (voxel-scan reader shape already matches option (b)).
 
 ### Stage 1 — the wall reader (world → data)
 New pure-ish scanner: given a placed wall segment (composite components per
