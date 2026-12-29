@@ -1,6 +1,6 @@
 # PHASE 3D SPEC — Physical Layered Wall Assembly
 
-**Status: DRAFT v1 (2026-12-28) — awaiting user decisions D1-D4, then build.**
+**Status: v2 — DECISIONS LOCKED 2026-12-28 (DEC-052): D1 = DO composite block (per-layer degradation a hard requirement) · D2 = saved-data wall ledger · D3 = native builder first, machine-drivable path · D4 = showcase yard. READY TO BUILD — Stage 0 (re-scoped composite spike).**
 Phase 3B produced the components at a visible table (STAGE 1-4 PASS 31/31,
 DEC-051); this milestone makes the wall itself physically layered in the world —
 the thing DEC-037 §2 has been pointing at since day one and doc 18 just mapped.
@@ -19,6 +19,13 @@ world is physically several layers of real blocks — structural framing outside
 or inside, an insulation core, an interior finish, an exterior finish — you can
 watch it get assembled layer by layer, and the game reads its physics and
 quality off the real blocks that are actually there.**
+
+**D1 outcome note (DEC-052):** the user chose the DO composite-block form — a
+wall segment is ONE composite block whose components are the real layer blocks,
+so "assembled layer by layer" becomes "assembled segment by segment, each
+segment carrying its layers inside", plus the new hard requirement that **each
+layer can degrade differently** (per-layer condition, not one block-wide wear
+value). Everything below reflects that.
 
 The full loop this closes (every piece already proven in isolation):
 
@@ -79,6 +86,26 @@ Flagged for user: if thick walls bother you in tight builds, (b) can ship a
 "thin mode" later (framing+finish only, insulation optional) — the reader and
 ledger handle any layer count (schema allows 1-5).
 
+**DECIDED 2026-12-28 (DEC-052): (a) DO composite block** — user: "for d1 lets
+do the do composit block, the block will still show, but make sure each part
+can degrade diffrently somehow?". Consequences carried through this spec v2:
+- Wall = one DO composite segment per wall cell; layers are real blocks stored
+  as components inside the composite (exact DO registration/block-entity/
+  component storage to be confirmed in Stage 0 against the local
+  DO 1.0.223-snapshot jar).
+- **Per-layer degradation is a HARD REQUIREMENT:** every layer degrades/
+damages independently (feeds 3C's condition binding later). Mechanism to be
+  nailed in Stage 0 — candidates: ledger per-layer integrity + component swap
+  to a weathered variant, or DO's own per-component state if the spike finds one.
+- The wall reader reads composite components (the voxel-column scan stays as
+  the fallback shape if the spike fails).
+- Footprint returns to 1 block per wall stack — the user accepts layers living
+  inside the segment; visibility is preserved via segment-by-segment placement,
+  per-layer degradation, and the Stage 4 inspector.
+- **Go/no-go:** if the composite cannot hold/read layers, cannot survive the
+  blueprint pipeline, or cannot support per-layer degradation, stop and revisit
+  D1 with (b) true multi-block armed with the spike's findings.
+
 ## Other decisions
 
 - **D2 — where a placed layer's batch quality lives.** Blocks can't carry item
@@ -89,35 +116,53 @@ ledger handle any layer count (schema allows 1-5).
   persistence); (ii) block entity per wall block (heavy, rejected for v1);
   (iii) skip per-layer batch in v1, room-level average only (weakens the
   master-vs-apprentice proof — not recommended).
+  **DECIDED (i) — user delegated ("im not entiler sure up to you");
+  recommendation stands. The ledger also carries per-layer integrity for D1's
+  degradation requirement and stays block-agnostic (composite or multi-block).**
 - **D3 — who assembles the wall.** (i) **native MineColonies builder placing the
   layered blueprint** (RECOMMENDED — proven pipeline, already visible
   block-by-block; layer order falls out of the blueprint's voxel order);
   (ii) a custom "wall-layer AI" that places strictly layer-by-layer with its own
   work states (more ceremonial, new AI work — later polish, same as the table's
   visible-labor AI was after its machinery proved).
+  **DECIDED (i) + CONSTRAINT — user: "lets make sure later factorys and create
+  areontic contraptions can also make them". Assembly ops stay data-driven and
+  agent-agnostic (blueprint→placement→ledger-write callable by any actor): the
+  citizen builder is the first agent; factory machines / Create contraptions
+  ride the same path in a later milestone (their agent side is out of scope
+  here; constraint recorded in Out of scope).**
 - **D4 — first-proof scope.** (i) **lab-proven demo wall + a showcase yard**
   next to the Wear Yard: one wall per archetype (medieval single-layer,
   insulated multi-layer, master-vs-apprentice pair), each scanned + reported
   (RECOMMENDED — proves everything in isolation, user can walk around and see
   it, same pattern as 3A's Wear Yard); (ii) retrofit a full generator building
   immediately (bigger payoff, bigger blast radius — next milestone after the
-  yard is green).
+  yard is green). **DECIDED (i) — user: "and yes to d4".**
 
 ## Stages (each proves one thing before the next)
 
-### Stage 0 — thick-wall spike (go/no-go input, small)
-Place a 3-block-thick test wall (brick/wool/panel) through the proven
-blueprint→`StructurePlacer` pipeline on a fresh world; read it back; confirm
-no drift/orphans/connection-flag weirdness (DEC-034's glass-pane lesson: world
-owns connection state, design owns identity) and that the cells survive
-save/load. **Proof:** world==blueprint on the test wall, round-trip lossless.
-If thick walls misbehave, this is where we find out cheaply.
+### Stage 0 — composite-block spike (go/no-go input, small; re-scoped by DEC-052 D1)
+Recon the DO composite block from the local 1.0.223-snapshot jar (exact
+registration, block entity, component storage, save/load shape, any
+per-component state), then place a test wall segment whose composite components
+are a 3-layer stack (brick/wool/panel) through the proven blueprint→
+`StructurePlacer` pipeline on a fresh world; read it back; confirm no
+drift/orphans/connection-flag weirdness (DEC-034's glass-pane lesson: world
+owns connection state, design owns identity) and that the segment survives
+save/load with its components intact. Also answer the D1 degradation question:
+which mechanism gives per-layer degradation (ledger integrity + component swap
+vs native per-component state). **Proof:** world==blueprint on the test
+segment, round-trip lossless including components, degradation mechanism
+identified + feasible. **If the composite fails any of these, stop and revisit
+D1 with (b) true multi-block armed with the findings — that is the cheap place
+to find out.**
 
 ### Stage 1 — the wall reader (world → data)
-New pure-ish scanner: given a wall run (voxel columns along a face), classify
-each block via the materials catalog's `physical_block` → material id, group
-into ordered layers (outside→inside, honoring the `structural` flag), compute
-R/U with the EXISTING `ATLCQualityMath` formulas. **Proof (kill 1):**
+New pure-ish scanner: given a placed wall segment (composite components per
+Stage 0; voxel-column scan as the fallback shape), classify each layer block via
+the materials catalog's `physical_block` → material id, reconstruct the ordered
+layer stack (outside→inside, honoring the `structural` flag), compute R/U with
+the EXISTING `ATLCQualityMath` formulas. **Proof (kill 1):**
 reconstruction lossless vs the source `wall_assembly` JSON on all sample walls
 (material, thickness, order); **computed R/U == the data model's R/U exactly**
 (the generator's `computed` block becomes a cross-check, not a second truth).
@@ -128,8 +173,8 @@ interior finish + exterior, from doc 18 components + catalog blocks); extend
 the generator output so an insulated sample building's walls are physically
 multi-thickness; place via the proven pipeline. **Proof (kill 2):** a placed
 building's walls scan back to their authored layer stacks (Stage 1 reader,
-end-to-end generator→world→reader); layer order correct in-world (screenshot /
-cell dump); footprint thickness = authored `total_thickness`.
+end-to-end generator→world→reader); layer order correct in-world (cell dump /
+inspector); each placed segment's components == the authored layer stack.
 
 ### Stage 3 — the batch-quality ledger (D2-i)
 Assemble two identical walls, one from master-batch components (table output,
@@ -139,12 +184,13 @@ quality diverges. **Proof (kill 3):** master wall's reconstructed room outscores
 apprentice's (the DEC-037 §1 promise, now at a real build, not a simulated
 room); ledger survives save/load (DEC-042 machinery); walls with no ledger
 entry behave exactly like Phase 1 (null batch = backward-compat, DEC-043
-pattern).
+pattern); ledger carries per-layer integrity fields (D1 degradation feed,
+shown in Stage 4's inspector).
 
 ### Stage 4 — inspector + close the insulation gap
 Legibility (educational pillar): a dev command + tooltip-style report showing a
-wall's layers, thickness, R/U, per-layer batch tiers, and (once 3C lands)
-condition — "look what I built" made readable. Plus doc 18's commitment: the
+wall's layers, thickness, R/U, per-layer batch tiers, per-layer degradation
+state (D1), and (once 3C lands) condition — "look what I built" made readable. Plus doc 18's commitment: the
 data-only architect's-cutter insulation recipe (era-gated to 2, mirroring
 `atlc:insulation_board`: k=0.04, white_wool stand-in, durability 60), so the
 insulation layer is Table-producible like everything else. **Proof (kill 4):**
@@ -155,12 +201,12 @@ Table at era 2 and is rejected at era 1 (DEC-043's era-gate pattern).
 
 | # | Proves | Test | Target |
 |---|--------|------|--------|
-| 1 | **The world is the source of truth** | Reader rebuilds layer stacks from placed voxels; R/U via existing math | Lossless on sample walls; R/U == data model exactly |
-| 2 | **Layered walls build in the real world** | Multi-layer blueprint placed via proven pipeline | world==blueprint; layer order correct; thickness as authored |
+| 1 | **The world is the source of truth** | Reader rebuilds layer stacks from placed segments (composite components; voxel fallback); R/U via existing math | Lossless on sample walls; R/U == data model exactly |
+| 2 | **Layered walls build in the real world** | Multi-layer composite segments placed via proven pipeline | world==blueprint; component order == authored layers |
 | 3 | **Quality rides real layers** | Master vs apprentice assembled walls, ledger + reconstruction | Master room outscores apprentice; null-batch walls = Phase 1 unchanged |
 | 4 | **It's legible + complete** | Inspector on both walls; insulation producible | Layers/R-U/batch readable; insulation crafts era 2, rejected era 1 |
 | 5 | **The user can SEE it** | Showcase yard in dev client; walk around, inspect | User confirmation (kill-criterion-6 pattern from 3B) |
-| 6 | **Thick walls are safe** | Stage 0 spike + save/load | No orphans/drift; round-trip lossless |
+| 6 | **Composite walls are safe + degradable** | Stage 0 spike + save/load + degradation hook | No orphans/drift; round-trip lossless incl. components; per-layer degradation mechanism proven feasible |
 | 7 | **Boots without MineColonies** | Structural guard like every MC-touching lab | No crash; lab skipped with readable warn |
 | 8 | **No regressions** | Same-run lab sweep | QUALITY/BRIDGE/STATUS/BATCH/WEAR/TABLE banners all green |
 
@@ -170,6 +216,10 @@ Table at era 2 and is rejected at era 1 (DEC-043's era-gate pattern).
   waits. This milestone builds the walls; 3C makes them age and get fixed.
 - **Custom wall-layer placement AI** (D3-ii) — native builder first; ceremonial
   layer-by-layer AI is polish after the yard is green.
+- **Factory / Create-contraption assembly agents** (D3 constraint) — the
+  assembly path stays machine-drivable from day one, but the machine agents
+  themselves (belts/contraptions/factory machines placing wall segments) are a
+  later milestone.
 - **Full colony-building retrofit** (D4-ii) — demo yard first, then retrofit.
 - **Roof layering** — shingles are in doc 18 and the schema supports roof
   layers, but this milestone is WALLS; roofs ride the next geometry pass.
@@ -186,15 +236,15 @@ Smaller than 3B in new engine surface (no new building/job/AI — the reader,
 ledger, and generator data are the new work, all on proven shapes), but it
 touches the world pipeline end-to-end, so the 4-minute boot + fresh-world
 discipline applies per run. Estimate: **three to four build sessions + one
-verify session**, Stage 0 first (cheap go/no-go on thick walls).
+verify session**, Stage 0 first (cheap go/no-go on the composite block).
 
 ## File layout (new + edited, provisional — refined at build time)
 
 ```
 src/main/java/com/allthechoices/core/quality/
-    ATLCWallReader.java              NEW — pure voxel-scan → layer-stack reconstruction
+    ATLCWallReader.java              NEW — segment scan (composite components, voxel fallback) → layer-stack reconstruction
 src/main/java/com/allthechoices/core/colony/
-    ATLCWallLedger (+SavedData)      NEW — per-wall batch-quality ledger (D2-i), DEC-042 pattern
+    ATLCWallLedger (+SavedData)      NEW — per-wall batch-quality + per-layer-integrity ledger (D2-i), DEC-042 pattern
 src/main/java/com/allthechoices/core/compat/
     ATLCWallAssemblyLab.java         NEW — dev lab, kill criteria 1-4+6-8 (MC-guarded)
 src/main/java/com/allthechoices/core/ (showcase yard, near Wear Yard)
@@ -208,11 +258,19 @@ docs/04_DECISION_LOG.md              — D1-D4 outcomes + execution entry
 docs/05_TASK_TRACKER.md / 00_MASTER_INDEX.md — status
 ```
 
-## The decisions I need from you (everything else is drafted and ready)
+## Decisions — LOCKED 2026-12-28 (DEC-052)
 
-1. **D1 — wall physicality:** (b) true multi-block recommended. OK?
-2. **D2 — batch ledger:** (i) saved-data wall ledger recommended. OK?
-3. **D3 — assembler:** (i) native builder first recommended. OK?
-4. **D4 — first proof:** (i) showcase yard recommended. OK?
+1. **D1 — wall physicality: (a) DO composite block**, per-layer degradation a
+   hard requirement ("the block will still show, but make sure each part can
+   degrade diffrently somehow?"). Stage 0 spike confirms the composite API +
+   degradation mechanism; go/no-go fallback to (b) true multi-block.
+2. **D2 — batch ledger: (i) saved-data wall ledger** (user delegated — "up to
+   you"); now also carries per-layer integrity for degradation.
+3. **D3 — assembler: (i) native builder first**, with the machine-drivable
+   constraint: factories and Create contraptions must be able to assemble walls
+   through the same path later ("lets make sure later factorys and create
+   areontic contraptions can also make them").
+4. **D4 — first proof: (i) showcase yard** next to the Wear Yard ("and yes to
+   d4").
 
-Say "go with your recommendations" (or pick differently) and Stage 0 starts.
+Stage 0 (composite-block spike) starts on the next build session.
