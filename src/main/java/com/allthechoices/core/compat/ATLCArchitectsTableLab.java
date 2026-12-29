@@ -2,7 +2,9 @@ package com.allthechoices.core.compat;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 
@@ -14,6 +16,10 @@ import com.allthechoices.core.building.ATLCArchitectsTableJob;
 import com.allthechoices.core.building.ATLCArchitectsTableModule;
 import com.allthechoices.core.building.ATLCArchitectsTableWorkLogic;
 import com.allthechoices.core.building.ATLCTableWorkState;
+import com.allthechoices.core.colony.ATLCStatusSavedData;
+import com.allthechoices.core.item.ATLCDataComponents;
+import com.allthechoices.core.quality.ATLCBatchQuality;
+import com.allthechoices.core.quality.ATLCCitizenStats;
 import com.ldtteam.structurize.api.RotationMirror;
 import com.ldtteam.structurize.blockentities.interfaces.IBlueprintDataProviderBE;
 import com.ldtteam.structurize.blueprints.v1.Blueprint;
@@ -44,6 +50,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -59,9 +66,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * Phase 3B Stage 1+2 (docs/07_PHASE_SPECS/phase3b_architects_table.md §Stage 1+2,
- * DEC-045 D2 Option B): the headless proof of the Architect's Table crafter plus
- * the in-world visible-labor proof (kill criterion 6):
+ * Phase 3B Stage 1-4 (docs/07_PHASE_SPECS/phase3b_architects_table.md §Stage 1-4,
+ * DEC-045 D2 Option B): the headless proof of the Architect's Table crafter, the
+ * in-world visible-labor proof (kill criterion 6), batch quality on output (kill 3),
+ * and the layered-component catalog coverage map (kill 8):
  *
  * <ol>
  *   <li>KILL 1 — registration: the hut block + item + BuildingEntry land in the
@@ -82,6 +90,14 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   describes itself legibly mid-batch and at rest. The engine-driven AI path
  *   (job→AI→citizen walking) is proven in-world by {@link #tickInWorldVerify()}.
  *   </li>
+ *   <li>KILL 3 — batch quality (Stage 3, DEC-043/051): a master worker's batch
+ *   outscores an apprentice's (skill drives quality, stamped on the output stack
+ *   as a data component); mid-batch {@code describe()} names the quality tier;
+ *   and labor grows skill (batches earn woodwork xp in the ledger).</li>
+ *   <li>KILL 8 — layered-component coverage (Stage 4, DEC-037 §2): every producible
+ *   DO cutter output maps onto a wall-assembly layer (framing, shingles, panels,
+ *   openings, masonry, lighting, vanilla shapes); the insulation GAP (0 producible)
+ *   is confirmed and the data-only plan committed in docs/18.</li>
  * </ol>
  *
  * <p>Re-run-safe: reuses its own lab colony if present (distinct site/name from
@@ -179,7 +195,7 @@ public final class ATLCArchitectsTableLab {
     }
 
     private void execute(final ServerLevel level) {
-        LOGGER.info(TAG + "=== Phase 3B Stage 1 Architect's Table lab starting ===");
+        LOGGER.info(TAG + "=== Phase 3B Architect's Table lab (Stage 1-4) starting ===");
         try {
             checkBuildingRegistration(level);
             checkJobRegistration(level);
@@ -187,6 +203,8 @@ public final class ATLCArchitectsTableLab {
             checkWorkCycle(level);
             checkJobAiChain(level);
             checkVisibleLabor(level);
+            checkBatchQuality(level);
+            checkLayeredComponentCoverage(level);
             setupInWorldScene(level);
         } catch (final Throwable t) {
             LOGGER.error(TAG + "lab crashed", t);
@@ -416,10 +434,212 @@ public final class ATLCArchitectsTableLab {
         final int after = totalCount(module.getInputs());
         check("KILL 4: inputs consumed at completion", after < before,
                 "before=" + before + " after=" + after);
+        // Stage 3 (kill 3, untracked path): no citizen assigned -> honest default batch
+        // (skill 0 + neutral tools/facility/era 50 = 30.0, DEC-043/051). Untracked labor
+        // still carries a batch, so downstream room quality never sees a null by accident.
+        final Float untrackedQ = outputs.isEmpty() ? null
+                : outputs.get(0).get(ATLCDataComponents.batchQuality());
+        check("KILL 3: untracked batch carries the honest default quality (30.0)",
+                untrackedQ != null && Math.abs(untrackedQ - 30.0f) < 0.01f,
+                "component=" + untrackedQ);
         check("KILL 5: describe() says what's being shaped mid-batch",
                 midDescribe != null && midDescribe.contains("Shaping"),
                 midDescribe == null ? "(never captured a shaping describe)" : midDescribe);
         check("KILL 5: describe() legible at rest", !module.describe().isEmpty(), module.describe());
+    }
+
+    // ---- KILL 3: batch quality on output (Stage 3, DEC-043/DEC-051) ----
+
+    /**
+     * The batch quality a master worker's batch must beat an apprentice's by (kill 3).
+     * With neutral tools/facility/era, DEC-043 predicts ~34.0 (L1) vs ~70.0 (L10), Δ36 —
+     * a +10 threshold is robust to the exact skill curve.
+     */
+    private static final double BATCH_SKILL_SEPARATION = 10.0;
+
+    private void checkBatchQuality(final ServerLevel level) {
+        if (sampleInputs == null) {
+            fail("KILL 3: no sample inputs (2a failed) — batch quality untested");
+            return;
+        }
+        final IColony colony = obtainColony(level);
+        if (colony == null) {
+            fail("KILL 3: no lab colony — batch quality untested");
+            return;
+        }
+        final ICitizenManager manager = colony.getCitizenManager();
+        final ICitizenData apprentice = manager.createAndRegisterCivilianData();
+        final ICitizenData master = manager.createAndRegisterCivilianData();
+        if (apprentice == null || master == null) {
+            fail("KILL 3: citizen creation failed — batch quality untested");
+            return;
+        }
+
+        // Seed known woodwork xp: apprentice 100 (-> L1), master 5000 (-> L10).
+        final ATLCStatusSavedData saved = ATLCStatusSavedData.get(level);
+        seedWoodworkXp(saved, colony.getID(), apprentice.getId(), 100.0);
+        seedWoodworkXp(saved, colony.getID(), master.getId(), 5000.0);
+
+        final double apprenticeQ = runTrackedBatch(level, apprentice);
+        final double masterQ = runTrackedBatch(level, master);
+        check("KILL 3: master batch outscores apprentice batch (skill drives batch quality)",
+                masterQ > apprenticeQ + BATCH_SKILL_SEPARATION,
+                String.format("apprentice=%.1f master=%.1f delta=%.1f (expect ~34.0 vs ~70.0, DEC-043)",
+                        apprenticeQ, masterQ, masterQ - apprenticeQ));
+
+        // Kill 5 extension: mid-batch describe() names the quality tier.
+        final ATLCArchitectsTableModule module = new ATLCArchitectsTableModule();
+        module.setLevel(level);
+        module.setWorkRequired(20);
+        module.setInputs(copyStacks(sampleInputs));
+        module.assignCitizen(master);
+        module.beginWork();
+        module.advanceWork();
+        final ATLCBatchQuality batch = module.getCurrentBatch();
+        final String midDesc = module.describe();
+        check("KILL 5: mid-batch describe() names the batch quality tier",
+                batch != null && midDesc.contains("Shaping")
+                        && midDesc.contains(ATLCBatchQuality.tierName(batch.quality())),
+                midDesc);
+
+        // Bonus: labor grows skill — 10 more batches raise the apprentice's ledger xp by +100.
+        final double xpBefore = saved.store().getCitizenStats(colony.getID(), apprentice.getId())
+                .skillXp(ATLCCitizenStats.SKILL_WOODWORK);
+        for (int i = 0; i < 10; i++) {
+            runTrackedBatch(level, apprentice);
+        }
+        final double xpAfter = saved.store().getCitizenStats(colony.getID(), apprentice.getId())
+                .skillXp(ATLCCitizenStats.SKILL_WOODWORK);
+        check("KILL 3 bonus: labor grows skill (10 batches -> +100 woodwork xp in the ledger)",
+                Math.abs((xpAfter - xpBefore) - 100.0) < 0.001,
+                "xp " + xpBefore + " -> " + xpAfter);
+    }
+
+    /**
+     * Run one full tracked batch (worker assigned) on a fresh module and return the batch
+     * quality that landed on the first output stack (kill 3). Deep-copies the sample inputs
+     * so consumption never mutates the shared sample.
+     */
+    private double runTrackedBatch(final ServerLevel level, final ICitizenData worker) {
+        final ATLCArchitectsTableModule module = new ATLCArchitectsTableModule();
+        module.setLevel(level);
+        module.setWorkRequired(20);
+        module.setInputs(copyStacks(sampleInputs));
+        module.assignCitizen(worker);
+        module.beginWork();
+        for (int i = 0; i < module.getWorkRequired(); i++) {
+            module.advanceWork();
+        }
+        final List<ItemStack> outputs = module.completeWork();
+        if (outputs.isEmpty()) {
+            return -1.0;
+        }
+        final Float q = outputs.get(0).get(ATLCDataComponents.batchQuality());
+        return q == null ? -1.0 : q;
+    }
+
+    private static List<ItemStack> copyStacks(final List<ItemStack> stacks) {
+        final List<ItemStack> copies = new ArrayList<>();
+        for (final ItemStack s : stacks) {
+            copies.add(s.copy());
+        }
+        return copies;
+    }
+
+    private static void seedWoodworkXp(final ATLCStatusSavedData saved, final int colonyId,
+            final int citizenId, final double xp) {
+        final ATLCCitizenStats stats = new ATLCCitizenStats();
+        stats.addSkillXp(ATLCCitizenStats.SKILL_WOODWORK, xp);
+        saved.store().putCitizenStats(colonyId, citizenId, stats);
+    }
+
+    // ---- KILL 8: layered-component catalog coverage (Stage 4, DEC-037 §2) ----
+
+    /**
+     * Map every producible DO cutter output onto its DEC-037 §2 wall-assembly layer and
+     * prove the catalog covers the layered-blocks direction (kill 8). The insulation GAP
+     * (0 producible) is asserted and the data-only plan committed in docs/18; the
+     * unclassified==0 check is the drift tripwire — if DO ever adds (or renames) an output
+     * this doesn't recognize, the lab fails loudly and forces a doc/keyword update.
+     */
+    private void checkLayeredComponentCoverage(final ServerLevel level) {
+        final List<IGenericRecipe> recipes = ATLCArchitectsTableWorkLogic.cutterRecipes(level);
+        if (recipes.isEmpty()) {
+            fail("KILL 8: no cutter recipes — coverage untested");
+            return;
+        }
+        final Map<String, List<String>> byLayer = new LinkedHashMap<>();
+        final List<String> unclassified = new ArrayList<>();
+        for (final IGenericRecipe recipe : recipes) {
+            final String path = BuiltInRegistries.ITEM
+                    .getKey(recipe.getPrimaryOutput().getItem()).getPath();
+            final String layer = classifyLayer(path);
+            if (layer == null) {
+                unclassified.add(path);
+            } else {
+                byLayer.computeIfAbsent(layer, k -> new ArrayList<>()).add(path);
+            }
+        }
+        final StringBuilder map = new StringBuilder();
+        for (final Map.Entry<String, List<String>> e : byLayer.entrySet()) {
+            map.append(e.getKey()).append('=').append(e.getValue().size()).append(' ');
+        }
+        LOGGER.info(TAG + "layer coverage map (recipes per DEC-037 §2 layer): {} | unclassified={}",
+                map.toString().trim(), unclassified.size());
+
+        final int framing = byLayer.getOrDefault("FRAMING_STRUCTURE", List.of()).size();
+        final int shingles = byLayer.getOrDefault("SHINGLES_ROOF", List.of()).size();
+        final int insulation = byLayer.getOrDefault("INSULATION", List.of()).size();
+
+        check("KILL 8a: framing components are producible (the wall skeleton)",
+                framing > 0, "framing recipes=" + framing);
+        check("KILL 8b: shingle/roof components are producible",
+                shingles > 0, "shingle recipes=" + shingles);
+        check("KILL 8c: insulation GAP confirmed (0 producible — data-only plan in docs/18)",
+                insulation == 0,
+                insulation == 0
+                        ? "no insulation in the DO cutter catalog — era-gated datapack plan in docs/18"
+                        : "DO now ships insulation (" + insulation + ") — update the docs/18 gap plan");
+        check("KILL 8d: every cutter output maps to a layer (no drift)",
+                unclassified.isEmpty(),
+                unclassified.isEmpty() ? "all " + recipes.size() + " recipes classified"
+                        : "UNCLASSIFIED: " + unclassified);
+    }
+
+    /**
+     * Map a registered cutter-output item path onto its DEC-037 §2 wall-assembly layer.
+     * Order matters (first match wins); keywords verified against the live 80-recipe DO
+     * cutter catalog 2026-12-28. LIGHTING uses the "_light" fixture suffix so colored
+     * bricks (light_brick = "Light %s Brick") stay MASONRY. Returns null when nothing
+     * matches — the drift tripwire.
+     */
+    private static String classifyLayer(final String path) {
+        if (path.endsWith("_light")) {
+            return "LIGHTING";
+        }
+        if (path.contains("shingle")) {
+            return "SHINGLES_ROOF";
+        }
+        if (path.contains("frame") || path.contains("post") || path.contains("pillar")
+                || path.contains("crossed")) {
+            return "FRAMING_STRUCTURE";
+        }
+        if (path.contains("panel") || path.contains("paper") || path.contains("plain")) {
+            return "WALL_INTERIOR_FINISH";
+        }
+        if (path.contains("door") || path.contains("gate") || path.contains("fence")) {
+            return "OPENINGS";
+        }
+        if (path.contains("brick")) {
+            return "MASONRY_STOCK";
+        }
+        if (path.contains("stairs") || path.contains("slab") || path.contains("wall")) {
+            return "VANILLA_SHAPE_STOCK";
+        }
+        if (path.contains("insul")) {
+            return "INSULATION";
+        }
+        return null;
     }
 
     // ---- Stage 2 in-world scene (kill criterion 6 setup): place the table + spawn a worker ----
@@ -1159,12 +1379,15 @@ public final class ATLCArchitectsTableLab {
         for (final String line : results) {
             LOGGER.info(TAG + line);
         }
-        LOGGER.info(TAG + "ARCHITECTS TABLE STAGE 1+2: " + (failed == 0 ? "PASS" : "FAIL")
+        LOGGER.info(TAG + "ARCHITECTS TABLE STAGE 1-4: " + (failed == 0 ? "PASS" : "FAIL")
                 + " (" + passed + "/" + (passed + failed) + " checks passed)");
+        LOGGER.info(TAG + "stage 3 = batch quality rides the output (skill-driven, labor grows skill); "
+                + "stage 4 = the producible cutter catalog is mapped onto the DEC-037 §2 wall-assembly "
+                + "layers (insulation GAP confirmed, data-only plan in docs/18).");
         LOGGER.info(TAG + "next: kill criterion 6 — the in-world verify phase logs the milestones "
                 + "(AI alive -> walking -> shaping -> batch complete) as the server ticks; the dev "
                 + "CLIENT confirms the worker visibly shaping blocks at the table.");
-        LOGGER.info(TAG + "=== Phase 3B Stage 1 Architect's Table lab complete ===");
+        LOGGER.info(TAG + "=== Phase 3B Architect's Table lab complete ===");
     }
 
     private ATLCArchitectsTableLab() {

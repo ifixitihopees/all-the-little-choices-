@@ -4,7 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import com.allthechoices.core.colony.ATLCStatusSavedData;
+import com.allthechoices.core.item.ATLCDataComponents;
+import com.allthechoices.core.quality.ATLCBatchQuality;
+import com.allthechoices.core.quality.ATLCCitizenStats;
 import com.minecolonies.api.colony.ICitizenData;
+import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.HiringMode;
 import com.minecolonies.api.colony.buildings.IBuilding;
 import com.minecolonies.api.colony.buildings.modules.IAssignsJob;
@@ -27,6 +32,12 @@ import net.minecraft.world.item.ItemStack;
  * being shaped, the tick-counted progression (kill criterion 4), a legible
  * {@link #describe()} (kill criterion 5), and the {@link IAssignsJob} citizen
  * wiring so the engine can hire/assign natively later.
+ *
+ * <p>Stage 3 (DEC-043/DEC-051) adds batch quality: each completed batch is scored
+ * (skill 40% from the assigned worker's woodwork level + honest neutral tools/
+ * facility/era) and the resulting 0-100 quality rides on the produced stacks as a
+ * data component (kill criterion 3), while the worker earns woodwork xp — labor
+ * grows skill. Untracked labor (no worker) still carries an honest default batch.
  *
  * <p>Server-only: registered with a null view producer ({@code hasView() == false}
  * — bytecode-verified), because a dedicated server never builds module views.
@@ -55,6 +66,24 @@ public class ATLCArchitectsTableModule implements IAssignsJob {
     private int batchesDone;
     /** Legible description of the last produced output (kill 5). */
     private String lastOutputDesc = "";
+
+    // ---- batch quality (Stage 3, DEC-043/DEC-051) ----
+
+    /**
+     * Honest neutral defaults for the tool / facility / era inputs until those production
+     * systems exist (DEC-051). 50 = "average", so an un-wired input neither flatters nor
+     * punishes the batch; skill (the worker's craft) is the only live input today.
+     */
+    private static final double NEUTRAL_TOOL_QUALITY = 50.0;
+    private static final double NEUTRAL_FACILITY_QUALITY = 50.0;
+    private static final double NEUTRAL_ERA_TECH = 50.0;
+    /** Woodwork xp granted per completed batch — the labor-grows-skill loop (DEC-051). */
+    private static final double SKILL_XP_PER_BATCH = 10.0;
+
+    /** This batch's quality, computed when its recipe matched (beginWork); stamped on outputs at completeWork. */
+    private ATLCBatchQuality currentBatch;
+    /** Quality of the most recently completed batch (null until the first batch completes). */
+    private Double lastBatchQuality;
 
     // ---- assigned citizens (IAssignsCitizen) ----
 
@@ -225,12 +254,16 @@ public class ATLCArchitectsTableModule implements IAssignsJob {
         return currentRecipe;
     }
 
-    /** Begin a batch: pick a recipe the inputs satisfy, reset the progression. */
+    /**
+     * Begin a batch: pick a recipe the inputs satisfy, reset the progression, and compute
+     * this batch's quality (skill from the assigned worker; neutral tools/facility/era).
+     */
     public void beginWork() {
         workProgress = 0;
         currentRecipe = level == null
                 ? null
                 : ATLCArchitectsTableWorkLogic.findRecipeFor(new ArrayList<>(inputs), level);
+        currentBatch = currentRecipe != null ? computeBatch() : null;
     }
 
     /** Advance the progression by one shaping tick (called by the AI while SHAPING). */
@@ -252,17 +285,113 @@ public class ATLCArchitectsTableModule implements IAssignsJob {
         if (currentRecipe != null && level != null) {
             outputs.addAll(ATLCArchitectsTableWorkLogic.runCycle(currentRecipe, inputs));
             if (!outputs.isEmpty()) {
-                lastOutputDesc = describeStacks(outputs);
+                // Stage 3 (kill 3): stamp the batch quality onto every produced stack so the
+                // workmanship rides the material downstream (DEC-037 rule 1).
+                final ATLCBatchQuality batch = currentBatch != null ? currentBatch : computeBatch();
+                final double quality = batch.quality();
+                for (final ItemStack out : outputs) {
+                    out.set(ATLCDataComponents.batchQuality(), (float) quality);
+                }
+                lastBatchQuality = quality;
+                lastOutputDesc = describeStacks(outputs) + " — "
+                        + ATLCBatchQuality.tierName(quality) + " batch (quality "
+                        + String.format("%.0f", quality) + "/100)";
+                grantWoodworkXp();
             }
         }
         currentRecipe = null;
+        currentBatch = null;
         markDirty();
         return outputs;
+    }
+
+    // ---- batch quality (Stage 3, DEC-043/DEC-051) ----
+
+    /**
+     * The colony of the first assigned worker: {@code worker.getColony()} (works for
+     * data-only lab citizens — CitizenData.colony is final/non-null), falling back to the
+     * building's colony. Null when no worker is assigned (untracked labor).
+     */
+    private IColony workerColony() {
+        if (assignedCitizens.isEmpty()) {
+            return null;
+        }
+        final IColony viaWorker = assignedCitizens.get(0).getColony();
+        if (viaWorker != null) {
+            return viaWorker;
+        }
+        return building != null ? building.getColony() : null;
+    }
+
+    /**
+     * This batch's quality (DEC-043): skill 40% from the assigned worker's woodwork level
+     * (read from the colony ledger via {@link ATLCStatusSavedData}), tools/facility/era at
+     * honest neutral 50 until those production systems exist (DEC-051). No worker -> skill 0.
+     */
+    private ATLCBatchQuality computeBatch() {
+        int skill = 0;
+        if (level != null) {
+            final IColony colony = workerColony();
+            if (colony != null) {
+                final ATLCCitizenStats stats = ATLCStatusSavedData.get(level).store()
+                        .getCitizenStats(colony.getID(), assignedCitizens.get(0).getId());
+                if (stats != null) {
+                    skill = ATLCCitizenStats.skillLevel(stats.skillXp(ATLCCitizenStats.SKILL_WOODWORK));
+                }
+            }
+        }
+        return new ATLCBatchQuality(skill, NEUTRAL_TOOL_QUALITY, NEUTRAL_FACILITY_QUALITY, NEUTRAL_ERA_TECH);
+    }
+
+    /**
+     * Labor grows skill (DEC-051): grant the assigned worker {@link #SKILL_XP_PER_BATCH}
+     * woodwork xp in the colony ledger, auto-creating their stats on the first shift. Skipped
+     * silently when there's no worker/colony/level (headless untracked labor) — the lab
+     * covers the tracked path.
+     */
+    private void grantWoodworkXp() {
+        if (level == null || assignedCitizens.isEmpty()) {
+            return;
+        }
+        final IColony colony = workerColony();
+        if (colony == null) {
+            return;
+        }
+        final int citizenId = assignedCitizens.get(0).getId();
+        final ATLCStatusSavedData saved = ATLCStatusSavedData.get(level);
+        ATLCCitizenStats stats = saved.store().getCitizenStats(colony.getID(), citizenId);
+        if (stats == null) {
+            stats = new ATLCCitizenStats();
+        }
+        stats.addSkillXp(ATLCCitizenStats.SKILL_WOODWORK, SKILL_XP_PER_BATCH);
+        saved.store().putCitizenStats(colony.getID(), citizenId, stats);
+        saved.persist();
+    }
+
+    /** This batch's quality inputs (null when idle / no recipe matched). */
+    public ATLCBatchQuality getCurrentBatch() {
+        return currentBatch;
+    }
+
+    /** Quality of the last completed batch, or null if none yet. */
+    public Double getLastBatchQuality() {
+        return lastBatchQuality;
+    }
+
+    /** Legible description of the last produced output (kill 5), including its batch tier. */
+    public String getLastOutputDesc() {
+        return lastOutputDesc;
     }
 
     /** Legible line: what the table is shaping + progress, or its idle state (kill 5). */
     public String describe() {
         if (currentRecipe != null) {
+            if (currentBatch != null) {
+                final double q = currentBatch.quality();
+                return "Shaping " + currentRecipe.getPrimaryOutput().getItem()
+                        + " — " + ATLCBatchQuality.tierName(q) + " batch (quality "
+                        + String.format("%.0f", q) + "/100) — " + getProgressPercent() + "%";
+            }
             return "Shaping " + currentRecipe.getPrimaryOutput().getItem()
                     + " — " + getProgressPercent() + "%";
         }

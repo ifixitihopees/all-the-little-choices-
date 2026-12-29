@@ -253,15 +253,23 @@ in 3B, they say so and the spec grows — ambition over speed says we can take i
 - **Proof:** headless asserts the progression state advances (kill criterion 4);
   the dev client shows the worker shaping blocks (kill criterion 6 — the user
   confirms, same as 3A's "you can SEE it").
-- **RESULT 2026-12-28: server-side PROVEN — batch complete + kill criterion 6
-  awaiting the dev-client check.** The citizen walks to the table, shapes blocks
+- **RESULT 2026-12-28: server-side PROVEN + USER VISUALLY CONFIRMED — kill
+  criterion 6 GREEN.** Server-side: the citizen walks to the table, shapes blocks
   over time (progress 25→50→75→complete, AI ticks advancing), and the batch
   completes: `in-world verify: batch complete — Idle — last batch:
   domum_ornamentum:fancy_doorx2 (batches=1, AI ticks=64)`. Telemetry confirms the
   engine AI is genuinely ticking (`entityTickCount` climbs past the old ~220
-  freeze point, `citizenAIState=WORKING`, `chunkTickable=true`). Kill criterion 6
-  (the user SEEING it in the dev client) is the remaining confirmation — a fresh
-  run is needed for a live demo since the proven citizen finished its batch.
+  freeze point, `citizenAIState=WORKING`, `chunkTickable=true`). **Visual labor
+  (dev client, same day):** `ATLCArchitectsTableAI` now shows the labor three
+  ways — (1) a temp work-in-progress block above the table (oak planks <34% →
+  oak stairs <67% → the recipe's real output block ≥67%, ownership-tracked so
+  player builds are never clobbered, ~2s "you made this" hold after completion),
+  (2) vanilla arm-swing animation every 8 ticks (`LivingEntity.swing`, broadcasts
+  to clients, no new assets), (3) progress-tiered particles + brew/completion
+  sounds. User confirmed in-client: "ok it works!!!" — the worker visibly shapes
+  the piece. 1.21.1 API gotcha found during build: `ParticleTypes.BLOCK` is a
+  `ParticleType<BlockParticleOption>` which does NOT extend `ParticleOptions` →
+  needs the `BlockParticleOption` wrapper for `sendParticles`.
 
 **Root cause found + fixed (THE big one — vanilla-source-proven, NOT chunk ticketing):**
 The long-standing citizen freeze (worker stopped shaping mid-batch, frozen at
@@ -295,6 +303,14 @@ re-assertion of the worker's current chunk every 20 ticks.
   finished wall (the DEC-037 §1 promise, now at a real production point).
 - **Proof:** apprentice vs master worker → different output batch quality (kill
   criterion 3).
+- **RESULT 2026-12-28 — GREEN (DEC-051).** `computeBatch()` in the crafter module:
+  skill = worker woodwork level from the stats ledger (`worker.getColony()`;
+  tools/facility/era neutral 50 until wired); +10 woodwork xp per batch (stats
+  auto-created on first shift); batch stamped on outputs at completion; tier in
+  `describe()` mid-batch. **Apprentice=34.0 vs master=70.0, Δ36.0 — DEC-043's
+  prediction held exactly**; untracked batch = honest default 30.0; labor grows
+  skill (10 batches → xp 110→210); mid-batch describe = `"Shaping
+  domum_ornamentum:fancy_door — Fine batch (quality 70/100) — 5%"`.
 
 ### Stage 4 — The layered-component catalog pass (the DEC-037 §2 hook)
 - Map the Table's producible catalog onto DEC-037 §2's layers — **framing**
@@ -307,6 +323,14 @@ re-assertion of the worker's current chunk every 20 ticks.
   shingles, framing, and insulation" made real as producible stock.
 - **Proof:** a committed coverage map (component → recipe → produced? → gap plan)
   in the docs; kill criterion 8.
+- **RESULT 2026-12-28 — GREEN (DEC-051).** Map committed at
+  `docs/18_PHASE3B_COMPONENT_COVERAGE.md`, runtime-verified: OPENINGS=27,
+  WALL_INTERIOR_FINISH=19, FRAMING_STRUCTURE=16, LIGHTING=7, MASONRY_STOCK=4,
+  SHINGLES_ROOF=4, VANILLA_SHAPE_STOCK=3, **INSULATION=0 (honest gap + data-only
+  era-gated plan in doc 18)** — 80 recipes / 42 unique items / unclassified=0
+  (kill-8d tripwire fails loudly on any unclassified DO output). Classifier
+  discovery: LIGHTING = `endsWith("_light")` (NOT `contains("light")` —
+  `light_brick*` are colored bricks, not fixtures).
 
 ### (Deferred — 3C, D3 locked)
 The repair labor economy: a repair request loop where a worker shows up with

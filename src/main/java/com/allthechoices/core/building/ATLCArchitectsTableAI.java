@@ -8,10 +8,18 @@ import com.minecolonies.core.colony.buildings.DefaultBuildingInstance;
 import com.minecolonies.core.entity.ai.workers.AbstractEntityAIBasic;
 import com.mojang.logging.LogUtils;
 
+import com.minecolonies.api.crafting.IGenericRecipe;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Phase 3B Stage 2 (docs/07_PHASE_SPECS/phase3b_architects_table.md §Stage 2):
@@ -48,6 +56,16 @@ public class ATLCArchitectsTableAI
     /** Lab-visible proof of life: how many ticks this AI has been ticked. */
     private int ticksLived;
 
+    // ---- visible-labor visuals (Stage 2, kill criterion 6) ----
+    // The work-in-progress block we own on/above the table (oak planks -> oak
+    // stairs -> the recipe's output block as progress advances). Tracked so we
+    // only ever remove what WE placed — a player building there is never clobbered.
+    private BlockPos visualBlockPos;
+    private Block lastVisualBlock;
+    private ServerLevel visualBlockLevel;
+    /** Ticks left to display the finished piece on the table after a batch completes. */
+    private int visualHoldTicks;
+
     public ATLCArchitectsTableAI(final ATLCArchitectsTableJob job) {
         super(job);
     }
@@ -77,6 +95,15 @@ public class ATLCArchitectsTableAI
                 workState = ATLCTableWorkState.WALKING_TO_TABLE;
                 break;
             case WALKING_TO_TABLE:
+                // Hold the finished piece on the table for a moment (the "you made
+                // this" beat) before clearing it and starting the next batch.
+                if (visualHoldTicks > 0) {
+                    visualHoldTicks--;
+                    if (visualHoldTicks == 0) {
+                        removeVisualWorkBlock();
+                    }
+                    break;
+                }
                 if (arrived()) {
                     workState = ATLCTableWorkState.SHAPING_BLOCKS;
                     LOGGER.info("[ATLC] architects table worker arrived at the table — shaping blocks");
@@ -85,6 +112,9 @@ public class ATLCArchitectsTableAI
             case SHAPING_BLOCKS:
                 module.advanceWork();
                 emitWorkParticles(module);
+                emitWorkAnimations(module);
+                updateVisualWorkBlock(module);
+                swingWorkerArm();
                 if (module.isWorkComplete()) {
                     workState = ATLCTableWorkState.BATCH_COMPLETE;
                 }
@@ -92,8 +122,13 @@ public class ATLCArchitectsTableAI
             case BATCH_COMPLETE: {
                 final List<ItemStack> outputs = module.completeWork();
                 if (!outputs.isEmpty()) {
+                    // Stage 3: the module's description now carries the batch quality tier.
                     LOGGER.info("[ATLC] architects table produced {} after a shaping batch",
-                            describeStacks(outputs));
+                            module.getLastOutputDesc());
+                    // Visual feedback for batch completion
+                    emitBatchCompleteParticles(module);
+                    // Keep the finished piece displayed for ~2s before the next batch.
+                    visualHoldTicks = 40;
                 }
                 workState = module.hasInputs()
                         ? ATLCTableWorkState.WALKING_TO_TABLE
@@ -138,8 +173,51 @@ public class ATLCArchitectsTableAI
         return false;
     }
 
-    /** Cosmetic client-visible proof of labor: a few particles over the table, throttled. */
+    /** Cosmetic client-visible proof of labor: particles over the table, throttled by progress. */
     private void emitWorkParticles(final ATLCArchitectsTableModule module) {
+        final ServerLevel level = module.getLevel();
+        if (level == null || (ticksLived % 5) != 0) {
+            return;
+        }
+        final BlockPos table = job.getBuildingPos();
+        if (table == null || table.equals(BlockPos.ZERO)) {
+            return;
+        }
+        
+        // Vary particle effect based on work progress for visual feedback
+        final int progress = module.getProgressPercent();
+        
+        if (progress < 25) {
+            // Early shaping: dust particles
+            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
+                    table.getX() + 0.5, table.getY() + 1.2, table.getZ() + 0.5,
+                    3, 0.4, 0.2, 0.4, 0.01);
+        } else if (progress < 50) {
+            // Mid shaping: happy villager particles (work progressing)
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                    table.getX() + 0.5, table.getY() + 1.2, table.getZ() + 0.5,
+                    4, 0.5, 0.3, 0.5, 0.0);
+        } else if (progress < 75) {
+            // Late shaping: crit particles (intense work)
+            level.sendParticles(ParticleTypes.CRIT,
+                    table.getX() + 0.5, table.getY() + 1.2, table.getZ() + 0.5,
+                    5, 0.6, 0.4, 0.6, 0.1);
+        } else {
+            // Nearly complete: enchanting table particles (almost done)
+            level.sendParticles(ParticleTypes.ENCHANT,
+                    table.getX() + 0.5, table.getY() + 1.2, table.getZ() + 0.5,
+                    6, 0.7, 0.5, 0.7, 0.2);
+        }
+        
+        // Add subtle sound effect for work in progress
+        if (ticksLived % 20 == 0) {
+            level.playSound(null, table, net.minecraft.sounds.SoundEvents.BREWING_STAND_BREW,
+                    net.minecraft.sounds.SoundSource.BLOCKS, 0.3f, 1.2f);
+        }
+    }
+
+    /** Cosmetic client-visible proof of labor: animations over the table, throttled by progress. */
+    private void emitWorkAnimations(final ATLCArchitectsTableModule module) {
         final ServerLevel level = module.getLevel();
         if (level == null || (ticksLived % 10) != 0) {
             return;
@@ -148,20 +226,139 @@ public class ATLCArchitectsTableAI
         if (table == null || table.equals(BlockPos.ZERO)) {
             return;
         }
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
-                table.getX() + 0.5, table.getY() + 1.2, table.getZ() + 0.5,
-                2, 0.3, 0.3, 0.3, 0.0);
+        
+        // Vary animation effect based on work progress for visual feedback
+        final int progress = module.getProgressPercent();
+        
+        if (progress < 25) {
+            // Early shaping: block-breaking debris. NOTE (1.21.1 API): ParticleTypes.BLOCK
+            // is a ParticleType<BlockParticleOption>, which does NOT extend ParticleOptions,
+            // so it needs the BlockParticleOption wrapper for sendParticles.
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,
+                            Blocks.OAK_PLANKS.defaultBlockState()),
+                    table.getX() + 0.5, table.getY() + 1.0, table.getZ() + 0.5,
+                    8, 0.3, 0.2, 0.3, 0.04);
+        } else if (progress < 50) {
+            // Mid shaping: crit particles (work progressing)
+            level.sendParticles(ParticleTypes.CRIT,
+                    table.getX() + 0.5, table.getY() + 1.0, table.getZ() + 0.5,
+                    12, 0.4, 0.3, 0.4, 0.08);
+        } else if (progress < 75) {
+            // Late shaping: enchanting table particles (intense work)
+            level.sendParticles(ParticleTypes.ENCHANT,
+                    table.getX() + 0.5, table.getY() + 1.0, table.getZ() + 0.5,
+                    15, 0.5, 0.4, 0.5, 0.12);
+        } else {
+            // Nearly complete: end rod particles (almost done)
+            level.sendParticles(ParticleTypes.END_ROD,
+                    table.getX() + 0.5, table.getY() + 1.0, table.getZ() + 0.5,
+                    20, 0.6, 0.5, 0.6, 0.15);
+        }
     }
 
-    private static String describeStacks(final List<ItemStack> stacks) {
-        final StringBuilder sb = new StringBuilder();
-        for (final ItemStack s : stacks) {
-            if (sb.length() > 0) {
-                sb.append(", ");
-            }
-            sb.append(s.getItem()).append('x').append(s.getCount());
+    /** Visual feedback when a batch completes successfully. */
+    private void emitBatchCompleteParticles(final ATLCArchitectsTableModule module) {
+        final ServerLevel level = module.getLevel();
+        if (level == null) {
+            return;
         }
-        return sb.toString();
+        final BlockPos table = job.getBuildingPos();
+        if (table == null || table.equals(BlockPos.ZERO)) {
+            return;
+        }
+        
+        // Celebration particles when batch completes
+        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+                table.getX() + 0.5, table.getY() + 1.5, table.getZ() + 0.5,
+                30, 0.8, 0.6, 0.8, 0.3);
+        
+        // Additional happy particles
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                table.getX() + 0.5, table.getY() + 1.2, table.getZ() + 0.5,
+                15, 0.6, 0.4, 0.6, 0.1);
+        
+        // Sound effect for batch completion (verified name in 1.21.1 mappings:
+        // UI_CARTOGRAPHY_TABLE_USE does not exist; take_result is the real event)
+        level.playSound(null, table, net.minecraft.sounds.SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT,
+                net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
+    }
+
+    // ---- Option 1+2: temp work-in-progress block + worker arm swing ----
+
+    /**
+     * The piece taking shape, physically on the table: raw material early, a
+     * half-shaped piece mid-batch, and the recipe's actual output block at the
+     * end — so the user watches the finished door/shingle appear under the
+     * worker's hands. Only the spot directly above the table anchor is touched,
+     * and only when it is air or a block WE placed (a player build is never
+     * clobbered).
+     */
+    private void updateVisualWorkBlock(final ATLCArchitectsTableModule module) {
+        final ServerLevel level = module.getLevel();
+        if (level == null) {
+            return;
+        }
+        final BlockPos table = job.getBuildingPos();
+        if (table == null || table.equals(BlockPos.ZERO)) {
+            return;
+        }
+        final BlockPos spot = table.above();
+        final BlockState current = level.getBlockState(spot);
+        final boolean ours = lastVisualBlock != null && current.is(lastVisualBlock);
+        if (!current.isAir() && !ours) {
+            return; // someone else built here — back off, particles still show
+        }
+        final Block wanted = visualBlockFor(module);
+        if (wanted == null || current.is(wanted)) {
+            return;
+        }
+        level.setBlock(spot, wanted.defaultBlockState(), Block.UPDATE_ALL);
+        visualBlockPos = spot;
+        lastVisualBlock = wanted;
+        visualBlockLevel = level;
+    }
+
+    /** Remove the work-in-progress block — but only if it is still the one we placed. */
+    private void removeVisualWorkBlock() {
+        if (visualBlockPos == null || lastVisualBlock == null || visualBlockLevel == null) {
+            return;
+        }
+        if (visualBlockLevel.getBlockState(visualBlockPos).is(lastVisualBlock)) {
+            visualBlockLevel.setBlock(visualBlockPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        visualBlockPos = null;
+        lastVisualBlock = null;
+        visualBlockLevel = null;
+    }
+
+    /** Progress -> which block sits on the table this tick. */
+    private Block visualBlockFor(final ATLCArchitectsTableModule module) {
+        final int progress = module.getProgressPercent();
+        if (progress < 34) {
+            return Blocks.OAK_PLANKS;          // raw material
+        }
+        if (progress < 67) {
+            return Blocks.OAK_STAIRS;          // half-shaped
+        }
+        // Nearly done: show the recipe's real output when it is a placeable block
+        // (the DO fancy_door demo recipe qualifies), else a clean finished look.
+        final IGenericRecipe recipe = module.getCurrentRecipe();
+        if (recipe != null && recipe.getPrimaryOutput().getItem() instanceof final BlockItem blockItem) {
+            return blockItem.getBlock();
+        }
+        return Blocks.QUARTZ_BLOCK;
+    }
+
+    /**
+     * Option 2: the worker's arm-swing animation — vanilla's
+     * {@code LivingEntity.swing(InteractionHand)} broadcasts the swing packet to
+     * every client in range, so the citizen visibly works at the table between
+     * particle bursts. Throttled to one swing per 8 ticks.
+     */
+    private void swingWorkerArm() {
+        if ((ticksLived % 8) == 0) {
+            worker.swing(InteractionHand.MAIN_HAND);
+        }
     }
 
     @Override
@@ -169,6 +366,7 @@ public class ATLCArchitectsTableAI
         super.onRemoval();
         ticksLived = 0;
         workState = ATLCTableWorkState.INIT;
+        removeVisualWorkBlock();
     }
 
     @Override
@@ -176,6 +374,7 @@ public class ATLCArchitectsTableAI
         super.resetAI();
         ticksLived = 0;
         workState = ATLCTableWorkState.INIT;
+        removeVisualWorkBlock();
     }
 
     /** Lab-visible proof of life: how many ticks this AI has been ticked. */
