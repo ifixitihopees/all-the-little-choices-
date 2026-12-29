@@ -12,6 +12,7 @@ import com.allthechoices.core.item.ATLCBatchLab;
 import com.allthechoices.core.item.ATLCDataComponents;
 import com.allthechoices.core.item.ATLCWearLab;
 import com.allthechoices.core.quality.ATLCQualityLab;
+import com.allthechoices.core.wall.ATLCWallReaderLab;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.server.level.ServerLevel;
@@ -108,6 +109,13 @@ public class ATLCCore {
         // same ServerStartedEvent pass, so only ONE may be enabled at a time (disable the other
         // in runs/server/config/atlc_core-common.toml before launching).
         NeoForge.EVENT_BUS.addListener(this::onServerStartedCompositeWallSpikeLab);
+        // Phase 3D Stage 1 wall-reader lab (docs/07_PHASE_SPECS/
+        // phase3d_layered_wall_assembly.md Stage 1, DEC-053): the expandable world->data
+        // reader framework (composite BE reader + voxel-scan fallback). Vanilla-only lab —
+        // NO ModList/class-load guard needed (unlike the spike handlers above, which need
+        // Structurize). Registered LAST: run 1 halts the dedicated server, so only ONE
+        // halting lab may be enabled at a time (disable the spikes in the config).
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedWallReaderLab);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -341,6 +349,23 @@ public class ATLCCore {
         // ATLCCompositeWallSpikeLab is only class-loaded inside this guard, so its Structurize
         // imports never resolve when the mod is absent (DEC-050).
         ATLCCompositeWallSpikeLab.run(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 3D Stage 1 wall-reader lab (docs/07_PHASE_SPECS/
+     * phase3d_layered_wall_assembly.md Stage 1, DEC-053): places 3 composite walls +
+     * 1 loose voxel wall (direct placement), proves the expandable reader registry
+     * reads them back with layers + R/U == the ATLCRoomInstance data model exactly,
+     * then (dedicated) halts so run 2 can prove the reads survive save/load.
+     *
+     * <p>Differs from the spike handlers on purpose: ATLCWallReaderLab imports ONLY
+     * vanilla + ATLC classes (no Structurize/MineColonies), so there is nothing to
+     * class-load-guard (DEC-050 N/A) and no ModList check — config guard only.
+     */
+    private void onServerStartedWallReaderLab(final ServerStartedEvent event) {
+        if (!Config.WALL_READER_LAB.get())
+            return;
+        ATLCWallReaderLab.run(event.getServer().overworld());
     }
 
     /**

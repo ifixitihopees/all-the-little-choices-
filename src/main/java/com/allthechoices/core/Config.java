@@ -69,6 +69,10 @@ public class Config {
             .comment("[DEV] Phase 3D Stage 0b composite-wall spike (DEC-053 D1 a'): run 1 places a 4x4x1 composite-wall blueprint, stamps each cell's BE layer stack, verifies, then HALTS the dedicated server; run 2 verifies blocks AND BE layer NBT survived save/load. Set false for production.")
             .define("compositeWallSpikeLab", true);
 
+    public static final ModConfigSpec.BooleanValue WALL_READER_LAB = BUILDER
+            .comment("[DEV] Phase 3D Stage 1 wall-reader lab (DEC-053): run 1 places 3 composite walls + 1 loose voxel wall (direct placement, no blueprint), proves the expandable reader registry reads them (R/U == ATLCRoomInstance data model exact, voxel-scan fallback included), then HALTS the dedicated server; run 2 proves the reads survive save/load. Only ONE halting lab may be enabled at a time — disable the thick-wall/composite-wall spikes in this file before running. Set false for production.")
+            .define("wallReaderLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

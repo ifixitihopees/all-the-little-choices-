@@ -1,6 +1,6 @@
 # PHASE 3D SPEC — Physical Layered Wall Assembly
 
-**Status: v3 — DEC-053 LOCKED 2026-12-28 (D1 = (a') ATLC's OWN composite wall block + BE layer stack). STAGE 0 DONE (DO composite block does not exist → true multi-block fallback proven) · STAGE 0b DONE + PUSHED (composite wall block + BE layer stack runtime-proven through the builder pipeline + full save/load — RUN 1 PASS 10/10, RUN 2 PASS 4/4, BEs auto-minted 16/16 via EntityBlock path). Stage 1 (wall reader) NEXT.**
+**Status: v3 — DEC-053 LOCKED 2026-12-28 (D1 = (a') ATLC's OWN composite wall block + BE layer stack). STAGE 0 DONE (DO composite block does not exist → true multi-block fallback proven) · STAGE 0b DONE + PUSHED (composite wall block + BE layer stack runtime-proven through the builder pipeline + full save/load — RUN 1 PASS 10/10, RUN 2 PASS 4/4, BEs auto-minted 16/16 via EntityBlock path) · STAGE 1 DONE + PROVEN (expandable wall-reader framework: composite BE reader primary + voxel-scan fallback; RUN 1 PASS 12/12, RUN 2 save/load PASS 4/4; R/U bit-exact vs data model). Stage 2 (physical layered blueprint via generator) NEXT.**
 Phase 3B produced the components at a visible table (STAGE 1-4 PASS 31/31,
 DEC-051); this milestone makes the wall itself physically layered in the world —
 the thing DEC-037 §2 has been pointing at since day one and doc 18 just mapped.
@@ -197,7 +197,7 @@ fix: footprint/pad bounds must derive from `getPrimaryBlockOffset()`
 
 Bytecode facts locked (do not re-investigate): `ChunkSerializer` save path iterates ALL `getBlockEntitiesPos()` (no `isChanged` filter) — every BE in the chunk map is saved; `EntityBlock` is an INTERFACE in 1.21.1 (`BaseEntityBlock` demands `MapCodec` → implement the interface directly on a plain Block); `setChanged()` → `Level.blockEntityChanged` → `LevelChunk.setUnsaved(true)`.
 
-**NEXT = Stage 1 (wall reader):** reads the BE layer stack as the primary shape; voxel-column scan as the fallback for deco/legacy multi-block walls.
+**NEXT = Stage 2 (physical layered blueprint via generator — end-to-end generator→world→reader).**
 
 ### Stage 1 — the wall reader (world → data)
 New pure-ish scanner: given a placed wall segment (composite components per
@@ -208,6 +208,46 @@ the EXISTING `ATLCQualityMath` formulas. **Proof (kill 1):**
 reconstruction lossless vs the source `wall_assembly` JSON on all sample walls
 (material, thickness, order); **computed R/U == the data model's R/U exactly**
 (the generator's `computed` block becomes a cross-check, not a second truth).
+
+**Stage 1 — DONE 2026-12-29: PROVEN, both runs green.** Built as an EXPANDABLE
+framework (user's explicit ask), new package `com.allthechoices.core.wall`
+(vanilla + ATLC only, zero MineColonies/Structurize imports):
+
+- `ATLCWallRead` — result record: shape id, ordered layer stack (outside→inside),
+  PARALLEL per-layer integrity list (EMPTY = reader has no integrity concept —
+  the additive hook Stage 3/4 per-layer degradation will feed), totalThickness,
+  resistance, uValue, materialIds(), describe().
+- `ATLCWallShapeReader` — THE expandability seam: `id()`,
+  `supports(ServerLevel, BlockPos)`, `read(ServerLevel, BlockPos, Direction inward)`.
+- `ATLCBlockMaterialIndex` — catalog `physical_block` → material id map
+  (`BuiltInRegistries.BLOCK.getKey(block).toString()`); unmappable blocks stop scans.
+- `CompositeWallShapeReader` (primary, id `composite`) — reads
+  `ATLCCompositeWallBE.getLayers()` at the anchor (ignores `inward`); empty layers
+  → empty Optional (unstamped cell ≠ readable wall); integrity from BE layers;
+  R via `ATLCQualityMath.wallResistance`.
+- `VoxelScanWallShapeReader` (fallback, id `voxel_scan`) — clean two-pass walk
+  (`pos.offset(inward.getStepX/Y/Z())`), groups same-material runs, stops at
+  air/fluid/unmappable, MAX_SCAN_DEPTH=64; integrity empty (degradation hook
+  unused); skips composite-wall blocks in `supports`.
+- `ATLCWallReaderRegistry` — `withDefaults(catalogs)` = [composite, voxel_scan],
+  first-supports-wins; additive `withReader()`; `readerIds()`; `index()`.
+- `ATLCWallReaderLab` — config `WALL_READER_LAB` (`wallReaderLab`, default true);
+  direct placement (no blueprint/StructurePlacer), site (1100,1100) r16, marker
+  `atlc_wall_reader_run1.marker` in world dir.
+
+**RUN 1 (place, fresh world): PASS 12/12** — composite walls A (bricks×2 /
+insulation_board×3 / oak_planks×2, R=93.0546…), B (stone_bricks×3/oak_planks×1),
+C (mud_bricks×2) read with R/U deltas EXACTLY `0.000e+00` vs the data model
+(bit-exact, |Δ|<1e-9 tolerance); voxel reader reconstructed Wall A's exact
+7-layer stack from loose bricks×2/white_wool×3/oak_planks×2 read with
+`Direction.SOUTH`; readerIds=[composite, voxel_scan]; index bricks→atlc:bricks,
+white_wool→atlc:insulation_board, stone→unmapped (scan correctly stopped);
+data-only extension proof run LAST (addMaterial atlc:lab_expandable→
+minecraft:andesite + fresh index: andesite maps, indexSize 12→13) → graceful halt.
+**RUN 2 (save/load, fresh JVM): PASS 4/4** — all 4 walls re-read from disk with
+exact layers + R/U; read-only, no halt. → **The wall reader framework is proven
+and expandable; Stage 2 (generator writes physical layered walls, reader scans
+them back — end-to-end generator→world→reader) is next.**
 
 ### Stage 2 — physical layered blueprint (data → world)
 Author real multi-layer wall assemblies (insulated eras: framing + insulation +
