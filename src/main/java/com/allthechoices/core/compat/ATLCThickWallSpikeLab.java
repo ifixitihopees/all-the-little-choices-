@@ -199,19 +199,22 @@ public final class ATLCThickWallSpikeLab {
                 return;
             }
 
-            // 5) Resolve a dry site + flatten the pad.
-            final BlockPos center = findDrySiteAndFlatten(level);
+            // 5) Resolve a dry site + flatten the pad. Footprint world-space bounds are
+            //    center - anchorLocal .. center - anchorLocal + (SIZE - 1) (toWorld's own
+            //    mapping), so the site scan/pad must derive from anchorLocal — NOT
+            //    SIZE/2 integer division (wrong for odd sizes: SIZE_Z=5 => z-range off by one).
+            final BlockPos anchorLocal = read.getPrimaryBlockOffset();
+            final BlockPos center = findDrySiteAndFlatten(level, anchorLocal);
             if (center == null) {
                 fail("no usable dry site near (" + SITE_X + "," + SITE_Z + ")");
                 reportPlace(false, false);
                 return;
             }
             final int groundY = center.getY() - 1;
-            final BlockPos anchorLocal = read.getPrimaryBlockOffset();
             LOGGER.info(TAG + " site resolved: center {} groundY={} anchorLocal={} (footprint world x[{}..{}] z[{}..{}] y[{}..{}])",
                     center.toShortString(), groundY, anchorLocal.toShortString(),
-                    center.getX() - SIZE_X / 2, center.getX() + SIZE_X / 2 - 1,
-                    center.getZ() - SIZE_Z / 2, center.getZ() + SIZE_Z / 2 - 1,
+                    center.getX() - anchorLocal.getX(), center.getX() - anchorLocal.getX() + SIZE_X - 1,
+                    center.getZ() - anchorLocal.getZ(), center.getZ() - anchorLocal.getZ() + SIZE_Z - 1,
                     groundY + 1, groundY + SIZE_Y);
 
             // 6) Place with the engine's creative placer (same classes as the builder AI).
@@ -419,7 +422,12 @@ public final class ATLCThickWallSpikeLab {
 
     /** Drive the creative placer to completion; returns the number of executeStructureStep calls. */
     private static int placeWall(final ServerLevel level, final StructurePlacer placer) {
-        BlockPos progress = BlockPos.ZERO;
+        // NULL_POS sentinel (-1,-1,-1), NOT BlockPos.ZERO: executeStructureStep
+        // unconditionally setProgressPos(progress), and the blueprint iterator seeds
+        // itself from NULL_POS on its first call. Starting at ZERO makes it advance
+        // (0,0,0)->(1,0,0) so cell (0,0,0) is NEVER visited/placed (bytecode-proven
+        // against structurize-1.0.837; run 1's single miss was exactly local (0,0,0)).
+        BlockPos progress = new BlockPos(-1, -1, -1);
         int steps = 0;
         BlockPlacementResult.Result result;
         do {
@@ -611,7 +619,7 @@ public final class ATLCThickWallSpikeLab {
      * above sea level, flatten a rectangular pad there, and return the placement center
      * (cx, groundY+1, cz). Returns null if no dry spot is found within SITE_MAX_RADIUS.
      */
-    private BlockPos findDrySiteAndFlatten(final ServerLevel level) {
+    private BlockPos findDrySiteAndFlatten(final ServerLevel level, final BlockPos anchorLocal) {
         final int sea = level.getSeaLevel();
         int cx = SITE_X;
         int cz = SITE_Z;
@@ -625,7 +633,7 @@ public final class ATLCThickWallSpikeLab {
                     }
                     final int tx = SITE_X + dx;
                     final int tz = SITE_Z + dz;
-                    if (footprintDry(level, tx, tz, sea)) {
+                    if (footprintDry(level, tx, tz, sea, anchorLocal)) {
                         cx = tx;
                         cz = tz;
                         groundY = topSolidY(level, tx, tz);
@@ -650,18 +658,23 @@ public final class ATLCThickWallSpikeLab {
         if (groundY < level.getMinBuildHeight() + 8 || groundY > level.getMaxBuildHeight() - HEADROOM - 8) {
             return null;
         }
-        flattenPad(level, cx, cz, groundY);
+        flattenPad(level, cx, cz, groundY, anchorLocal);
         return new BlockPos(cx, groundY + 1, cz);
     }
 
     /** True when the center + all 4 footprint corners are solid ground above sea level. */
-    private boolean footprintDry(final ServerLevel level, final int cx, final int cz, final int sea) {
+    private boolean footprintDry(final ServerLevel level, final int cx, final int cz, final int sea,
+            final BlockPos anchorLocal) {
+        final int minX = cx - anchorLocal.getX();
+        final int maxX = minX + SIZE_X - 1;
+        final int minZ = cz - anchorLocal.getZ();
+        final int maxZ = minZ + SIZE_Z - 1;
         final int[][] probes = {
                 {cx, cz},
-                {cx - SIZE_X / 2, cz - SIZE_Z / 2},
-                {cx + SIZE_X / 2 - 1, cz - SIZE_Z / 2},
-                {cx - SIZE_X / 2, cz + SIZE_Z / 2 - 1},
-                {cx + SIZE_X / 2 - 1, cz + SIZE_Z / 2 - 1}
+                {minX, minZ},
+                {maxX, minZ},
+                {minX, maxZ},
+                {maxX, maxZ}
         };
         for (final int[] p : probes) {
             level.getChunk(p[0] >> 4, p[1] >> 4);
@@ -673,11 +686,12 @@ public final class ATLCThickWallSpikeLab {
     }
 
     /** Level every column in the pad (footprint + PAD_MARGIN) to groundY; clear headroom. */
-    private void flattenPad(final ServerLevel level, final int cx, final int cz, final int groundY) {
-        final int minX = cx - SIZE_X / 2 - PAD_MARGIN;
-        final int maxX = cx + SIZE_X / 2 - 1 + PAD_MARGIN;
-        final int minZ = cz - SIZE_Z / 2 - PAD_MARGIN;
-        final int maxZ = cz + SIZE_Z / 2 - 1 + PAD_MARGIN;
+    private void flattenPad(final ServerLevel level, final int cx, final int cz, final int groundY,
+            final BlockPos anchorLocal) {
+        final int minX = cx - anchorLocal.getX() - PAD_MARGIN;
+        final int maxX = cx - anchorLocal.getX() + SIZE_X - 1 + PAD_MARGIN;
+        final int minZ = cz - anchorLocal.getZ() - PAD_MARGIN;
+        final int maxZ = cz - anchorLocal.getZ() + SIZE_Z - 1 + PAD_MARGIN;
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 level.getChunk(x >> 4, z >> 4);
