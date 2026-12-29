@@ -61,6 +61,10 @@ public class Config {
             .comment("[DEV] Run the Phase 3B Stage 1 Architect's Table lab at server start (docs/07_PHASE_SPECS/phase3b_architects_table.md, DEC-045 D2). Set false for production.")
             .define("architectsTableLab", true);
 
+    public static final ModConfigSpec.BooleanValue THICK_WALL_SPIKE_LAB = BUILDER
+            .comment("[DEV] Phase 3D Stage 0 thick-wall fallback spike: run 1 (fresh world) places a 3-thick insulated + 1-thick medieval wall via the blueprint pipeline, verifies, then HALTS the dedicated server so the save can be proven; run 2 (same world) verifies the walls survived save/load. Set false for production.")
+            .define("thickWallSpikeLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

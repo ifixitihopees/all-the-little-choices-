@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import com.allthechoices.core.building.ATLCMineColoniesIntegration;
 import com.allthechoices.core.building.ATLCWearBlocks;
 import com.allthechoices.core.building.ATLCWearYard;
+import com.allthechoices.core.compat.ATLCThickWallSpikeLab;
 import com.allthechoices.core.item.ATLCBatchLab;
 import com.allthechoices.core.item.ATLCDataComponents;
 import com.allthechoices.core.item.ATLCWearLab;
@@ -89,6 +90,12 @@ public class ATLCCore {
         // in-world verification phase (AI alive -> walking -> shaping -> batch complete).
         // Guarded the same way.
         NeoForge.EVENT_BUS.addListener(this::onServerTickArchitectsTableSpawn);
+        // Phase 3D Stage 0 thick-wall fallback spike (docs/07_PHASE_SPECS/
+        // phase3d_layered_wall_assembly.md Stage 0, DEC-052 D1): proves option (b) true
+        // multi-block end-to-end. Registered LAST among the ServerStartedEvent handlers so
+        // every other lab completes before run 1 halts the dedicated server for the save proof.
+        // Needs only Structurize (pure Structurize + vanilla lab — no MineColonies classes).
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedThickWallSpikeLab);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -283,6 +290,26 @@ public class ATLCCore {
             return;
         }
         ATLCMineColoniesIntegration.runArchitectsTableLab(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 3D Stage 0 thick-wall fallback spike (docs/07_PHASE_SPECS/
+     * phase3d_layered_wall_assembly.md Stage 0, DEC-052 D1): the DO composite block does not
+     * exist, so this arms fallback option (b) "true multi-block" with hard evidence — a
+     * 3-thick insulated + 1-thick medieval wall synthesized -> packed -> read back -> placed
+     * via the builder pipeline -> verified -> (dedicated) server halted so run 2 can prove the
+     * walls survive save/load. Needs only Structurize.
+     */
+    private void onServerStartedThickWallSpikeLab(final ServerStartedEvent event) {
+        if (!Config.THICK_WALL_SPIKE_LAB.get())
+            return;
+        if (!ModList.get().isLoaded("structurize")) {
+            LOGGER.warn("[ATLC Core] thick-wall spike skipped — needs Structurize in the dev run.");
+            return;
+        }
+        // ATLCThickWallSpikeLab is only class-loaded inside this guard, so its Structurize
+        // imports never resolve when the mod is absent.
+        ATLCThickWallSpikeLab.run(event.getServer().overworld());
     }
 
     /**
