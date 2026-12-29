@@ -65,6 +65,10 @@ public class Config {
             .comment("[DEV] Phase 3D Stage 0 thick-wall fallback spike: run 1 (fresh world) places a 3-thick insulated + 1-thick medieval wall via the blueprint pipeline, verifies, then HALTS the dedicated server so the save can be proven; run 2 (same world) verifies the walls survived save/load. Set false for production.")
             .define("thickWallSpikeLab", true);
 
+    public static final ModConfigSpec.BooleanValue COMPOSITE_WALL_SPIKE_LAB = BUILDER
+            .comment("[DEV] Phase 3D Stage 0b composite-wall spike (DEC-053 D1 a'): run 1 places a 4x4x1 composite-wall blueprint, stamps each cell's BE layer stack, verifies, then HALTS the dedicated server; run 2 verifies blocks AND BE layer NBT survived save/load. Set false for production.")
+            .define("compositeWallSpikeLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

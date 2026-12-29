@@ -2,9 +2,11 @@ package com.allthechoices.core;
 
 import org.slf4j.Logger;
 
+import com.allthechoices.core.building.ATLCCompositeBlocks;
 import com.allthechoices.core.building.ATLCMineColoniesIntegration;
 import com.allthechoices.core.building.ATLCWearBlocks;
 import com.allthechoices.core.building.ATLCWearYard;
+import com.allthechoices.core.compat.ATLCCompositeWallSpikeLab;
 import com.allthechoices.core.compat.ATLCThickWallSpikeLab;
 import com.allthechoices.core.item.ATLCBatchLab;
 import com.allthechoices.core.item.ATLCDataComponents;
@@ -43,6 +45,9 @@ public class ATLCCore {
         // Phase 3A wear content (DEC-041): the tiered wear_wall block + item. Vanilla-only —
         // registered unconditionally (no MineColonies guard needed; DEC-013 safe).
         ATLCWearBlocks.register(modEventBus);
+        // Phase 3D Stage 0b composite wall (DEC-053 D1 a'): the composite wall block + item +
+        // layer-stack BlockEntity type. Vanilla-only — registered unconditionally (DEC-013 safe).
+        ATLCCompositeBlocks.register(modEventBus);
         // Spike A prototype lab (bible doc 13): blueprint round-trip at server start, dev-only.
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         // P0 milestone (bible doc 13 §BuildingEntry recon): custom MineColonies building
@@ -96,6 +101,13 @@ public class ATLCCore {
         // every other lab completes before run 1 halts the dedicated server for the save proof.
         // Needs only Structurize (pure Structurize + vanilla lab — no MineColonies classes).
         NeoForge.EVENT_BUS.addListener(this::onServerStartedThickWallSpikeLab);
+        // Phase 3D Stage 0b composite-wall spike (docs/07_PHASE_SPECS/
+        // phase3d_layered_wall_assembly.md Stage 0b, DEC-053 D1 a'): proves ATLC's OWN composite
+        // wall block (block + BE layer stack) survives the blueprint->StructurePlacer pipeline AND
+        // a full server stop/restart. Registered after the thick-wall lab; both labs run in the
+        // same ServerStartedEvent pass, so only ONE may be enabled at a time (disable the other
+        // in runs/server/config/atlc_core-common.toml before launching).
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedCompositeWallSpikeLab);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -310,6 +322,25 @@ public class ATLCCore {
         // ATLCThickWallSpikeLab is only class-loaded inside this guard, so its Structurize
         // imports never resolve when the mod is absent.
         ATLCThickWallSpikeLab.run(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 3D Stage 0b composite-wall spike (docs/07_PHASE_SPECS/
+     * phase3d_layered_wall_assembly.md Stage 0b, DEC-053 D1 a'): a 4x4x1 composite-wall
+     * blueprint is synthesized -> packed -> read back -> placed via the builder pipeline,
+     * each cell's BE layer stack stamped, then (dedicated) halted so run 2 can prove blocks
+     * AND layer NBT survive save/load. Needs only Structurize.
+     */
+    private void onServerStartedCompositeWallSpikeLab(final ServerStartedEvent event) {
+        if (!Config.COMPOSITE_WALL_SPIKE_LAB.get())
+            return;
+        if (!ModList.get().isLoaded("structurize")) {
+            LOGGER.warn("[ATLC Core] composite-wall spike skipped — needs Structurize in the dev run.");
+            return;
+        }
+        // ATLCCompositeWallSpikeLab is only class-loaded inside this guard, so its Structurize
+        // imports never resolve when the mod is absent (DEC-050).
+        ATLCCompositeWallSpikeLab.run(event.getServer().overworld());
     }
 
     /**
