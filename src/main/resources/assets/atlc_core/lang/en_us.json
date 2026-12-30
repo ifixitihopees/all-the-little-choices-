@@ -8,5 +8,7 @@
   "com.atlc_core.building.atlc_growth_house_hut": "The Growing Croft",
   "com.atlc_core.building.atlc_growth_house_hut.desc": "A single cottage that grows from a T1 croft into a T5 manor across five tiers — one block, five physical growth stages. Dev content while the growth family is verified in-world.",
   "block.atlc_core.wear_wall": "Worn Wall",
-  "item.atlc_core.wear_wall": "Worn Wall"
+  "item.atlc_core.wear_wall": "Worn Wall",
+  "block.atlc_core.composite_wall": "Composite Wall",
+  "item.atlc_core.composite_wall": "Composite Wall"
 }

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "atlc_core:block/composite_wall"
+    }
+  }
+}
