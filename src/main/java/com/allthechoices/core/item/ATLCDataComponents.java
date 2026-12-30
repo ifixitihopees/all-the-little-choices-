@@ -40,6 +40,20 @@ public final class ATLCDataComponents {
         return BATCH_QUALITY.value();
     }
 
+    /**
+     * DEC-055 increment 2: wall segment layer stack as a JSON string.
+     * Stores the full layer spec (material, thickness, role, batch quality per layer)
+     * so the item carries what will be stamped onto the composite block at placement.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> WALL_SEGMENT_LAYERS =
+            COMPONENTS.registerComponentType("wall_segment_layers",
+                    (DataComponentType.Builder<String> builder) -> builder.persistent(Codec.STRING));
+
+    /** Convenience accessor for the wall segment layers component. */
+    public static DataComponentType<String> wallSegmentLayers() {
+        return WALL_SEGMENT_LAYERS.value();
+    }
+
     private ATLCDataComponents() {
     }
 }

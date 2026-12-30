@@ -28,16 +28,103 @@ public class ATLCWallSegmentItem extends Item {
     public static ItemStack createSegment(List<ATLCRoomInstance.WallLayer> layers, double batchQuality) {
         ItemStack stack = new ItemStack(ATLCItems.WALL_SEGMENT.get());
         
-        // For now, just create a basic segment item — we'll add proper data component storage later
-        // The layer data will be stamped when the item is placed via the composite block BE
+        // Build JSON representation of the layers
+        StringBuilder json = new StringBuilder("[");
+        for (int i = 0; i < layers.size(); i++) {
+            ATLCRoomInstance.WallLayer layer = layers.get(i);
+            if (i > 0) json.append(",");
+            json.append("{");
+            json.append("\"material\":\"").append(layer.materialId()).append("\",");
+            json.append("\"thickness\":").append(layer.thickness()).append(",");
+            json.append("\"role\":").append(layer.role() != null ? "\"" + layer.role() + "\"" : "null").append(",");
+            json.append("\"batchQuality\":").append(layer.batchQuality() != null ? layer.batchQuality() : batchQuality);
+            json.append("}");
+        }
+        json.append("]");
+        
+        // Stamp the layers as a data component
+        stack.set(ATLCDataComponents.wallSegmentLayers(), json.toString());
         
         return stack;
     }
 
     /** Read the segment from an item stack (null if not a valid segment). */
     public static ATLCWallSegment readSegment(ItemStack stack, ATLCCatalogs catalogs) {
-        // Placeholder for now — will be implemented when we add proper data component storage
-        return null;
+        if (!stack.is(ATLCItems.WALL_SEGMENT.get())) {
+            return null;
+        }
+        
+        String jsonLayers = stack.get(ATLCDataComponents.wallSegmentLayers());
+        if (jsonLayers == null || jsonLayers.isEmpty()) {
+            return null;
+        }
+        
+        // Parse the simple JSON format: [{"material":"...","thickness":...,"role":"...","batchQuality":...},...]
+        ATLCWallSegment.Builder builder = new ATLCWallSegment.Builder();
+        
+        // Simple parsing — split by },{ and parse each layer
+        String[] layerStrings = jsonLayers.substring(1, jsonLayers.length() - 1).split("},\\{");
+        for (String layerStr : layerStrings) {
+            if (!layerStr.startsWith("{")) layerStr = "{" + layerStr;
+            if (!layerStr.endsWith("}")) layerStr = layerStr + "}";
+            
+            // Extract fields (simple string parsing)
+            String material = extractString(layerStr, "material");
+            double thickness = extractDouble(layerStr, "thickness");
+            String role = extractString(layerStr, "role");
+            Double batchQuality = extractDoubleOrNull(layerStr, "batchQuality");
+            
+            if (material != null && !material.isEmpty()) {
+                builder.addLayer(material, thickness, batchQuality, role != null && !role.isEmpty() ? role : null);
+            }
+        }
+        
+        return builder.build();
+    }
+    
+    private static String extractString(String json, String key) {
+        String search = "\"" + key + "\":\"";
+        int start = json.indexOf(search);
+        if (start < 0) return null;
+        start += search.length();
+        int end = json.indexOf("\"", start);
+        if (end < 0) return null;
+        return json.substring(start, end);
+    }
+    
+    private static double extractDouble(String json, String key) {
+        String search = "\"" + key + "\":";
+        int start = json.indexOf(search);
+        if (start < 0) return 1.0;
+        start += search.length();
+        int end = start;
+        while (end < json.length() && (Character.isDigit(json.charAt(end)) || json.charAt(end) == '.')) {
+            end++;
+        }
+        try {
+            return Double.parseDouble(json.substring(start, end));
+        } catch (NumberFormatException e) {
+            return 1.0;
+        }
+    }
+    
+    private static Double extractDoubleOrNull(String json, String key) {
+        String search = "\"" + key + "\":";
+        int start = json.indexOf(search);
+        if (start < 0) return null;
+        start += search.length();
+        // Skip to the value
+        while (start < json.length() && json.charAt(start) == ' ') start++;
+        if (start >= json.length() || json.charAt(start) == 'n') return null; // null
+        int end = start;
+        while (end < json.length() && (Character.isDigit(json.charAt(end)) || json.charAt(end) == '.')) {
+            end++;
+        }
+        try {
+            return Double.parseDouble(json.substring(start, end));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
 
