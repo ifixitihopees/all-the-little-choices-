@@ -97,6 +97,14 @@ public class Config {
             .comment("[DEV] Phase 3D Stage 4 lab: inspector legibility + insulation recipe era-gate. Pure computation — never halts. Set false for production.")
             .define("wallStage4Lab", true);
 
+    public static final ModConfigSpec.BooleanValue WALL_SHOWCASE_YARD = BUILDER
+            .comment("[DEV] Phase 3D Stage 4 wall showcase yard: visual proof of layered composite rendering. Four walls demonstrating different assemblies + quality tiers. Set false for production.")
+            .define("wallShowcaseYard", true);
+
+    public static final ModConfigSpec.BooleanValue CUTTER_CRAFT_LAB = BUILDER
+            .comment("[DEV] Phase 3D Stage 4 cutter craftability lab: proves DO Architect's Cutter recipe loads + era gate works. Pure computation — never halts. Set false for production.")
+            .define("cutterCraftLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

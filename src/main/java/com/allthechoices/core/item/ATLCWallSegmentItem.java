@@ -18,6 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
@@ -79,6 +80,12 @@ public class ATLCWallSegmentItem extends Item {
                 ));
             }
             be.setLayers(layers);
+            
+            // Update blockstate to render the correct exterior material
+            var exteriorMaterial = be.getExteriorMaterial();
+            BlockState newState = serverLevel.getBlockState(placePos).setValue(
+                    com.allthechoices.core.building.ATLCCompositeWall.EXTERIOR_MATERIAL, exteriorMaterial);
+            serverLevel.setBlock(placePos, newState, 3);
         }
         
         // Consume one segment item

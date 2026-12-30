@@ -4,8 +4,10 @@ import org.slf4j.Logger;
 
 import com.allthechoices.core.building.ATLCCompositeBlocks;
 import com.allthechoices.core.building.ATLCMineColoniesIntegration;
+import com.allthechoices.core.building.ATLCWallShowcaseYard;
 import com.allthechoices.core.building.ATLCWearBlocks;
 import com.allthechoices.core.building.ATLCWearYard;
+import com.allthechoices.core.compat.ATLCCutterCraftLab;
 import com.allthechoices.core.compat.ATLCCompositeWallSpikeLab;
 import com.allthechoices.core.compat.ATLCThickWallSpikeLab;
 import com.allthechoices.core.compat.ATLCWallAssemblyLab;
@@ -98,6 +100,12 @@ public class ATLCCore {
         // Phase 3D Stage 4 lab: inspector legibility + insulation recipe era-gate.
         // Pure computation, never halts, re-run-safe.
         NeoForge.EVENT_BUS.addListener(this::onServerStartedWallStage4Lab);
+        // Phase 3D Stage 4 wall showcase yard (DEC-052 D4): visual proof of layered composite rendering.
+        // Vanilla-only; try/catch so a yard failure never kills server start.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedWallShowcaseYard);
+        // Phase 3D Stage 4 cutter craftability lab: proves DO Architect's Cutter recipe loads + era gate works.
+        // Guarded by MineColonies + domum_ornamentum check inside the method.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedCutterCraftLab);
         // Phase 3A wear & degradation (docs/07_PHASE_SPECS/phase3a_degradation.md, DEC-041):
         // vanilla-only. The yard listener is registered BEFORE the wear lab — the lab reads
         // the yard's blocks back from the world (kill criterion 6c), so the yard must build first.
@@ -301,6 +309,39 @@ public class ATLCCore {
         if (!Config.WALL_STAGE4_LAB.get())
             return;
         ATLCWallStage4Lab.run(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 3D Stage 4 Wall Showcase Yard (DEC-052 D4): builds four demonstration walls near spawn
+     * showing distinct layered composite rendering. Vanilla-only; try/catch so a yard failure never
+     * kills server start.
+     */
+    private void onServerStartedWallShowcaseYard(final ServerStartedEvent event) {
+        if (!Config.WALL_SHOWCASE_YARD.get())
+            return;
+        try {
+            ATLCWallShowcaseYard.ensureBuilt(event.getServer().overworld());
+        } catch (final RuntimeException e) {
+            LOGGER.error("[ATLC Core] wall showcase yard failed to build", e);
+        }
+    }
+
+    /**
+     * Phase 3D Stage 4 Cutter Craftability Lab: proves DO Architect's Cutter recipe loads server-side
+     * and is reachable via our era-gated selection path. Guarded by MineColonies + domum_ornamentum check.
+     */
+    private void onServerStartedCutterCraftLab(final ServerStartedEvent event) {
+        if (!Config.CUTTER_CRAFT_LAB.get())
+            return;
+        if (!hasMineColonies() || !ModList.get().isLoaded("domum_ornamentum")) {
+            LOGGER.warn("[ATLC Core] Cutter craft lab skipped — needs MineColonies + domum_ornamentum in the dev run.");
+            return;
+        }
+        try {
+            ATLCCutterCraftLab.run(event.getServer().overworld());
+        } catch (final RuntimeException e) {
+            LOGGER.error("[ATLC Core] cutter craft lab failed", e);
+        }
     }
 
     /**
