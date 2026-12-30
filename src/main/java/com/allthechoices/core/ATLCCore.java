@@ -24,6 +24,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -124,6 +125,10 @@ public class ATLCCore {
         // class-load-guarded like the spikes. Registered LAST: run 1 halts the dedicated
         // server, so only ONE halting lab may be enabled at a time (disable the others).
         NeoForge.EVENT_BUS.addListener(this::onServerStartedWallAssemblyLab);
+        // Phase 3D Stage 2 viewing: /atlc_wall teleports the player to the built walls.
+        // Guarded by Structurize presence INSIDE the handler (DEC-050) — registering the
+        // method reference here does NOT class-load ATLCWallAssemblyLab.
+        NeoForge.EVENT_BUS.addListener(this::onRegisterWallAssemblyCommand);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -393,6 +398,19 @@ public class ATLCCore {
         }
         // ATLCWallAssemblyLab is only class-loaded inside this guard (DEC-050).
         ATLCWallAssemblyLab.run(event.getServer().overworld());
+    }
+
+    /**
+     * Register /atlc_wall (dev viewing command) on the game bus. Guarded by Structurize
+     * presence INSIDE the handler: registering this method reference does not class-load
+     * ATLCWallAssemblyLab (which imports Structurize), so ATLCCore boots fine without it
+     * (DEC-050). Mirrors the /atlc_table + /atlc_wear_age registration pattern.
+     */
+    private void onRegisterWallAssemblyCommand(final RegisterCommandsEvent event) {
+        if (!ModList.get().isLoaded("structurize")) {
+            return;
+        }
+        ATLCWallAssemblyLab.registerCommand(event);
     }
 
     /**

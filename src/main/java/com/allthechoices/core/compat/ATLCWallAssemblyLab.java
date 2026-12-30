@@ -36,16 +36,21 @@ import com.ldtteam.structurize.placement.StructurePlacer;
 import com.ldtteam.structurize.placement.structure.CreativeStructureHandler;
 import com.ldtteam.structurize.storage.StructurePacks;
 
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
  * Phase 3D Stage 2 — physical layered blueprint (data → world)
@@ -148,6 +153,10 @@ public final class ATLCWallAssemblyLab {
     private static final int HEADROOM = 12;
     /** Flatten margin around the footprint (blocks). */
     private static final int PAD_MARGIN = 2;
+
+    // Remembered by runPlaceMode/runReloadMode so /atlc_wall can teleport the viewer to
+    // wherever the walls actually ended up (findDrySite may nudge the site off SITE_X/SITE_Z).
+    private static BlockPos lastSiteCenter;
 
     /** Room fixture for the data-model comparison (any valid type works — only walls matter). */
     private static final String FIXTURE_ROOM = "atlc:bedroom";
@@ -270,6 +279,7 @@ public final class ATLCWallAssemblyLab {
                 return;
             }
             final int groundY = center.getY() - 1;
+            lastSiteCenter = center;
             LOGGER.info(TAG + " site resolved: center {} groundY={} anchorLocal={} (footprint world x[{}..{}] z[{}..{}] y[{}..{}])",
                     center.toShortString(), groundY, anchorLocal.toShortString(),
                     center.getX() - anchorLocal.getX(), center.getX() - anchorLocal.getX() + SIZE_X - 1,
@@ -337,6 +347,7 @@ public final class ATLCWallAssemblyLab {
             final int cz = Integer.parseInt(parts[1]);
             final int groundY = Integer.parseInt(parts[2]);
             final BlockPos center = new BlockPos(cx, groundY + 1, cz);
+            lastSiteCenter = center;
             LOGGER.info(TAG + " marker says site center {} groundY={} (marker: {})",
                     center.toShortString(), groundY, content);
 
@@ -1171,5 +1182,64 @@ public final class ATLCWallAssemblyLab {
                     + "back to its authored assembly exactly — kill 2 (generator→world→reader) is proven");
         }
         LOGGER.info(TAG + "=== Phase 3D Stage 2 physical layered blueprint run 2 complete ===");
+    }
+
+    // =============================================================================
+    // /atlc_wall — teleport the viewer to the built walls (dev viewing command)
+    // =============================================================================
+
+    /**
+     * Register /atlc_wall (dev command): teleport the player to the three authored wall
+     * segments so they can SEE the physical layered blueprint. The site sits ~1200 blocks
+     * from spawn, so without this the user would have to walk there. Call only inside the
+     * Structurize class-presence guard (see ATLCCore, DEC-050).
+     */
+    public static void registerCommand(final RegisterCommandsEvent event) {
+        event.getDispatcher().register(
+                Commands.literal("atlc_wall")
+                        .executes(ctx -> teleportToWalls(ctx.getSource())));
+        LOGGER.info(TAG + "registered /atlc_wall (teleport to the Phase 3D wall assembly lab)");
+    }
+
+    private static int teleportToWalls(final CommandSourceStack src) {
+        try {
+            if (!(src.getEntity() instanceof final ServerPlayer player)) {
+                src.sendFailure(Component.literal("/atlc_wall must be run by a player."));
+                return 0;
+            }
+            if (lastSiteCenter == null) {
+                src.sendFailure(Component.literal(
+                        "Walls not built yet — enable wallAssemblyLab in the config and load a world first."));
+                return 0;
+            }
+            final ServerLevel level = player.serverLevel();
+            // The wall is a single-z-thick plane at z = center.getZ(), spanning
+            // x [center-8 .. center+7], y [groundY+1 .. groundY+3]. Stand ~6 blocks to the
+            // north (-Z) facing south (+Z) toward the wall for a frontal view of all three
+            // segments. topSolidY finds safe ground at the viewing column; if that column is
+            // underwater, fall back to the flattened pad's north edge.
+            final int vx = lastSiteCenter.getX();
+            int vz = lastSiteCenter.getZ() - 6;
+            int groundY = topSolidY(level, vx, vz);
+            if (groundY < level.getSeaLevel()) {
+                vz = lastSiteCenter.getZ() - 2;
+                groundY = topSolidY(level, vx, vz);
+            }
+            final double dx = lastSiteCenter.getX() - vx;
+            final double dz = lastSiteCenter.getZ() - vz;
+            final float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+            player.teleportTo(level, vx + 0.5, groundY + 2.0, vz + 0.5, yaw, 0.0f);
+            src.sendSuccess(() -> Component.literal(
+                    "Teleported to the Phase 3D wall assembly lab — three multi-layer walls ahead "
+                            + "(modern insulated / renaissance brick / medieval mud). Walk around to inspect them."),
+                    true);
+            LOGGER.info(TAG + "/atlc_wall: teleported {} to the wall lab (center {})",
+                    player.getName().getString(), lastSiteCenter.toShortString());
+            return 1;
+        } catch (final Throwable t) {
+            LOGGER.error(TAG + "/atlc_wall failed", t);
+            src.sendFailure(Component.literal("/atlc_wall failed: " + t));
+            return 0;
+        }
     }
 }
