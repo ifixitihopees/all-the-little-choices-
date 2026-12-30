@@ -9,6 +9,7 @@ import com.allthechoices.core.building.ATLCWearYard;
 import com.allthechoices.core.compat.ATLCCompositeWallSpikeLab;
 import com.allthechoices.core.compat.ATLCThickWallSpikeLab;
 import com.allthechoices.core.compat.ATLCWallAssemblyLab;
+import com.allthechoices.core.compat.ATLCWallSegmentCraftingLab;
 import com.allthechoices.core.item.ATLCBatchLab;
 import com.allthechoices.core.item.ATLCDataComponents;
 import com.allthechoices.core.item.ATLCItems;
@@ -85,6 +86,9 @@ public class ATLCCore {
         // DEC-055 wall-segment lab (docs/07_PHASE_SPECS/phase3d_layered_wall_assembly.md):
         // pure data + registry reads — no MineColonies/Structurize, never halts.
         NeoForge.EVENT_BUS.addListener(this::onServerStartedWallSegmentLab);
+        // Phase 3D Increment 2 wall segment crafting + placement verification lab.
+        // Pure computation, no world writes, never halts, re-run-safe.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedWallSegmentCraftingLab);
         // Phase 3A wear & degradation (docs/07_PHASE_SPECS/phase3a_degradation.md, DEC-041):
         // vanilla-only. The yard listener is registered BEFORE the wear lab — the lab reads
         // the yard's blocks back from the world (kill criterion 6c), so the yard must build first.
@@ -252,6 +256,17 @@ public class ATLCCore {
         if (!Config.WALL_SEGMENT_LAB.get())
             return;
         ATLCWallSegmentLab.run();
+    }
+
+    /**
+     * Phase 3D Increment 2 wall segment crafting + placement verification lab.
+     * Tests craftWallSegment() logic and data component round-trip. Pure computation,
+     * no world writes, never halts, re-run-safe.
+     */
+    private void onServerStartedWallSegmentCraftingLab(final ServerStartedEvent event) {
+        if (!Config.WALL_SEGMENT_CRAFTING_LAB.get())
+            return;
+        ATLCWallSegmentCraftingLab.run(event.getServer().overworld());
     }
 
     /**

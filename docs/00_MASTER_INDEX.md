@@ -1,11 +1,52 @@
+# ⚠️ AI AGENT: READ `AI_AGENT_INSTRUCTIONS.md` IN PROJECT ROOT FIRST ⚠️
+
 # ALL THE LITTLE CHOICES — Project Bible (Master Index)
 Minecraft 1.21.1 NeoForge modpack. Create + Create Aeronautics + MineColonies + custom addons.
 Goal: longer & more enjoyable than GTNH via tech progression + worker/civilization depth, zero-magic realism.
 
 ## How to resume in ANY new chat
-1. Upload/paste this folder (or just this index).
-2. Say: "Continue the All the Little Choices project. Read 00_MASTER_INDEX.md."
-3. Check 05_TASK_TRACKER.md for "next up" items.
+**REQUIRED PROMPT:** Say exactly: 
+> "Continue the All the Little Choices project. Read 00_MASTER_INDEX.md, then check the CURRENT FOCUS section in 05_TASK_TRACKER.md, and tell me what you'll work on next."
+
+**What the AI agent MUST do when resuming (ENFORCED):**
+1. ✅ Read `AI_AGENT_INSTRUCTIONS.md` in project root (if it exists)
+2. ✅ Read this file (00_MASTER_INDEX.md) — especially "Current Phase Status Quick Reference"
+3. ✅ Read 05_TASK_TRACKER.md — find the "CURRENT FOCUS" section at the top
+4. ✅ **State back to user EXACTLY:** "Current focus: [X]. Last completed: [Y]. Next task: [Z]. Shall I proceed?"
+5. ⏸️ **WAIT for user confirmation** before building anything
+6. ❌ If CURRENT FOCUS is missing or unclear → ASK USER immediately, do not guess
+7. ✅ **UPDATE CURRENT FOCUS** in 05_TASK_TRACKER.md with current state before ANY work session starts
+
+**Failure to follow this protocol = broken handoff. The next session will be confused.**
+
+## Quick Start Commands
+```bash
+# Build the mod
+JAVA_HOME=~/.local/opt/amazon-corretto-21.0.13.1.2-linux-x64 ./gradlew build
+
+# Run headless server (for testing)
+JAVA_HOME=~/.local/opt/amazon-corretto-21.0.13.1.2-linux-x64 ./gradlew runServer
+
+# Fresh world test (delete world, reset lab flags in runs/server/config/atlc_core-common.toml)
+rm -rf runs/server/world/
+
+# Check CI status after push
+git log --oneline -5  # then check github.com/ifixitihopees/all-the-little-choices-/actions
+```
+
+## Current Phase Status Quick Reference
+- **Phase 1** (Quality Slice): ✅ COMPLETE
+- **Phase 1b** (Live Citizen Bridge): ✅ COMPLETE  
+- **Phase 2A** (Status Cascade): ✅ COMPLETE
+- **Phase 2B** (Batch Quality): ✅ COMPLETE
+- **Phase 3A** (Degradation): ✅ COMPLETE
+- **Phase 3B** (Architect's Table): ✅ COMPLETE (except 3C repair economy)
+- **Phase 3D** (Physical Layered Walls): 🔄 IN PROGRESS
+  - Stage 0: ✅ Composite block proven (DO doesn't exist, custom block built)
+  - Stage 1: ✅ Wall reader framework
+  - Stage 2: ✅ Physical layered blueprint + material-aware rendering
+  - **Stage 3: ⏳ NEXT — Batch-quality ledger**
+  - Stage 4: Pending (inspector + insulation gap)
 
 ## CURRENT STATE (updated 2026-12-29, PHASE 3B COMPLETE (31/31, DEC-051); **PHASE 3D "Physical Layered Wall Assembly" — STAGE 0 SPIKE COMPLETE + PUSHED (1912eae spike, 4e65842 engine-bug fix): DO composite block PROVEN NOT TO EXIST in any 1.21.1 DO release → spec's pre-armed fallback fired; true multi-block wall runtime-proven — RUN 1 (place, fresh world) PASS 10/10 + RUN 2 (save/load, fresh JVM) PASS 3/3; engine first-cell bug found + fixed (StructurePlacer progress must start at NULL_POS); **DEC-053 LOCKED: D1 revisited = (a') ATLC's OWN composite wall block (block + BlockEntity layer stack; 1 physical block / multi-layer data; per-layer degradation native; pure multi-block rejected as primary — "would look silly" + eats floor space, kept for large-build deco; DO fork rejected); angles/slopes + concrete-pouring captured as committed follow-ons; animations parked; STAGE 0b spike COMPLETE + PUSHED 2026-12-28: ATLC's own composite wall block + BE layer stack runtime-proven — RUN 1 place PASS 10/10 (16/16 world==blueprint, 0 orphans, BEs auto-minted 16/16 via EntityBlock path, no explicit mint needed) + RUN 2 save/load PASS 4/4 (16/16 BE layer stacks survive restart, exact field-by-field) → DEC-053 D1 (a') physically persistent; Stage 1 wall-reader COMPLETE + PROVEN 2026-12-29 — expandable wall-reader framework runtime-proven: `ATLCWallReaderRegistry` [composite BE reader (primary) + voxel-scan fallback], RUN 1 (place, fresh world) PASS 12/12 + RUN 2 (save/load, fresh JVM) PASS 4/4; R/U == data model BIT-EXACT (Δ=0.000e+00); voxel reader rebuilt Wall A's exact 7-layer stack from loose blocks; data-only extension proof (addMaterial + fresh index: andesite maps); D2/D3/D4 stay locked (DEC-052); **STAGE 2 physical layered blueprint COMPLETE + PROVEN 2026-12-29 (kill 2: generator→world→reader): authored multi-layer wall assemblies (`stage2_sample.json`, catalog ids + DEC-054 roles: modern_insulated/renaissance_brick/medieval_mud) synthesized into a structure pack + placed via the blueprint→StructurePlacer pipeline + per-cell BE layer stacks stamped (`ATLCWallAssemblyLab`) — RUN 1 (place, fresh world) PASS 25/25 (36/36 world==blueprint, 0 orphans, BEs auto-minted 36/36, KILL2 all 3 segments R/U == data model bit-exact Δ=0.0) + RUN 2 (save/load, fresh JVM) PASS 19/19 (36/36 BE layer stacks survive restart exact field-by-field, reader re-scans each segment to its authored assembly exactly); **DEC-055 WALL-SEGMENT FOUNDATION COMPLETE + PUSHED 2026-12-29 (5d4a5b1): walls = player-chosen frame(structure)→insulation→cladding from ANY catalog block ("as flexible as possable... quality of the material and how it was made matters") — `WallLayer` gains additive nullable `role` (4 DEC-054 roles; 2/3-arg ctors unchanged), new pure-data `ATLCWallSegment` spec (immutable outside→inside stack + Builder, delegates to existing QualityMath/wear constants — nothing reimplemented), materials.json 12→24 across the roles; material quality AND workmanship both matter (master-90 vs apprentice-20: wear 0.355 vs 0.705/day, roomQ 62 vs 41); new pure-data `ATLCWallSegmentLab` (config `wallSegmentLab`, never halts) PROVEN on dedicated server — WALL SEGMENT PASS 11/11 (AIR-killer 24/24, insulation delta R=24.33, backward compat, data-only extension); structural-axis scoring PARKED (roles represented, not scored); Architect's-Table segment path FIRST, in-world hand assembly SECOND**; **INCREMENT 1 MATERIAL-AWARE RENDERING COMPLETE + PROVEN 2026-12-29 (DEC-056): composite wall blockstate carries `exterior` enum property driven from BE layer[0] — one physical block renders per-material (gray_concrete/bricks/mud_bricks) while BE owns full layer stack; RUN 1 place PASS 25/25 + RUN 2 save/load 18/19 (expected mismatch: blueprint has default, world correctly has gray_concrete from BE); all critical checks pass (36/36 BE stacks survive exact, reader R/U bit-exact all 3 segments)**; NEXT = Stage 3 (batch-quality ledger D2-i — master vs apprentice walls diverge in reconstructed room quality) + Architect's-Table segment item**); Phases 1/1b/2A/2B/3A/3B complete)
 - **PHASE 3B SPEC v2 LOCKED + BUILD STARTING (DEC-045, 2026-12-27):** user directives decoded + locked — **ambition over speed** working principle ("far more time getting a more complex system than less time getting something quick up") · keep both cutter+Table (D1) · build directly, NO spike — api-clean custom crafter (D2, "rewriting domum ornamentum" = rebuild the automation system not DO's blocks) · repair economy deferred to 3C (D3) · try existing DO recipes/blocks as catalog first, NO wholesale DO rewrite — user reports DO blocks buggy in their play → reuse-then-replace-per-piece + Stage 0 in-world DO sanity check (D4) · **layered-blocks direction:** Table produces the layered components (shingles, framing, insulation); physical multi-layer wall assembly (DEC-037 §2) = next milestone (flagged interpretation, user can correct). Spec: `docs/07_PHASE_SPECS/phase3b_architects_table.md` (v2; kill criteria 1-8, Stages 0-4). **Stage 0 DONE 2026-12-27: `ATLCDOBlockSanityLab` DO BLOCK SANITY PASS 44/44** — 12 DO families registered/item-form/blockstate-valid, 7-family in-world round-trip green, **cutter-output catalog 42/42 resolve, 0 gaps** (D4 catalog clean server-side; caveat: client rendering bugs need the dev client at kill criterion 6). **Stage 1 DONE 2026-12-27: `ATLCArchitectsTableLab` ARCHITECTS TABLE STAGE 1 PASS 17/17** (first run, zero errors; regression same run BATCH 9/9 + DO RECON 14/14 + DO SANITY 44/44 + QUALITY 14/14 + WEAR 10/10) — api-clean custom crafter BUILT + runtime-proven: `ATLCArchitectsTableWorkLogic` (reads the 80 DO cutter recipes as data, matches OR-slot inputs, consumes→produces `fancy_door x2` + negative case), `ATLCArchitectsTableJob` (direct api `IJob` impl — engine ticks it via the interface, core casts instanceof-guarded, DEC-013-clean), `ATLCArchitectsTableAI` (api `ITickingStateAI`, entity-free, 20 ticks counted), hut block/item + BuildingEntry + crafter module producer + `ATLCJobs` (JOBS DeferredRegister; gotcha: JobEntry.Builder requires jobViewProducer too — `DefaultJobView::new`). Bonus chain proven: real citizen → engine `setJob` → custom AI → NBT round-trip. **Next = Stage 2 visible labor** (walk-to-table + shape-over-time AI states, blueprint asset, dev-client check = kill criterion 6).
@@ -34,6 +75,34 @@ Goal: longer & more enjoyable than GTNH via tech progression + worker/civilizati
 - **NEXT P0 (first thing in a new chat):** generator runtime chain — design→physical block mapping (DO shingles top candidate) so `atlc:` design tokens stop mapping to AIR. **Known blocker:** design-layer `atlc:*` materials are unregistered → the real reader maps them to AIR; a design→physical block mapping in the flatten step is required first (DO shingles top candidate; DEC-032 shipped stair-skin analogs for roof slopes, but roof *masses* + walls still use `atlc:` design tokens). Then: (a) in-world placement test — builder AI placing the hut (needs colony-creation recon; `ATLCGrowthLab.java` is the working reference for colony creation + building registration).
 - Open decisions/brainstorm reviews: see 05_TASK_TRACKER.md NEXT UP (doc 14 Mothership/lived-in-world captured; 10/11/12 awaiting user review)
 
+## Phase Spec Quick Links
+**Current work:** `docs/07_PHASE_SPECS/phase3d_layered_wall_assembly.md`
+
+All phase specs live in `docs/07_PHASE_SPECS/`:
+- phase1_quality_slice.md — Foundation quality system
+- phase1b_live_citizen_bridge.md — Connect to MineColonies citizens  
+- phase2a_status_cascade.md — Colony/nation status aggregation
+- phase2b_batch_quality.md — Worker skill + tools → batch quality
+- phase3a_degradation.md — Wear and tear over time
+- phase3b_architects_table.md — Custom building + api-clean crafter
+- **phase3d_layered_wall_assembly.md** — Physical multi-layer walls (CURRENT)
+
+Each spec has: kill criteria, stage breakdown, API recon results, runtime proof requirements.
+
+## Troubleshooting Quick Reference
+**Before debugging anything:** Check `docs/COMMON_GOTCHAS.md` for known issues and solutions.
+
+Common categories covered:
+- MineColonies / Structurize API quirks
+- Domum Ornamentum limitations  
+- Registry & block registration gotchas
+- Particle types in 1.21.1
+- Random number generation pitfalls
+- Build & runtime environment issues
+- Blueprint & structure pack conventions
+- Data persistence patterns
+- Performance benchmarks
+
 ## File map
 - 01_GDD.md — Core vision & pillars (the design doc, cleaned)
 - 02_MOD_LIST.md — Every mod: role, dependency, compatibility status
@@ -57,3 +126,50 @@ Goal: longer & more enjoyable than GTNH via tech progression + worker/civilizati
 - Any new decision goes into 04_DECISION_LOG.md same day.
 - Any discovered incompatibility goes into 02_MOD_LIST.md status column + 07_RISK_REGISTER.md.
 - Work in small increments: one era spec, one addon spec, one task per session.
+
+## MANDATORY WORKFLOW RULES (AI agents must follow these)
+
+### At the START of every session:
+1. **Read CURRENT FOCUS** from 05_TASK_TRACKER.md (top section)
+2. **State back to user:** "Current focus: [X]. Last completed: [Y]. Next task: [Z]. Shall I proceed?"
+3. **Wait for confirmation** before building anything
+4. If CURRENT FOCUS is missing/unclear → ASK USER, do not guess
+5. **IMMEDIATELY UPDATE CURRENT FOCUS** with current state (timestamp + what you're about to work on)
+6. **If any code edits were made in the previous session that haven't been compiled/tested:** rebuild and verify BEFORE starting new work
+
+### At the END of every session:
+1. Update CURRENT STATE in this file with timestamp + what completed
+2. Add session log to 05_TASK_TRACKER.md using SESSION_LOG_TEMPLATE.md format
+3. Update "CURRENT FOCUS" section in 05_TASK_TRACKER.md for next session
+4. **Update the "Currently working on:" line with EXACT current state** (not generic progress)
+5. **Document any blockers, unverified fixes, or known issues in CURRENT FOCUS**
+6. Commit + push with message: `[PHASE X.Y] Brief description`
+7. Verify CI goes green (if code changed)
+
+### When debugging:
+1. **Check COMMON_GOTCHAS.md FIRST** before any deep investigation
+2. If you discover a new gotcha → add it to COMMON_GOTCHAS.md immediately
+3. Reference the gotchas doc in your explanation to user
+
+### Documentation updates are MANDATORY:
+- New decision? → 04_DECISION_LOG.md same day
+- New incompatibility? → 02_MOD_LIST.md + 07_RISK_REGISTER.md
+- New technical pitfall? → COMMON_GOTCHAS.md
+- Session complete? → Session log in 05_TASK_TRACKER.md
+
+## Session Handoff Protocol (NEW - for easier resumption)
+**At the end of each work session:**
+1. Update CURRENT STATE with timestamp + what completed
+2. Add a session log entry to 05_TASK_TRACKER.md using the template in `docs/SESSION_LOG_TEMPLATE.md`
+3. Commit + push with message format: `[PHASE X.Y] Brief description`
+4. CI should go green before ending session (if code changed)
+5. **CRITICAL:** Update "Currently working on:" and "Next immediate task:" lines with SPECIFIC state
+6. **CRITICAL:** Document any uncompiled/untested edits in the checklist with ⚠️ UNVERIFIED marker
+
+**At the start of each new session:**
+1. Read CURRENT STATE section above
+2. Check "CURRENT FOCUS" section at top of 05_TASK_TRACKER.md
+3. **Look for ⚠️ UNVERIFIED markers** — these indicate work that needs immediate testing
+4. If blocked on a decision, ask user immediately before building
+5. Reference the specific phase spec file for detailed context
+6. **If previous session left untested code:** rebuild and test FIRST before new work

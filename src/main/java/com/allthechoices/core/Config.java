@@ -81,6 +81,10 @@ public class Config {
             .comment("[DEV] Run the DEC-055 wall-segment verification lab at server start (docs/07_PHASE_SPECS/phase3d_layered_wall_assembly.md). Pure data — never halts. Set false for production.")
             .define("wallSegmentLab", true);
 
+    public static final ModConfigSpec.BooleanValue WALL_SEGMENT_CRAFTING_LAB = BUILDER
+            .comment("[DEV] Phase 3D Increment 2 wall segment crafting + placement verification lab. Tests craftWallSegment() and data component round-trip. Pure computation — never halts. Set false for production.")
+            .define("wallSegmentCraftingLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

@@ -1,13 +1,23 @@
 package com.allthechoices.core.building;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+import com.allthechoices.core.item.ATLCWallSegmentItem;
+import com.allthechoices.core.quality.ATLCCatalogs;
+import com.allthechoices.core.quality.ATLCMaterial;
+import com.allthechoices.core.quality.ATLCRoomInstance;
 import com.minecolonies.api.crafting.IGenericRecipe;
 import com.minecolonies.api.crafting.ModCraftingTypes;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.core.Registry;
 
 /**
  * Phase 3B Stage 1 (docs/07_PHASE_SPECS/phase3b_architects_table.md §Stage 1,
@@ -128,6 +138,130 @@ public final class ATLCArchitectsTableWorkLogic {
             needed -= take;
         }
         return needed == 0;
+    }
+
+    /**
+     * Phase 3D Increment 2: Craft a wall segment from role-components.
+     * Takes structure + insulation + cladding blocks and produces a wall_segment item
+     * with the layer stack stamped via data component.
+     *
+     * @param available List of input stacks (mutated in place — consumed on success)
+     * @param catalogs The material catalogs for resolving block IDs to materials
+     * @param batchQuality Batch quality to stamp on all layers (null = use per-layer defaults)
+     * @return Wall segment ItemStack with layer data, or null if inputs don't match a valid recipe
+     */
+    public static ItemStack craftWallSegment(final List<ItemStack> available, 
+                                              final ATLCCatalogs catalogs,
+                                              final Double batchQuality) {
+        // Step 1: Identify which materials are present by matching physical blocks
+        Map<String, ATLCMaterial> foundMaterials = new LinkedHashMap<>();
+        for (final ItemStack stack : available) {
+            if (!(stack.getItem() instanceof BlockItem blockItem)) continue;
+            
+            String blockId = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(blockItem.getBlock()).toString();
+            // Find material that maps to this physical block
+            for (ATLCMaterial material : catalogs.materials().values()) {
+                if (material.physicalBlock().equals(blockId)) {
+                    foundMaterials.put(material.id(), material);
+                    break;
+                }
+            }
+        }
+        
+        // Step 2: Check if we have at least one of each role type
+        boolean hasStructure = false;
+        boolean hasInsulation = false; 
+        boolean hasCladding = false;
+        
+        for (ATLCMaterial material : foundMaterials.values()) {
+            String category = material.category();
+            if ("wall".equals(category) && material.durability() >= 50) {
+                hasStructure = true;
+            } else if ("insulation".equals(category)) {
+                hasInsulation = true; 
+            } else if ("wall".equals(category)) {
+                hasCladding = true;
+            }
+        }
+        
+        // Need at least structure + one other layer type
+        if (!hasStructure || !(hasInsulation || hasCladding)) {
+            return null;
+        }
+        
+        // Step 3: Build the wall segment layers (structure -> insulation/cladding)
+        List<ATLCRoomInstance.WallLayer> layers = new ArrayList<>();
+        
+        // Add structure layer(s) first
+        for (Map.Entry<String, ATLCMaterial> entry : foundMaterials.entrySet()) {
+            ATLCMaterial material = entry.getValue();
+            if ("wall".equals(material.category()) && material.durability() >= 50) {
+                layers.add(new ATLCRoomInstance.WallLayer(
+                    material.id(), 
+                    1.0, // thickness default
+                    batchQuality,
+                    "structure"
+                ));
+            }
+        }
+        
+        // Add insulation if present
+        for (Map.Entry<String, ATLCMaterial> entry : foundMaterials.entrySet()) {
+            ATLCMaterial material = entry.getValue();
+            if ("insulation".equals(material.category())) {
+                layers.add(new ATLCRoomInstance.WallLayer(
+                    material.id(), 
+                    1.0,
+                    batchQuality,
+                    "insulation"
+                ));
+            }
+        }
+        
+        // Add cladding if present
+        for (Map.Entry<String, ATLCMaterial> entry : foundMaterials.entrySet()) {
+            ATLCMaterial material = entry.getValue();
+            if ("wall".equals(material.category()) && material.durability() < 50) {
+                layers.add(new ATLCRoomInstance.WallLayer(
+                    material.id(), 
+                    1.0,
+                    batchQuality,
+                    "exterior_finish"
+                ));
+            }
+        }
+        
+        // Step 4: Create the segment item
+        if (layers.isEmpty()) {
+            return null;
+        }
+        
+        ItemStack segment = ATLCWallSegmentItem.createSegment(layers, batchQuality != null ? batchQuality : 50.0);
+        
+        // Step 5: Consume the input blocks (match by item type from available list)
+        for (Map.Entry<String, ATLCMaterial> entry : foundMaterials.entrySet()) {
+            ATLCMaterial material = entry.getValue();
+            ResourceLocation blockRes = ResourceLocation.tryParse(material.physicalBlock());
+            if (blockRes != null) {
+                net.minecraft.world.level.block.Block block = 
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(blockRes);
+                if (block != null && block.asItem() != net.minecraft.world.item.Items.AIR) {
+                    // Find and consume matching stacks from available
+                    for (int i = 0; i < available.size(); i++) {
+                        ItemStack stack = available.get(i);
+                        if (stack.getItem() == block.asItem()) {
+                            stack.shrink(1);
+                            if (stack.isEmpty()) {
+                                available.remove(i);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        
+        return segment;
     }
 
     private ATLCArchitectsTableWorkLogic() {

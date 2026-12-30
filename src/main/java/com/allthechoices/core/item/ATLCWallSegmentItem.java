@@ -1,13 +1,24 @@
 package com.allthechoices.core.item;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import com.allthechoices.core.building.ATLCCompositeBlocks;
+import com.allthechoices.core.building.ATLCCompositeWallBE;
 import com.allthechoices.core.quality.ATLCCatalogs;
 import com.allthechoices.core.quality.ATLCRoomInstance;
 import com.allthechoices.core.quality.ATLCWallSegment;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * DEC-055 increment 2: a craftable wall segment item that carries the full layer stack
@@ -22,6 +33,58 @@ public class ATLCWallSegmentItem extends Item {
 
     public ATLCWallSegmentItem(Properties properties) {
         super(properties);
+    }
+
+    /**
+     * Phase 3D Increment 2: Placement handler — right-click with wall segment item.
+     * Reads the layer stack from data component, stamps composite block BE at target position.
+     */
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return InteractionResultHolder.pass(held);
+        }
+        
+        // Use proper server-side raycast to find target position
+        net.minecraft.world.phys.HitResult hitResult = player.pick(5.0, 1.0f, false);
+        if (hitResult.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            return InteractionResultHolder.fail(held);
+        }
+        
+        BlockHitResult blockHit = (BlockHitResult) hitResult;
+        BlockPos placePos = blockHit.getBlockPos().relative(blockHit.getDirection());
+        
+        // Read segment data from the item
+        ATLCWallSegment segment = readSegment(held, ATLCCatalogs.loadFromJar());
+        if (segment == null) {
+            return InteractionResultHolder.fail(held);
+        }
+        
+        // Place composite wall block
+        if (!serverLevel.setBlockAndUpdate(placePos, ATLCCompositeBlocks.COMPOSITE_WALL.get().defaultBlockState())) {
+            return InteractionResultHolder.fail(held);
+        }
+        
+        // Stamp the BE with layer stack
+        if (serverLevel.getBlockEntity(placePos) instanceof ATLCCompositeWallBE be) {
+            List<ATLCCompositeWallBE.Layer> layers = new ArrayList<>();
+            for (ATLCRoomInstance.WallLayer wallLayer : segment.layers()) {
+                layers.add(new ATLCCompositeWallBE.Layer(
+                    wallLayer.materialId(),
+                    1, // thickness as int (each layer is 1 block thick)
+                    1.0f, // initial integrity
+                    wallLayer.batchQuality() != null ? wallLayer.batchQuality().floatValue() : 50.0f
+                ));
+            }
+            be.setLayers(layers);
+        }
+        
+        // Consume one segment item
+        held.shrink(1);
+        
+        return InteractionResultHolder.success(held);
     }
 
     /** Create a segment item carrying the given layer stack. */
