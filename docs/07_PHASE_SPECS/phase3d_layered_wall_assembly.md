@@ -139,6 +139,88 @@ damages independently (feeds 3C's condition binding later). Mechanism to be
   immediately (bigger payoff, bigger blast radius — next milestone after the
   yard is green). **DECIDED (i) — user: "and yes to d4".**
 
+## Wall composition — DEC-054 (LOCKED 2026-12-29; design depth added, Stage 2 unaffected)
+
+**4 roles** (rename of DEC-052/053's "frame" → **structure/core** — the
+load-bearing part isn't always a frame: logs/steel/concrete/stone all qualify):
+**structure/core · insulation · exterior cladding · interior finish.** 3 of 4 are
+already producible via the Architect's Table (doc 18: FRAMING_STRUCTURE=16,
+WALL_INTERIOR_FINISH=19, MASONRY_STOCK=4; INSULATION=0 = the era-2 gap Stage 4
+closes).
+
+**3 axes** — every wall gets three independent scores, set by how it was built:
+
+1. **Thermal R/U** — layer stack, insulation-dominated (existing math, R=Σt/k).
+2. **Structural support/span** — structure type + pillars/buttresses + corners +
+   fills + foundation → stress → degradation/collapse risk (ties into 3A wear
+   tiers + the 3C repair economy).
+3. **Durability** — per-layer weathering at per-role rates: structure slow /
+   catastrophic; insulation near-never but permanent R-loss when wet; exterior
+   fast / visible; interior slowest / cosmetic. This role-maps DEC-052's
+   per-layer-degradation hard requirement.
+
+**Hand-placement = wall-segment ITEM (Option A, confirmed).** Craft/assemble a
+segment at the Architect's Table from the 4 role-components; the item carries the
+full layer stack + per-layer batch quality (DEC-043 data-component machinery);
+placing it stamps the composite block with what went in. Machine-drivable per D3.
+Per-layer surgery (repairing individual layers later) = a natural extension, not
+a rebuild.
+
+**Construction-method menu** (no single best — era/climate/labor/budget decide):
+log cabin (whole logs, notch+peg, **chinking = the cabin's insulation/air-seal**)
+· rough frame + daub/wattle infill (cheap, era-1, drafty) · milled frame +
+insulation (sawmill; milled-vs-rough-hewn tradeoff) · stone/rubble + core ·
+cinder block + grout pour · **ICF pour** (foam forms + poured concrete core +
+siding/veneer exterior + drywall interior — user: ICF "should probly still have
+siding") · modern frame + board (best R/U).
+
+**Pouring mechanic** (DEC-053 follow-on, concretized): era-gated mix→pour→cure,
+Create-compatible; covers ICF cores, cinder-block grout, daub infill, and the
+foundation/footing tie-in.
+
+**Timber size = bounded catalog classes** (light/standard/heavy + whole-log; NOT
+true variable dimensions — blockstate explosion), each with structural capacity +
+material cost + a sliver of thermal.
+
+**Pillars/buttresses = protruding EXTRA blocks** (the envelope stays 1 block per
+DEC-053): they add structural support (span reduction, radius ~3-4 blocks) +
+thermal mass, with an optional small thermal-bridge penalty.
+
+**Interior walls = role tag** (exterior/envelope vs interior/partition vs party):
+no R/U contribution, but their finish feeds room quality and they act as span
+reducers.
+
+**Windows = opening cells:** the generator carves spans; a window block = frame +
+glazing; era-gated glazing progression (shutter → casement → plate → double →
+low-E); shutters/curtains = night R-restoring treatments; batch quality rides
+glazing+frame. A "window between two blocks" is the window IS the cell between
+wall segments.
+
+**Committed-LATER (logged, NOT blocking Stage 2):**
+
+- (a) **Joinery sub-system** — steel: weld (fast/strong/permanent, era-gated
+  gear+skill) vs bolt (slower/serviceable) vs rivet; logs: notch/peg/chink.
+  Feeds the structural axis + visible labor (DEC-037) + D3 machine fabrication
+  (factory makes the members, the builder joins them on site).
+- (b) **Skeleton-first exposed-frame construction mode** — posts/beams first,
+  panels infill between (user: "frame first and then the walls... go in between
+  the frame") vs panel mode (Stage 2 uses panel mode); same 4-role data.
+- (c) **Thin interior partitions** — pane-style sub-block variant,
+  voxel-grid-constrained; later shape-variant work.
+- (d) **Comfort arc** — era-gated late-game (existing "heat deepening / per-floor
+  zones" roadmap slot): per-room temperature sim + sound transfer (interior-wall
+  acoustic = mass + decoupling; matters with Create machines / dense colonies).
+  The wall system builds the INPUTS now; the simulation comes later.
+
+**Voxel-grid honesty:** envelope = 1 block; thermal thickness = data;
+protrusions = extras; mesh-deformation is the wrong tool for blocks → reserved
+for the entity side (vehicle realism arc, now in the tracker backlog).
+
+**Stage 2 is unaffected** — the generator authors real multi-layer assemblies
+and the blueprint pipeline places composite segments with stamped BE stacks; the
+composition above is design depth that rides the same data model (the reader
+proves R/U == data model bit-exact either way).
+
 ## Stages (each proves one thing before the next)
 
 ### Stage 0 — composite-block spike (go/no-go input; re-scoped by DEC-052 D1) — **DONE 2026-12-28, fallback fired**
