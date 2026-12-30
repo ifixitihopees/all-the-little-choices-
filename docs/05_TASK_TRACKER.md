@@ -9,8 +9,8 @@
 
 ---
 
-## CURRENT FOCUS (2026-12-30, UPDATED 18:15)
-**Phase 3D Stage 3: Batch-Quality Ledger Integration — LAB PASSING 10/10 ✅**
+## CURRENT FOCUS (2026-12-30, UPDATED 22:45)
+**Phase 3D Stage 4: Inspector + Insulation Gap Closure — IN PROGRESS**
 
 ### Progress Checklist (Update as you go!)
 - [x] Increment 1: Material-Aware Rendering — COMPLETE (DEC-056, commit a29691e)
@@ -34,13 +34,21 @@
 - [x] Replace placeholder raycast in ATLCWallSegmentItem.use() with proper server-side trace ← COMPLETE ✅
   - [x] Fixed lines 50-52: replaced incorrect lookAngle+offset with proper `player.pick(5.0, 1.0f, false)` raycast
   - [x] Now uses vanilla HitResult.Type.BLOCK check + BlockHitResult cast for safe placement
-- [ ] Commit uncommitted ledger work (ATLCWallLedgerEntry.java + ATLCStatusStore.java)
+- [x] Replace placeholder raycast in ATLCWallSegmentItem.use() with proper server-side trace ← COMPLETE ✅
+  - [x] Fixed lines 50-52: replaced incorrect lookAngle+offset with proper `player.pick(5.0, 1.0f, false)` raycast
+  - [x] Now uses vanilla HitResult.Type.BLOCK check + BlockHitResult cast for safe placement
+- [x] **Stage 4: Inspector + Close Insulation Gap** ← COMPLETE ✅
+  - [x] Create insulation_board_cutter.json recipe (data-only, DO cutter schema)
+  - [x] Wire era gate into ATLCArchitectsTableWorkLogic (reject over-era recipes)
+  - [x] Refactor inspector command to expose pure describe helper (delegate R/U to ATLCWallReaderRegistry)
+  - [x] Create Stage 4 lab: test inspector legibility + insulation recipe crafting at era 2/rejected era 1
+  - [x] Runtime test on fresh world — **PASS 3/3** ✅
 - [ ] Update COMMON_GOTCHAS.md if any new issues found
 - [ ] Commit + push all changes
 
-**Last completed:** Phase 3D Stage 3 batch-quality ledger integration lab built and passing 10/10 checks
-**Currently working on:** Session complete — Stage 3 proven
-**Next immediate task:** Proceed to Stage 4 (inspector + close insulation gap) OR manual in-world testing of placement handler
+**Last completed:** Phase 3D Stage 4 inspector + insulation gap closure — PASS 3/3 on fresh world
+**Currently working on:** Session complete — Stage 4 proven
+**Next immediate task:** Commit + push, or proceed to next milestone
 
 ---
 

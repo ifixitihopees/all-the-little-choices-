@@ -89,6 +89,14 @@ public class Config {
             .comment("[DEV] Phase 3D Stage 3 wall batch-quality ledger integration lab. Tests master vs apprentice divergence, persistence, and backward compatibility. Pure computation — never halts. Set false for production.")
             .define("wallLedgerIntegrationLab", true);
 
+    public static final ModConfigSpec.BooleanValue WALL_INSPECTOR = BUILDER
+            .comment("[DEV] Phase 3D Stage 4 wall inspector command (/atlc_inspect_wall). Shows detailed wall layer information, R/U values, batch quality, and condition. Set false for production.")
+            .define("wallInspector", true);
+
+    public static final ModConfigSpec.BooleanValue WALL_STAGE4_LAB = BUILDER
+            .comment("[DEV] Phase 3D Stage 4 lab: inspector legibility + insulation recipe era-gate. Pure computation — never halts. Set false for production.")
+            .define("wallStage4Lab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

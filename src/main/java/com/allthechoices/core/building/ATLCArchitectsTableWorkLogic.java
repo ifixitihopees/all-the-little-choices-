@@ -58,6 +58,34 @@ public final class ATLCArchitectsTableWorkLogic {
         return null;
     }
 
+    /**
+     * First cutter recipe whose inputs are fully satisfied by {@code available} AND whose output
+     * is era-legal for the given era. Era-gate: if a recipe's output block maps to a catalog material
+     * with era_min > current era, that recipe is rejected (DEC-043 pattern).
+     *
+     * @param available Input stacks to match against recipes
+     * @param level Server level for recipe lookup
+     * @param catalogs Material catalogs for resolving output blocks to materials
+     * @param era Current era (recipes producing over-era materials are skipped)
+     * @return First era-legal, satisfiable recipe, or null if none found
+     */
+    public static IGenericRecipe findRecipeFor(final List<ItemStack> available, 
+                                              final ServerLevel level,
+                                              final ATLCCatalogs catalogs,
+                                              final int era) {
+        for (final IGenericRecipe recipe : cutterRecipes(level)) {
+            if (!canRun(recipe, available)) {
+                continue;
+            }
+            // Era-gate: check if the output block maps to an over-era material
+            if (!isEraLegal(recipe, catalogs, era)) {
+                continue;
+            }
+            return recipe;
+        }
+        return null;
+    }
+
     /** True when every input slot of {@code recipe} can be fully satisfied by {@code available}. */
     public static boolean canRun(final IGenericRecipe recipe, final List<ItemStack> available) {
         for (final List<ItemStack> slot : recipe.getInputs()) {
@@ -75,6 +103,42 @@ public final class ATLCArchitectsTableWorkLogic {
                 return false;
             }
         }
+        return true;
+    }
+
+    /**
+     * Check if a recipe's output is era-legal for the given era.
+     * If the output block maps to a catalog material with era_min > current era, this returns false.
+     *
+     * @param recipe The cutter recipe to check
+     * @param catalogs Material catalogs for resolving output blocks to materials
+     * @param era Current era
+     * @return true if the recipe's output is era-legal (or no material mapping exists), false otherwise
+     */
+    private static boolean isEraLegal(final IGenericRecipe recipe, 
+                                      final ATLCCatalogs catalogs,
+                                      final int era) {
+        // Get the primary output stack
+        ItemStack output = recipe.getPrimaryOutput();
+        if (!(output.getItem() instanceof BlockItem blockItem)) {
+            return true; // Not a block output — no era gate applies
+        }
+        
+        // Resolve the block ID to a material
+        String blockId = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(blockItem.getBlock()).toString();
+        
+        // Check if this block maps to any catalog material
+        for (ATLCMaterial material : catalogs.materials().values()) {
+            if (material.physicalBlock().equals(blockId)) {
+                // Found a matching material — check its era_min
+                if (material.eraMin() > era) {
+                    return false; // Over-era material, reject this recipe
+                }
+                break;
+            }
+        }
+        
+        // No material mapping found or era is legal — allow the recipe
         return true;
     }
 

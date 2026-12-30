@@ -11,6 +11,8 @@ import com.allthechoices.core.compat.ATLCThickWallSpikeLab;
 import com.allthechoices.core.compat.ATLCWallAssemblyLab;
 import com.allthechoices.core.compat.ATLCWallLedgerIntegrationLab;
 import com.allthechoices.core.compat.ATLCWallSegmentCraftingLab;
+import com.allthechoices.core.compat.ATLCWallStage4Lab;
+import com.allthechoices.core.ATLCWallInspectorCommand;
 import com.allthechoices.core.item.ATLCBatchLab;
 import com.allthechoices.core.item.ATLCDataComponents;
 import com.allthechoices.core.item.ATLCItems;
@@ -93,6 +95,9 @@ public class ATLCCore {
         // Phase 3D Stage 3 wall batch-quality ledger integration lab.
         // Tests master vs apprentice divergence, persistence, and backward compatibility.
         NeoForge.EVENT_BUS.addListener(this::onServerStartedWallLedgerIntegrationLab);
+        // Phase 3D Stage 4 lab: inspector legibility + insulation recipe era-gate.
+        // Pure computation, never halts, re-run-safe.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedWallStage4Lab);
         // Phase 3A wear & degradation (docs/07_PHASE_SPECS/phase3a_degradation.md, DEC-041):
         // vanilla-only. The yard listener is registered BEFORE the wear lab — the lab reads
         // the yard's blocks back from the world (kill criterion 6c), so the yard must build first.
@@ -100,6 +105,8 @@ public class ATLCCore {
         NeoForge.EVENT_BUS.addListener(this::onServerStartedWearLab);
         NeoForge.EVENT_BUS.addListener(this::onServerTickWearYard);
         NeoForge.EVENT_BUS.addListener(ATLCWearCommand::register);
+        // Phase 3D Stage 4 wall inspector command.
+        NeoForge.EVENT_BUS.addListener(ATLCWallInspectorCommand::register);
         // Phase 3B DO cutter runtime recon (docs/17_PHASE3B_CUTTER_RECON.md, DEC-038):
         // MineColonies + domum_ornamentum-touching — only class-loaded inside the guards.
         NeoForge.EVENT_BUS.addListener(this::onServerStartedDOReconLab);
@@ -282,6 +289,18 @@ public class ATLCCore {
         if (!Config.WALL_LEDGER_INTEGRATION_LAB.get())
             return;
         ATLCWallLedgerIntegrationLab.run(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 3D Stage 4 lab: inspector legibility + insulation recipe era-gate.
+     * Tests that the wall inspector produces readable output on both demo walls,
+     * and that the insulation_board material is era-gated (rejected at era 1, accepted at era 2).
+     * Pure computation, never halts, re-run-safe.
+     */
+    private void onServerStartedWallStage4Lab(final ServerStartedEvent event) {
+        if (!Config.WALL_STAGE4_LAB.get())
+            return;
+        ATLCWallStage4Lab.run(event.getServer().overworld());
     }
 
     /**
