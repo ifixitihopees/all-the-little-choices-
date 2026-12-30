@@ -6,6 +6,8 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
+import net.minecraft.core.BlockPos;
+
 import com.allthechoices.core.quality.ATLCCitizenStats;
 import com.allthechoices.core.quality.ATLCRoomWear;
 
@@ -44,13 +46,17 @@ public final class ATLCStatusStore {
     public static final String NBT_STATS = "stats";
     /** Phase 3A (DEC-041): per-room wear states (additive section; absent in v1 saves). */
     public static final String NBT_ROOMS = "rooms";
-    /** v2 adds the rooms section; v1 saves load with an empty rooms map (condition defaults apply). */
-    public static final int SCHEMA_VERSION = 2;
+    /** Phase 3D Stage 3 (D2-i): wall ledger keyed by BlockPos string. Additive; absent in v2 saves. */
+    public static final String NBT_WALL_LEDGER = "wallLedger";
+    /** v3 adds the wall ledger section; v2 saves load with an empty ledger map. */
+    public static final int SCHEMA_VERSION = 3;
     public static final String NBT_SCHEMA = "schemaVersion";
 
     private final Map<Integer, ATLCColonyStatus> colonyStatuses = new LinkedHashMap<>();
     private final Map<CitizenKey, ATLCCitizenStats> citizenStats = new LinkedHashMap<>();
     private final Map<String, ATLCRoomWear> roomWear = new LinkedHashMap<>();
+    /** Phase 3D Stage 3: wall batch-quality ledger keyed by BlockPos.toString(). */
+    private final Map<String, ATLCWallLedgerEntry> wallLedger = new LinkedHashMap<>();
     private ATLCNationStatus nationStatus = new ATLCNationStatus();
     private boolean changed;
 
@@ -153,6 +159,21 @@ public final class ATLCStatusStore {
         return roomWear.values();
     }
 
+    // ---- wall ledger (Phase 3D Stage 3) ----
+
+    public ATLCWallLedgerEntry getWallLedgerEntry(final BlockPos pos) {
+        return wallLedger.get(pos.toString());
+    }
+
+    public void putWallLedgerEntry(final ATLCWallLedgerEntry entry) {
+        wallLedger.put(entry.pos().toString(), entry);
+        markChanged();
+    }
+
+    public int wallLedgerCount() {
+        return wallLedger.size();
+    }
+
     // ---- persistence (explicit NBT, additive-only; schema_version bumps additively) ----
 
     public void writeToNBT(final CompoundTag tag) {
@@ -196,6 +217,17 @@ public final class ATLCStatusStore {
             }
             tag.put(NBT_ROOMS, rooms);
         }
+
+        // Phase 3D Stage 3 wall ledger — written only when non-empty (absent = v2 shape).
+        if (!wallLedger.isEmpty()) {
+            final ListTag walls = new ListTag();
+            for (final ATLCWallLedgerEntry entry : wallLedger.values()) {
+                final CompoundTag wallTag = new CompoundTag();
+                entry.writeToNBT(wallTag);
+                walls.add(wallTag);
+            }
+            tag.put(NBT_WALL_LEDGER, walls);
+        }
     }
 
     public static ATLCStatusStore readFromNBT(final CompoundTag tag) {
@@ -229,12 +261,21 @@ public final class ATLCStatusStore {
                 store.roomWear.put(wear.roomId(), wear);
             }
         }
+
+        // Phase 3D Stage 3 wall ledger is additive: a v2 save has no "wallLedger" tag -> empty map.
+        if (tag.contains(NBT_WALL_LEDGER, Tag.TAG_LIST)) {
+            final ListTag walls = tag.getList(NBT_WALL_LEDGER, Tag.TAG_COMPOUND);
+            for (int i = 0; i < walls.size(); i++) {
+                final ATLCWallLedgerEntry entry = ATLCWallLedgerEntry.readFromNBT(walls.getCompound(i));
+                store.wallLedger.put(entry.pos().toString(), entry);
+            }
+        }
         return store;
     }
 
     /** Legibility string — ledger size in one line. */
     public String describe() {
-        return String.format("colonies=%d citizens=%d rooms=%d nation=[%s]",
-                colonyCount(), citizenCount(), roomWearCount(), nationStatus.describe());
+        return String.format("colonies=%d citizens=%d rooms=%d walls=%d nation=[%s]",
+                colonyCount(), citizenCount(), roomWearCount(), wallLedgerCount(), nationStatus.describe());
     }
 }
