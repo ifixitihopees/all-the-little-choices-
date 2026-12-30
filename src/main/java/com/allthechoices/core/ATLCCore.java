@@ -8,6 +8,7 @@ import com.allthechoices.core.building.ATLCWearBlocks;
 import com.allthechoices.core.building.ATLCWearYard;
 import com.allthechoices.core.compat.ATLCCompositeWallSpikeLab;
 import com.allthechoices.core.compat.ATLCThickWallSpikeLab;
+import com.allthechoices.core.compat.ATLCWallAssemblyLab;
 import com.allthechoices.core.item.ATLCBatchLab;
 import com.allthechoices.core.item.ATLCDataComponents;
 import com.allthechoices.core.item.ATLCWearLab;
@@ -116,6 +117,13 @@ public class ATLCCore {
         // Structurize). Registered LAST: run 1 halts the dedicated server, so only ONE
         // halting lab may be enabled at a time (disable the spikes in the config).
         NeoForge.EVENT_BUS.addListener(this::onServerStartedWallReaderLab);
+        // Phase 3D Stage 2 physical layered blueprint lab (docs/07_PHASE_SPECS/
+        // phase3d_layered_wall_assembly.md Stage 2, DEC-054): authored multi-layer wall
+        // assemblies -> structure pack -> blueprint->StructurePlacer pipeline -> per-cell BE
+        // layer stacks, then (dedicated) halt for the save proof. Needs Structurize, so it is
+        // class-load-guarded like the spikes. Registered LAST: run 1 halts the dedicated
+        // server, so only ONE halting lab may be enabled at a time (disable the others).
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedWallAssemblyLab);
         LOGGER.info("[ATLC Core] booting — every little choice counts.");
     }
 
@@ -366,6 +374,25 @@ public class ATLCCore {
         if (!Config.WALL_READER_LAB.get())
             return;
         ATLCWallReaderLab.run(event.getServer().overworld());
+    }
+
+    /**
+     * Phase 3D Stage 2 physical layered blueprint lab (docs/07_PHASE_SPECS/
+     * phase3d_layered_wall_assembly.md Stage 2, DEC-054): authored multi-layer wall
+     * assemblies (catalog ids + DEC-054 roles) are synthesized into a structure pack and
+     * placed via the blueprint->StructurePlacer pipeline, each cell's BE layer stack
+     * stamped, then (dedicated) halted so run 2 can prove the authored walls AND layer NBT
+     * survive save/load. Needs only Structurize.
+     */
+    private void onServerStartedWallAssemblyLab(final ServerStartedEvent event) {
+        if (!Config.WALL_ASSEMBLY_LAB.get())
+            return;
+        if (!ModList.get().isLoaded("structurize")) {
+            LOGGER.warn("[ATLC Core] wall-assembly lab skipped — needs Structurize in the dev run.");
+            return;
+        }
+        // ATLCWallAssemblyLab is only class-loaded inside this guard (DEC-050).
+        ATLCWallAssemblyLab.run(event.getServer().overworld());
     }
 
     /**

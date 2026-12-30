@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "name": "stage2_sample_assemblies",
+  "_comment": "Phase 3D Stage 2 authored wall assemblies (docs/07_PHASE_SPECS/phase3d_layered_wall_assembly.md Stage 2, kill 2). This is the COMMITTED physical-authoring mirror of the Python generator's wall_assemblies output (tools/generator/atlc_generator.py) — same shape, but with CATALOG material ids (data/atlc_core/quality/materials.json) so the runtime reader resolves them; the generator emits minecraft:/atlc: design ids that are NOT all in the catalog. Layer order is OUTSIDE -> INSIDE (generator/schema convention). Each layer carries a DEC-054 role: structure (load-bearing core; degrades slow/catastrophic), insulation (R-loss when wet, near-never degrades), exterior_finish (fast/visible weathering), interior_finish (slowest/cosmetic). computed is a CROSS-CHECK ONLY (the lab logs it, never trusts it): r_value/u_value INCLUDE the Java surface films (R_SURFACE_INSIDE 0.13 + R_SURFACE_OUTSIDE 0.04, ATLCQualityMath) so they match the reader's math; the Python generator's computed block EXCLUDES films by convention — this resource does not, and insulation_quality uses the generator's log1p formula on the films-included R. Material ids MUST be catalog ids — the reader throws on unknown ids. k values mirror the catalog exactly.",
+  "assemblies": [
+    {
+      "wall_id": "modern_insulated",
+      "era": "modern",
+      "_comment": "Mirrors villa_modern's 3-layer shape (gray_concrete + insulation_board + gypsum_board) with insulation doubled — the insulated-era showcase: concrete core, thick insulation, plastered interior.",
+      "layers": [
+        { "material": "atlc:gray_concrete",    "thickness": 1, "role": "structure",        "thermal_conductivity": 1.50, "structural": true },
+        { "material": "atlc:insulation_board", "thickness": 2, "role": "insulation",       "thermal_conductivity": 0.04, "structural": false },
+        { "material": "atlc:gypsum_board",     "thickness": 1, "role": "interior_finish",  "thermal_conductivity": 0.25, "structural": false }
+      ],
+      "computed": { "total_thickness": 4, "r_value": 54.8367, "u_value": 0.0182, "insulation_quality": 100 }
+    },
+    {
+      "wall_id": "renaissance_brick",
+      "era": "renaissance",
+      "_comment": "Mirrors manor_renaissance's 2-layer shape (bricks x2 + interior finish). lath_plaster is NOT in the catalog, so atlc:oak_planks (k=0.13) stands in for the interior finish layer.",
+      "layers": [
+        { "material": "atlc:bricks",     "thickness": 2, "role": "structure",       "thermal_conductivity": 0.80, "structural": true },
+        { "material": "atlc:oak_planks", "thickness": 1, "role": "interior_finish", "thermal_conductivity": 0.13, "structural": false }
+      ],
+      "computed": { "total_thickness": 3, "r_value": 10.3623, "u_value": 0.0965, "insulation_quality": 71 }
+    },
+    {
+      "wall_id": "medieval_mud",
+      "era": "medieval",
+      "_comment": "Mirrors cottage_medieval's 1-layer shape (wattle_and_daub is NOT in the catalog; atlc:mud_bricks x2 is the closest catalog analog — same earth-masonry family).",
+      "layers": [
+        { "material": "atlc:mud_bricks", "thickness": 2, "role": "structure", "thermal_conductivity": 0.80, "structural": true }
+      ],
+      "computed": { "total_thickness": 2, "r_value": 2.67, "u_value": 0.3745, "insulation_quality": 38 }
+    }
+  ]
+}

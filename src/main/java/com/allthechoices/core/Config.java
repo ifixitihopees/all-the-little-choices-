@@ -73,6 +73,10 @@ public class Config {
             .comment("[DEV] Phase 3D Stage 1 wall-reader lab (DEC-053): run 1 places 3 composite walls + 1 loose voxel wall (direct placement, no blueprint), proves the expandable reader registry reads them (R/U == ATLCRoomInstance data model exact, voxel-scan fallback included), then HALTS the dedicated server; run 2 proves the reads survive save/load. Only ONE halting lab may be enabled at a time — disable the thick-wall/composite-wall spikes in this file before running. Set false for production.")
             .define("wallReaderLab", true);
 
+    public static final ModConfigSpec.BooleanValue WALL_ASSEMBLY_LAB = BUILDER
+            .comment("[DEV] Phase 3D Stage 2 physical layered blueprint lab (DEC-054): authored multi-layer wall assemblies (stage2_sample.json, catalog ids + DEC-054 roles) are synthesized into a structure pack, placed via the blueprint->StructurePlacer pipeline, each cell's BE layer stack stamped, then run 1 HALTS the dedicated server for the save proof; run 2 proves the authored walls + BE layer NBT survive save/load AND the Stage 1 reader still reads them back with R/U == the data model. Default FALSE on purpose: a new halting lab must not auto-enable on a stale toml. Only ONE halting lab may be enabled at a time. Set false for production.")
+            .define("wallAssemblyLab", false);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}
