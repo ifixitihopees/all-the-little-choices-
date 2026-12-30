@@ -85,6 +85,10 @@ public class Config {
             .comment("[DEV] Phase 3D Increment 2 wall segment crafting + placement verification lab. Tests craftWallSegment() and data component round-trip. Pure computation — never halts. Set false for production.")
             .define("wallSegmentCraftingLab", true);
 
+    public static final ModConfigSpec.BooleanValue WALL_LEDGER_INTEGRATION_LAB = BUILDER
+            .comment("[DEV] Phase 3D Stage 3 wall batch-quality ledger integration lab. Tests master vs apprentice divergence, persistence, and backward compatibility. Pure computation — never halts. Set false for production.")
+            .define("wallLedgerIntegrationLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}
