@@ -77,6 +77,30 @@ public class ATLCCompositeWallBE extends BlockEntity {
         setChanged();
     }
 
+    /**
+     * Get the exterior material for rendering (Phase 3D Stage 4).
+     * Returns the enum value matching the outermost layer's material id.
+     * Maps catalog material ids to blockstate enum values.
+     */
+    public ATLCCompositeWall.ExteriorMaterial getExteriorMaterial() {
+        if (layers.isEmpty()) {
+            return ATLCCompositeWall.ExteriorMaterial.DEFAULT;
+        }
+        // Layer 0 is the outermost layer (outside->inside order per DEC-054 convention)
+        String materialId = layers.get(0).material();
+        
+        // Map catalog material ids to enum values
+        if (materialId.equals("atlc:gray_concrete")) {
+            return ATLCCompositeWall.ExteriorMaterial.GRAY_CONCRETE;
+        } else if (materialId.equals("atlc:bricks")) {
+            return ATLCCompositeWall.ExteriorMaterial.BRICKS;
+        } else if (materialId.equals("atlc:mud_bricks")) {
+            return ATLCCompositeWall.ExteriorMaterial.MUD_BRICKS;
+        }
+        
+        return ATLCCompositeWall.ExteriorMaterial.DEFAULT;
+    }
+
     @Override
     protected void saveAdditional(final CompoundTag tag, final HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);

@@ -734,6 +734,10 @@ public final class ATLCWallAssemblyLab {
                     }
                     if (be instanceof ATLCCompositeWallBE compositeBe) {
                         compositeBe.setLayers(beLayersFor(resource.assemblies().get(segment)));
+                        // Phase 3D Stage 4: Set the blockstate property to match the exterior material
+                        var exteriorMaterial = compositeBe.getExteriorMaterial();
+                        BlockState newState = state.setValue(com.allthechoices.core.building.ATLCCompositeWall.EXTERIOR_MATERIAL, exteriorMaterial);
+                        level.setBlock(worldPos, newState, 3); // 3 = UPDATE_NEIGHBORS | UPDATE_CLIENTS
                         stamped++;
                     } else {
                         missingBe++;

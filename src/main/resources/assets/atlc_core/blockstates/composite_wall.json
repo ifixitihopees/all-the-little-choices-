@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "exterior=default": {
       "model": "atlc_core:block/composite_wall"
+    },
+    "exterior=gray_concrete": {
+      "model": "atlc_core:block/composite_wall_gray_concrete"
+    },
+    "exterior=bricks": {
+      "model": "atlc_core:block/composite_wall_bricks"
+    },
+    "exterior=mud_bricks": {
+      "model": "atlc_core:block/composite_wall_mud_bricks"
     }
   }
 }
