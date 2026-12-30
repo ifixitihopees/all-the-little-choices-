@@ -11,6 +11,7 @@ import com.allthechoices.core.compat.ATLCThickWallSpikeLab;
 import com.allthechoices.core.compat.ATLCWallAssemblyLab;
 import com.allthechoices.core.item.ATLCBatchLab;
 import com.allthechoices.core.item.ATLCDataComponents;
+import com.allthechoices.core.item.ATLCItems;
 import com.allthechoices.core.item.ATLCWearLab;
 import com.allthechoices.core.quality.ATLCQualityLab;
 import com.allthechoices.core.quality.ATLCWallSegmentLab;
@@ -52,6 +53,9 @@ public class ATLCCore {
         // Phase 3D Stage 0b composite wall (DEC-053 D1 a'): the composite wall block + item +
         // layer-stack BlockEntity type. Vanilla-only — registered unconditionally (DEC-013 safe).
         ATLCCompositeBlocks.register(modEventBus);
+        // Phase 3D increment 2 (DEC-055): wall segment items — craftable data-carrier items
+        // produced at the Architect's Table, consumed at placement. Vanilla-only.
+        ATLCItems.register(modEventBus);
         // Spike A prototype lab (bible doc 13): blueprint round-trip at server start, dev-only.
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         // P0 milestone (bible doc 13 §BuildingEntry recon): custom MineColonies building
