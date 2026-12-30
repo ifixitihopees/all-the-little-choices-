@@ -77,6 +77,10 @@ public class Config {
             .comment("[DEV] Phase 3D Stage 2 physical layered blueprint lab (DEC-054): authored multi-layer wall assemblies (stage2_sample.json, catalog ids + DEC-054 roles) are synthesized into a structure pack, placed via the blueprint->StructurePlacer pipeline, each cell's BE layer stack stamped, then run 1 HALTS the dedicated server for the save proof; run 2 proves the authored walls + BE layer NBT survive save/load AND the Stage 1 reader still reads them back with R/U == the data model. Default FALSE on purpose: a new halting lab must not auto-enable on a stale toml. Only ONE halting lab may be enabled at a time. Set false for production.")
             .define("wallAssemblyLab", false);
 
+    public static final ModConfigSpec.BooleanValue WALL_SEGMENT_LAB = BUILDER
+            .comment("[DEV] Run the DEC-055 wall-segment verification lab at server start (docs/07_PHASE_SPECS/phase3d_layered_wall_assembly.md). Pure data — never halts. Set false for production.")
+            .define("wallSegmentLab", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}

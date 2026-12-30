@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_comment": "ATLC quality material catalog (Phase 1, docs/07_PHASE_SPECS/phase1_quality_slice.md). conductivity_k is game-tuned (real-world ORDER, not SI). physical_block is the REAL registered block this material becomes in the world - design identity and physical identity are the same row, which is why design tokens can never map to AIR again. durability (Phase 3A, DEC-041) is optional 0-100: how long the material resists decay - missing field = catalog default 50. Adding a material = adding an entry here. Zero code.",
+  "_comment": "ATLC quality material catalog (Phase 1, docs/07_PHASE_SPECS/phase1_quality_slice.md). conductivity_k is game-tuned (real-world ORDER, not SI). physical_block is the REAL registered block this material becomes in the world - design identity and physical identity are the same row, which is why design tokens can never map to AIR again. durability (Phase 3A, DEC-041) is optional 0-100: how long the material resists decay - missing field = catalog default 50. Adding a material = adding an entry here. Zero code. DEC-055 (2026-12-29) EXPANSION: walls are player-chosen frame(structure)->insulation->cladding from ANY block, so the catalog is broadened across the 4 DEC-054 roles with distinct real blocks - structure/masonry (cobblestone/andesite/granite/deepslate/tuff/packed_mud), exterior cladding (spruce/birch/dark_oak planks), interior finish (calcite/deepslate_tiles/polished_andesite). 'category' is the broad material class (wall/roof/insulation/window); the DEC-054 ROLE (structure/insulation/exterior_finish/interior_finish) is a per-LAYER attribute chosen at assembly time, not a material property - one material can serve several roles.",
   "materials": [
     { "id": "atlc:oak_planks",       "display": "Oak Planks",        "conductivity_k": 0.13, "physical_block": "minecraft:oak_planks",       "category": "wall", "era_min": 0, "durability": 25 },
     { "id": "atlc:spruce_log",       "display": "Spruce Log",        "conductivity_k": 0.18, "physical_block": "minecraft:spruce_log",       "category": "wall", "era_min": 0, "durability": 22 },
@@ -13,6 +13,19 @@
     { "id": "atlc:glass_pane",       "display": "Glass Pane",        "conductivity_k": 1.00, "physical_block": "minecraft:glass_pane",       "category": "window", "era_min": 1, "durability": 10 },
     { "id": "atlc:bricks",           "display": "Bricks",            "conductivity_k": 0.80, "physical_block": "minecraft:bricks",           "category": "wall", "era_min": 1, "durability": 70 },
     { "id": "atlc:clay_tile",        "display": "Clay Tile",         "conductivity_k": 1.00, "physical_block": "minecraft:terracotta",       "category": "roof", "era_min": 1, "durability": 60 },
-    { "id": "atlc:cut_copper",       "display": "Cut Copper",        "conductivity_k": 2.00, "physical_block": "minecraft:cut_copper",       "category": "wall", "era_min": 5, "durability": 90 }
+    { "id": "atlc:cut_copper",       "display": "Cut Copper",        "conductivity_k": 2.00, "physical_block": "minecraft:cut_copper",       "category": "wall", "era_min": 5, "durability": 90 },
+
+    { "id": "atlc:cobblestone",      "display": "Cobblestone",       "conductivity_k": 1.20, "physical_block": "minecraft:cobblestone",      "category": "wall", "era_min": 0, "durability": 60 },
+    { "id": "atlc:andesite",         "display": "Andesite",          "conductivity_k": 1.20, "physical_block": "minecraft:andesite",         "category": "wall", "era_min": 0, "durability": 65 },
+    { "id": "atlc:granite",          "display": "Granite",           "conductivity_k": 1.30, "physical_block": "minecraft:granite",          "category": "wall", "era_min": 0, "durability": 70 },
+    { "id": "atlc:deepslate",        "display": "Deepslate",         "conductivity_k": 1.30, "physical_block": "minecraft:deepslate",        "category": "wall", "era_min": 1, "durability": 72 },
+    { "id": "atlc:tuff",             "display": "Tuff",              "conductivity_k": 1.10, "physical_block": "minecraft:tuff",             "category": "wall", "era_min": 1, "durability": 60 },
+    { "id": "atlc:packed_mud",       "display": "Packed Mud",        "conductivity_k": 0.90, "physical_block": "minecraft:packed_mud",       "category": "wall", "era_min": 1, "durability": 55 },
+    { "id": "atlc:spruce_planks",    "display": "Spruce Planks",     "conductivity_k": 0.13, "physical_block": "minecraft:spruce_planks",    "category": "wall", "era_min": 0, "durability": 25 },
+    { "id": "atlc:birch_planks",     "display": "Birch Planks",      "conductivity_k": 0.13, "physical_block": "minecraft:birch_planks",     "category": "wall", "era_min": 0, "durability": 25 },
+    { "id": "atlc:dark_oak_planks",  "display": "Dark Oak Planks",   "conductivity_k": 0.13, "physical_block": "minecraft:dark_oak_planks",  "category": "wall", "era_min": 0, "durability": 25 },
+    { "id": "atlc:calcite",          "display": "Calcite",           "conductivity_k": 0.90, "physical_block": "minecraft:calcite",          "category": "wall", "era_min": 1, "durability": 50 },
+    { "id": "atlc:deepslate_tiles",  "display": "Deepslate Tiles",   "conductivity_k": 1.20, "physical_block": "minecraft:deepslate_tiles",  "category": "wall", "era_min": 1, "durability": 65 },
+    { "id": "atlc:polished_andesite","display": "Polished Andesite", "conductivity_k": 1.10, "physical_block": "minecraft:polished_andesite","category": "wall", "era_min": 1, "durability": 60 }
   ]
 }

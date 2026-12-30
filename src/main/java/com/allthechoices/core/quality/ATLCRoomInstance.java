@@ -18,13 +18,26 @@ public final class ATLCRoomInstance {
 
     /**
      * One wall layer: catalog material id + thickness in blocks (1 block = 1 thickness unit)
-     * + optional batch quality (DEC-037 / Phase 2B). The batch quality is how good THIS
-     * stack of that material is (0-100); {@code null} = catalog default (Phase 1 behaviour,
-     * fully backward compatible). Two stacks of "bricks" can differ — the batch carries it.
+     * + optional batch quality (DEC-037 / Phase 2B) + optional DEC-054 role (DEC-055).
+     *
+     * <p>The batch quality is how good THIS stack of that material is (0-100);
+     * {@code null} = catalog default (Phase 1 behaviour, fully backward compatible). Two
+     * stacks of "bricks" can differ — the batch carries it.
+     *
+     * <p>The role (DEC-054/055) is what the layer DOES in the wall: {@code structure}
+     * (load-bearing core), {@code insulation}, {@code exterior_finish} (cladding), or
+     * {@code interior_finish}. {@code null} = unspecified (every pre-DEC-055 layer, so the
+     * 2-arg and 3-arg constructors keep working unchanged — additive-only rule). Roles are
+     * free-form strings so authored JSON and future roles need no code change; the four names
+     * above are the convention the Architect's Table and wear engine follow.
      */
-    public record WallLayer(String materialId, double thickness, Double batchQuality) {
+    public record WallLayer(String materialId, double thickness, Double batchQuality, String role) {
         public WallLayer(String materialId, double thickness) {
-            this(materialId, thickness, null);
+            this(materialId, thickness, null, null);
+        }
+
+        public WallLayer(String materialId, double thickness, Double batchQuality) {
+            this(materialId, thickness, batchQuality, null);
         }
 
         public WallLayer {
@@ -36,6 +49,9 @@ public final class ATLCRoomInstance {
             }
             if (batchQuality != null) {
                 batchQuality = ATLCQualityMath.clamp100(batchQuality);
+            }
+            if (role != null && role.isBlank()) {
+                role = null;
             }
         }
     }

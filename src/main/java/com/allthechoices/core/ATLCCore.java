@@ -13,6 +13,7 @@ import com.allthechoices.core.item.ATLCBatchLab;
 import com.allthechoices.core.item.ATLCDataComponents;
 import com.allthechoices.core.item.ATLCWearLab;
 import com.allthechoices.core.quality.ATLCQualityLab;
+import com.allthechoices.core.quality.ATLCWallSegmentLab;
 import com.allthechoices.core.wall.ATLCWallReaderLab;
 import com.mojang.logging.LogUtils;
 
@@ -77,6 +78,9 @@ public class ATLCCore {
         // Phase 2B batch-quality lab (docs/07_PHASE_SPECS/phase2_status_and_skills.md §2B):
         // vanilla NeoForge (ItemStack data components) — no MineColonies guard needed.
         NeoForge.EVENT_BUS.addListener(this::onServerStartedBatchLab);
+        // DEC-055 wall-segment lab (docs/07_PHASE_SPECS/phase3d_layered_wall_assembly.md):
+        // pure data + registry reads — no MineColonies/Structurize, never halts.
+        NeoForge.EVENT_BUS.addListener(this::onServerStartedWallSegmentLab);
         // Phase 3A wear & degradation (docs/07_PHASE_SPECS/phase3a_degradation.md, DEC-041):
         // vanilla-only. The yard listener is registered BEFORE the wear lab — the lab reads
         // the yard's blocks back from the world (kill criterion 6c), so the yard must build first.
@@ -232,6 +236,18 @@ public class ATLCCore {
         if (!Config.BATCH_LAB.get())
             return;
         ATLCBatchLab.run(event.getServer().overworld());
+    }
+
+    /**
+     * DEC-055 wall-segment lab: proves the player-chosen frame -> insulation -> cladding
+     * segment (any catalog block) resolves through the existing quality/wear math, and that
+     * material quality AND workmanship (batch) both matter. Pure computation + registry reads
+     * — no world writes, never halts, re-running at every server start is safe.
+     */
+    private void onServerStartedWallSegmentLab(final ServerStartedEvent event) {
+        if (!Config.WALL_SEGMENT_LAB.get())
+            return;
+        ATLCWallSegmentLab.run();
     }
 
     /**
