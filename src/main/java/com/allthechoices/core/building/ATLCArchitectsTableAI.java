@@ -340,6 +340,10 @@ public class ATLCArchitectsTableAI
         if (progress < 67) {
             return Blocks.OAK_STAIRS;          // half-shaped
         }
+        // Wall-segment batches show the thing they actually make.
+        if (module.isWallSegmentMode()) {
+            return ATLCCompositeBlocks.COMPOSITE_WALL.get();
+        }
         // Nearly done: show the recipe's real output when it is a placeable block
         // (the DO fancy_door demo recipe qualifies), else a clean finished look.
         final IGenericRecipe recipe = module.getCurrentRecipe();

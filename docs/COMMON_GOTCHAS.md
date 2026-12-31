@@ -177,3 +177,52 @@ int z = (int) blueprint.getSizeZ();   // already int
 
 **Last updated:** 2026-12-30  
 **Maintained by:** Check this doc BEFORE debugging anything new. Add entries when you discover gotchas.
+
+---
+
+## Phase 3D Stage 4 gotchas (2026-12-30)
+
+### A lab that unconditionally returns `true` is worse than no lab
+`ATLCCutterCraftLab` originally printed *"Recipe file verified: … exists in build/libs/…"* and
+*"Recipe format verified: matches DO Architect's Cutter JSON schema"* from two methods that just
+`return true`. They checked nothing and manufactured a **3/3 PASS** that was reported as proof.
+The moment both stubs were replaced with real runtime lookups, the same lab **failed** and
+handed us the actual root cause. **Rule: every `check(...)` must assert something observable.
+If you cannot write the assertion, delete the check — do not stub it.**
+
+### MineColonies silently drops cutter recipes whose input is not a DO textured block
+`com.minecolonies.core.recipes.ArchitectsCutterCraftingType.findRecipes` (bytecode-verified
+2026-12-30) wraps only `ArchitectsCutterRecipe`s whose `getBlockName()` resolves to a block
+`instanceof com.ldtteam.domumornamentum.block.IMateriallyTexturedBlock`. Everything else is
+**dropped without a log line**. Symptom: DO's recipe manager reports 81 architects-cutter recipes
+while `ModCraftingTypes.ARCHITECTS_CUTTER.get().findRecipes(...)` — the path the Architect's Table
+uses — reports 80, and your datapack recipe is simply absent. **A data-only cutter recipe can never
+be the builder's route.** Use the ATLC role-stack path in `ATLCArchitectsTableModule` instead.
+The two holders disagreeing by a small count is the tell — always log BOTH counts.
+
+### `cube_all` can never show wall layers
+One texture on six faces cannot be cladding outside, plaster inside, and strata at the cut.
+Layered walls need **per-face elements** (`outer`/`inner`/`section`) plus a `facing` property.
+Rotate with the blockstate's `y: 0/90/180/270` (vanilla directional-block trick) instead of
+hand-writing a model set per facing — 21 generated models cover 84 variants.
+
+### Wall layers are OUTSIDE → INSIDE, always (DEC-055)
+`ATLCWallSegment` and `ATLCCompositeWallBE.Layer` both index layer[0] as the **exterior**.
+`craftWallSegment` used to emit structure first, so `getExteriorMaterial()` never matched a real
+material and every crafted wall rendered the blank default face. Emit in role order
+`exterior_finish → structure → insulation → interior_finish`. An older lab check even asserted
+"layer order preserved (structure first)" — it was testing the wrong invariant.
+
+### A table stack can match two recipes at once
+The wall role stack (planks + cobblestone + wool + calcite) also satisfies DO's
+`oak_planks → fancy_door` cutter recipe. If the DO lookup runs first, the builder's wall becomes
+a door. **The ATLC wall path is deliberately checked first**; partial stacks still fall through.
+
+### Placing a blockstate-property block by hand does not stamp layers
+`COMPOSITE_WALL_ITEM` placement creates an empty BE. Only `ATLCWallSegmentItem.use()` stamps a
+layer stack, and only when the stack carries a valid `wall_segment_layers` data component.
+
+### Asset-graph validation is cheap — run it
+`tools/`-free one-liner: parse the blockstate, walk every variant's model, resolve each texture
+id to `assets/<ns>/textures/<path>.png`. Catches typos that would otherwise show up in-game as
+magenta/black. Vanilla `minecraft:` refs will "fail" the filesystem check and should be ignored.

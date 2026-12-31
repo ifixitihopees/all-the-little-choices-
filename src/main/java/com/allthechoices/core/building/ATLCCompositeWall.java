@@ -1,5 +1,7 @@
 package com.allthechoices.core.building;
 
+import java.util.Map;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.Block;
@@ -41,9 +43,26 @@ public class ATLCCompositeWall extends Block implements EntityBlock {
      */
     public enum ExteriorMaterial implements StringRepresentable {
         DEFAULT("default"),
-        GRAY_CONCRETE("gray_concrete"),
+        OAK_PLANKS("oak_planks"),
+        SPRUCE_LOG("spruce_log"),
+        SPRUCE_PLANKS("spruce_planks"),
+        BIRCH_PLANKS("birch_planks"),
+        DARK_OAK_PLANKS("dark_oak_planks"),
+        STONE_BRICKS("stone_bricks"),
+        COBBLESTONE("cobblestone"),
+        ANDESITE("andesite"),
+        GRANITE("granite"),
+        POLISHED_ANDESITE("polished_andesite"),
+        DEEPSLATE("deepslate"),
+        DEEPSLATE_TILES("deepslate_tiles"),
+        TUFF("tuff"),
+        CALCITE("calcite"),
+        PACKED_MUD("packed_mud"),
+        MUD_BRICKS("mud_bricks"),
         BRICKS("bricks"),
-        MUD_BRICKS("mud_bricks");
+        GYPSUM_BOARD("gypsum_board"),
+        GRAY_CONCRETE("gray_concrete"),
+        CUT_COPPER("cut_copper");
 
         private final String serializedName;
 
@@ -57,21 +76,105 @@ public class ATLCCompositeWall extends Block implements EntityBlock {
         }
     }
 
+    /**
+     * Catalog material id -> render variant.
+     *
+     * <p>Previously this was three hardcoded {@code if}s covering gray_concrete/bricks/mud_bricks,
+     * so every other wall material fell through to {@link ExteriorMaterial#DEFAULT} and rendered
+     * the flat grey placeholder — a cobblestone-cored wall looked identical to an unstamped one.
+     * The map now covers every {@code category: wall} material in the quality catalog, so the
+     * outer face is the material the player actually built with. Adding a catalog material means
+     * adding one row here plus one entry to {@code tools/gen_wall_visuals.py}.
+     */
+    private static final Map<String, ExteriorMaterial> BY_MATERIAL_ID = Map.ofEntries(
+            Map.entry("atlc:oak_planks", ExteriorMaterial.OAK_PLANKS),
+            Map.entry("atlc:spruce_log", ExteriorMaterial.SPRUCE_LOG),
+            Map.entry("atlc:spruce_planks", ExteriorMaterial.SPRUCE_PLANKS),
+            Map.entry("atlc:birch_planks", ExteriorMaterial.BIRCH_PLANKS),
+            Map.entry("atlc:dark_oak_planks", ExteriorMaterial.DARK_OAK_PLANKS),
+            Map.entry("atlc:stone_bricks", ExteriorMaterial.STONE_BRICKS),
+            Map.entry("atlc:cobblestone", ExteriorMaterial.COBBLESTONE),
+            Map.entry("atlc:andesite", ExteriorMaterial.ANDESITE),
+            Map.entry("atlc:granite", ExteriorMaterial.GRANITE),
+            Map.entry("atlc:polished_andesite", ExteriorMaterial.POLISHED_ANDESITE),
+            Map.entry("atlc:deepslate", ExteriorMaterial.DEEPSLATE),
+            Map.entry("atlc:deepslate_tiles", ExteriorMaterial.DEEPSLATE_TILES),
+            Map.entry("atlc:tuff", ExteriorMaterial.TUFF),
+            Map.entry("atlc:calcite", ExteriorMaterial.CALCITE),
+            Map.entry("atlc:packed_mud", ExteriorMaterial.PACKED_MUD),
+            Map.entry("atlc:mud_bricks", ExteriorMaterial.MUD_BRICKS),
+            Map.entry("atlc:bricks", ExteriorMaterial.BRICKS),
+            Map.entry("atlc:gypsum_board", ExteriorMaterial.GYPSUM_BOARD),
+            Map.entry("atlc:gray_concrete", ExteriorMaterial.GRAY_CONCRETE),
+            Map.entry("atlc:cut_copper", ExteriorMaterial.CUT_COPPER));
+
+    /**
+     * Resolve a catalog material id to its render variant, or {@link ExteriorMaterial#DEFAULT}
+     * when the id is unknown (a non-wall material, or a typo). Never null.
+     */
+    public static ExteriorMaterial forMaterialId(final String materialId) {
+        return BY_MATERIAL_ID.getOrDefault(materialId, ExteriorMaterial.DEFAULT);
+    }
+
     /** Blockstate property for the exterior material. */
     public static final EnumProperty<ExteriorMaterial> EXTERIOR_MATERIAL = 
             EnumProperty.create("exterior", ExteriorMaterial.class);
+
+    /**
+     * Which horizontal direction the exterior cladding faces (Phase 3D Stage 4 visuals).
+     *
+     * <p>The two faces normal to this axis render cladding (outer) and interior finish
+     * (inner); the remaining four faces render the layer cross-section. Those four are
+     * hidden by neighbouring blocks inside a run, so the strata only become visible at
+     * wall ends, corners and the top course — "until the corner then you only should see
+     * the outside". Runs along X and runs along Z both render correctly because this says
+     * which axis is the wall plane rather than hard-coding north/south.
+     */
+    public enum WallFacing implements StringRepresentable {
+        NORTH("north"),
+        SOUTH("south"),
+        EAST("east"),
+        WEST("west");
+
+        private final String serializedName;
+
+        WallFacing(final String serializedName) {
+            this.serializedName = serializedName;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return serializedName;
+        }
+
+        /** The opposite horizontal facing (the interior-facing side). */
+        public WallFacing opposite() {
+            return switch (this) {
+                case NORTH -> SOUTH;
+                case SOUTH -> NORTH;
+                case EAST -> WEST;
+                case WEST -> EAST;
+            };
+        }
+    }
+
+    /** Blockstate property for the wall plane orientation. */
+    public static final EnumProperty<WallFacing> FACING =
+            EnumProperty.create("facing", WallFacing.class);
 
     public ATLCCompositeWall() {
         super(Properties.of()
                 .strength(2.0f, 6.0f)
                 .sound(SoundType.STONE)
                 .noLootTable());
-        this.registerDefaultState(this.stateDefinition.any().setValue(EXTERIOR_MATERIAL, ExteriorMaterial.DEFAULT));
+        this.registerDefaultState(this.stateDefinition.any()
+                .setValue(EXTERIOR_MATERIAL, ExteriorMaterial.DEFAULT)
+                .setValue(FACING, WallFacing.NORTH));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(EXTERIOR_MATERIAL);
+        builder.add(EXTERIOR_MATERIAL, FACING);
     }
 
     @Override

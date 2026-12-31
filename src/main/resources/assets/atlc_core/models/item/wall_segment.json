@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "atlc_core:block/composite_wall_section_oak_planks"
+  }
+}

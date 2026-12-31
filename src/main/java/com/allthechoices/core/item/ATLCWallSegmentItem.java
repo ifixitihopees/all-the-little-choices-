@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.allthechoices.core.building.ATLCCompositeBlocks;
+import com.allthechoices.core.building.ATLCCompositeWall;
 import com.allthechoices.core.building.ATLCCompositeWallBE;
+import com.allthechoices.core.building.ATLCCompositeWallVisuals;
 import com.allthechoices.core.quality.ATLCCatalogs;
 import com.allthechoices.core.quality.ATLCRoomInstance;
 import com.allthechoices.core.quality.ATLCWallSegment;
@@ -64,11 +66,12 @@ public class ATLCWallSegmentItem extends Item {
         }
         
         // Place composite wall block
-        if (!serverLevel.setBlockAndUpdate(placePos, ATLCCompositeBlocks.COMPOSITE_WALL.get().defaultBlockState())) {
+        final BlockState placed = ATLCCompositeBlocks.COMPOSITE_WALL.get().defaultBlockState();
+        if (!serverLevel.setBlockAndUpdate(placePos, placed)) {
             return InteractionResultHolder.fail(held);
         }
-        
-        // Stamp the BE with layer stack
+
+        // Stamp the BE with the layer stack, then drive the render state from it.
         if (serverLevel.getBlockEntity(placePos) instanceof ATLCCompositeWallBE be) {
             List<ATLCCompositeWallBE.Layer> layers = new ArrayList<>();
             for (ATLCRoomInstance.WallLayer wallLayer : segment.layers()) {
@@ -80,18 +83,33 @@ public class ATLCWallSegmentItem extends Item {
                 ));
             }
             be.setLayers(layers);
-            
-            // Update blockstate to render the correct exterior material
-            var exteriorMaterial = be.getExteriorMaterial();
-            BlockState newState = serverLevel.getBlockState(placePos).setValue(
-                    com.allthechoices.core.building.ATLCCompositeWall.EXTERIOR_MATERIAL, exteriorMaterial);
-            serverLevel.setBlock(placePos, newState, 3);
+            ATLCCompositeWallVisuals.apply(serverLevel, placePos, placed, be,
+                    exteriorFacingToward(player, placePos));
         }
         
         // Consume one segment item
         held.shrink(1);
         
         return InteractionResultHolder.success(held);
+    }
+
+    /**
+     * Which way the cladding should face: horizontally toward whoever is placing it.
+     * With no building interior to reference yet, "the side the builder stands on" is the
+     * only sane default for the exterior face; the opposite side gets the interior finish.
+     */
+    private static ATLCCompositeWall.WallFacing exteriorFacingToward(final Player player,
+                                                                     final BlockPos placePos) {
+        final double dx = player.getX() - (placePos.getX() + 0.5);
+        final double dz = player.getZ() - (placePos.getZ() + 0.5);
+        if (Math.abs(dx) > Math.abs(dz)) {
+            return dx > 0
+                    ? ATLCCompositeWall.WallFacing.EAST
+                    : ATLCCompositeWall.WallFacing.WEST;
+        }
+        return dz > 0
+                ? ATLCCompositeWall.WallFacing.SOUTH
+                : ATLCCompositeWall.WallFacing.NORTH;
     }
 
     /** Create a segment item carrying the given layer stack. */

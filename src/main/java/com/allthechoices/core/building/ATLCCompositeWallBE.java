@@ -86,19 +86,8 @@ public class ATLCCompositeWallBE extends BlockEntity {
         if (layers.isEmpty()) {
             return ATLCCompositeWall.ExteriorMaterial.DEFAULT;
         }
-        // Layer 0 is the outermost layer (outside->inside order per DEC-054 convention)
-        String materialId = layers.get(0).material();
-        
-        // Map catalog material ids to enum values
-        if (materialId.equals("atlc:gray_concrete")) {
-            return ATLCCompositeWall.ExteriorMaterial.GRAY_CONCRETE;
-        } else if (materialId.equals("atlc:bricks")) {
-            return ATLCCompositeWall.ExteriorMaterial.BRICKS;
-        } else if (materialId.equals("atlc:mud_bricks")) {
-            return ATLCCompositeWall.ExteriorMaterial.MUD_BRICKS;
-        }
-        
-        return ATLCCompositeWall.ExteriorMaterial.DEFAULT;
+        // Layer 0 is the outermost layer (outside->inside order per DEC-054 convention).
+        return ATLCCompositeWall.forMaterialId(layers.get(0).material());
     }
 
     @Override

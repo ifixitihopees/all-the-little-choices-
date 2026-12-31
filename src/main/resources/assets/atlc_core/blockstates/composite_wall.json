@@ -1,16 +1,319 @@
 {
   "variants": {
-    "exterior=default": {
-      "model": "atlc_core:block/composite_wall"
+    "facing=north,exterior=default": {
+      "model": "atlc_core:block/composite_wall_default"
     },
-    "exterior=gray_concrete": {
-      "model": "atlc_core:block/composite_wall_gray_concrete"
+    "facing=east,exterior=default": {
+      "model": "atlc_core:block/composite_wall_default",
+      "y": 90
     },
-    "exterior=bricks": {
+    "facing=south,exterior=default": {
+      "model": "atlc_core:block/composite_wall_default",
+      "y": 180
+    },
+    "facing=west,exterior=default": {
+      "model": "atlc_core:block/composite_wall_default",
+      "y": 270
+    },
+    "facing=north,exterior=oak_planks": {
+      "model": "atlc_core:block/composite_wall_oak_planks"
+    },
+    "facing=east,exterior=oak_planks": {
+      "model": "atlc_core:block/composite_wall_oak_planks",
+      "y": 90
+    },
+    "facing=south,exterior=oak_planks": {
+      "model": "atlc_core:block/composite_wall_oak_planks",
+      "y": 180
+    },
+    "facing=west,exterior=oak_planks": {
+      "model": "atlc_core:block/composite_wall_oak_planks",
+      "y": 270
+    },
+    "facing=north,exterior=spruce_log": {
+      "model": "atlc_core:block/composite_wall_spruce_log"
+    },
+    "facing=east,exterior=spruce_log": {
+      "model": "atlc_core:block/composite_wall_spruce_log",
+      "y": 90
+    },
+    "facing=south,exterior=spruce_log": {
+      "model": "atlc_core:block/composite_wall_spruce_log",
+      "y": 180
+    },
+    "facing=west,exterior=spruce_log": {
+      "model": "atlc_core:block/composite_wall_spruce_log",
+      "y": 270
+    },
+    "facing=north,exterior=spruce_planks": {
+      "model": "atlc_core:block/composite_wall_spruce_planks"
+    },
+    "facing=east,exterior=spruce_planks": {
+      "model": "atlc_core:block/composite_wall_spruce_planks",
+      "y": 90
+    },
+    "facing=south,exterior=spruce_planks": {
+      "model": "atlc_core:block/composite_wall_spruce_planks",
+      "y": 180
+    },
+    "facing=west,exterior=spruce_planks": {
+      "model": "atlc_core:block/composite_wall_spruce_planks",
+      "y": 270
+    },
+    "facing=north,exterior=birch_planks": {
+      "model": "atlc_core:block/composite_wall_birch_planks"
+    },
+    "facing=east,exterior=birch_planks": {
+      "model": "atlc_core:block/composite_wall_birch_planks",
+      "y": 90
+    },
+    "facing=south,exterior=birch_planks": {
+      "model": "atlc_core:block/composite_wall_birch_planks",
+      "y": 180
+    },
+    "facing=west,exterior=birch_planks": {
+      "model": "atlc_core:block/composite_wall_birch_planks",
+      "y": 270
+    },
+    "facing=north,exterior=dark_oak_planks": {
+      "model": "atlc_core:block/composite_wall_dark_oak_planks"
+    },
+    "facing=east,exterior=dark_oak_planks": {
+      "model": "atlc_core:block/composite_wall_dark_oak_planks",
+      "y": 90
+    },
+    "facing=south,exterior=dark_oak_planks": {
+      "model": "atlc_core:block/composite_wall_dark_oak_planks",
+      "y": 180
+    },
+    "facing=west,exterior=dark_oak_planks": {
+      "model": "atlc_core:block/composite_wall_dark_oak_planks",
+      "y": 270
+    },
+    "facing=north,exterior=stone_bricks": {
+      "model": "atlc_core:block/composite_wall_stone_bricks"
+    },
+    "facing=east,exterior=stone_bricks": {
+      "model": "atlc_core:block/composite_wall_stone_bricks",
+      "y": 90
+    },
+    "facing=south,exterior=stone_bricks": {
+      "model": "atlc_core:block/composite_wall_stone_bricks",
+      "y": 180
+    },
+    "facing=west,exterior=stone_bricks": {
+      "model": "atlc_core:block/composite_wall_stone_bricks",
+      "y": 270
+    },
+    "facing=north,exterior=cobblestone": {
+      "model": "atlc_core:block/composite_wall_cobblestone"
+    },
+    "facing=east,exterior=cobblestone": {
+      "model": "atlc_core:block/composite_wall_cobblestone",
+      "y": 90
+    },
+    "facing=south,exterior=cobblestone": {
+      "model": "atlc_core:block/composite_wall_cobblestone",
+      "y": 180
+    },
+    "facing=west,exterior=cobblestone": {
+      "model": "atlc_core:block/composite_wall_cobblestone",
+      "y": 270
+    },
+    "facing=north,exterior=andesite": {
+      "model": "atlc_core:block/composite_wall_andesite"
+    },
+    "facing=east,exterior=andesite": {
+      "model": "atlc_core:block/composite_wall_andesite",
+      "y": 90
+    },
+    "facing=south,exterior=andesite": {
+      "model": "atlc_core:block/composite_wall_andesite",
+      "y": 180
+    },
+    "facing=west,exterior=andesite": {
+      "model": "atlc_core:block/composite_wall_andesite",
+      "y": 270
+    },
+    "facing=north,exterior=granite": {
+      "model": "atlc_core:block/composite_wall_granite"
+    },
+    "facing=east,exterior=granite": {
+      "model": "atlc_core:block/composite_wall_granite",
+      "y": 90
+    },
+    "facing=south,exterior=granite": {
+      "model": "atlc_core:block/composite_wall_granite",
+      "y": 180
+    },
+    "facing=west,exterior=granite": {
+      "model": "atlc_core:block/composite_wall_granite",
+      "y": 270
+    },
+    "facing=north,exterior=polished_andesite": {
+      "model": "atlc_core:block/composite_wall_polished_andesite"
+    },
+    "facing=east,exterior=polished_andesite": {
+      "model": "atlc_core:block/composite_wall_polished_andesite",
+      "y": 90
+    },
+    "facing=south,exterior=polished_andesite": {
+      "model": "atlc_core:block/composite_wall_polished_andesite",
+      "y": 180
+    },
+    "facing=west,exterior=polished_andesite": {
+      "model": "atlc_core:block/composite_wall_polished_andesite",
+      "y": 270
+    },
+    "facing=north,exterior=deepslate": {
+      "model": "atlc_core:block/composite_wall_deepslate"
+    },
+    "facing=east,exterior=deepslate": {
+      "model": "atlc_core:block/composite_wall_deepslate",
+      "y": 90
+    },
+    "facing=south,exterior=deepslate": {
+      "model": "atlc_core:block/composite_wall_deepslate",
+      "y": 180
+    },
+    "facing=west,exterior=deepslate": {
+      "model": "atlc_core:block/composite_wall_deepslate",
+      "y": 270
+    },
+    "facing=north,exterior=deepslate_tiles": {
+      "model": "atlc_core:block/composite_wall_deepslate_tiles"
+    },
+    "facing=east,exterior=deepslate_tiles": {
+      "model": "atlc_core:block/composite_wall_deepslate_tiles",
+      "y": 90
+    },
+    "facing=south,exterior=deepslate_tiles": {
+      "model": "atlc_core:block/composite_wall_deepslate_tiles",
+      "y": 180
+    },
+    "facing=west,exterior=deepslate_tiles": {
+      "model": "atlc_core:block/composite_wall_deepslate_tiles",
+      "y": 270
+    },
+    "facing=north,exterior=tuff": {
+      "model": "atlc_core:block/composite_wall_tuff"
+    },
+    "facing=east,exterior=tuff": {
+      "model": "atlc_core:block/composite_wall_tuff",
+      "y": 90
+    },
+    "facing=south,exterior=tuff": {
+      "model": "atlc_core:block/composite_wall_tuff",
+      "y": 180
+    },
+    "facing=west,exterior=tuff": {
+      "model": "atlc_core:block/composite_wall_tuff",
+      "y": 270
+    },
+    "facing=north,exterior=calcite": {
+      "model": "atlc_core:block/composite_wall_calcite"
+    },
+    "facing=east,exterior=calcite": {
+      "model": "atlc_core:block/composite_wall_calcite",
+      "y": 90
+    },
+    "facing=south,exterior=calcite": {
+      "model": "atlc_core:block/composite_wall_calcite",
+      "y": 180
+    },
+    "facing=west,exterior=calcite": {
+      "model": "atlc_core:block/composite_wall_calcite",
+      "y": 270
+    },
+    "facing=north,exterior=packed_mud": {
+      "model": "atlc_core:block/composite_wall_packed_mud"
+    },
+    "facing=east,exterior=packed_mud": {
+      "model": "atlc_core:block/composite_wall_packed_mud",
+      "y": 90
+    },
+    "facing=south,exterior=packed_mud": {
+      "model": "atlc_core:block/composite_wall_packed_mud",
+      "y": 180
+    },
+    "facing=west,exterior=packed_mud": {
+      "model": "atlc_core:block/composite_wall_packed_mud",
+      "y": 270
+    },
+    "facing=north,exterior=mud_bricks": {
+      "model": "atlc_core:block/composite_wall_mud_bricks"
+    },
+    "facing=east,exterior=mud_bricks": {
+      "model": "atlc_core:block/composite_wall_mud_bricks",
+      "y": 90
+    },
+    "facing=south,exterior=mud_bricks": {
+      "model": "atlc_core:block/composite_wall_mud_bricks",
+      "y": 180
+    },
+    "facing=west,exterior=mud_bricks": {
+      "model": "atlc_core:block/composite_wall_mud_bricks",
+      "y": 270
+    },
+    "facing=north,exterior=bricks": {
       "model": "atlc_core:block/composite_wall_bricks"
     },
-    "exterior=mud_bricks": {
-      "model": "atlc_core:block/composite_wall_mud_bricks"
+    "facing=east,exterior=bricks": {
+      "model": "atlc_core:block/composite_wall_bricks",
+      "y": 90
+    },
+    "facing=south,exterior=bricks": {
+      "model": "atlc_core:block/composite_wall_bricks",
+      "y": 180
+    },
+    "facing=west,exterior=bricks": {
+      "model": "atlc_core:block/composite_wall_bricks",
+      "y": 270
+    },
+    "facing=north,exterior=gypsum_board": {
+      "model": "atlc_core:block/composite_wall_gypsum_board"
+    },
+    "facing=east,exterior=gypsum_board": {
+      "model": "atlc_core:block/composite_wall_gypsum_board",
+      "y": 90
+    },
+    "facing=south,exterior=gypsum_board": {
+      "model": "atlc_core:block/composite_wall_gypsum_board",
+      "y": 180
+    },
+    "facing=west,exterior=gypsum_board": {
+      "model": "atlc_core:block/composite_wall_gypsum_board",
+      "y": 270
+    },
+    "facing=north,exterior=gray_concrete": {
+      "model": "atlc_core:block/composite_wall_gray_concrete"
+    },
+    "facing=east,exterior=gray_concrete": {
+      "model": "atlc_core:block/composite_wall_gray_concrete",
+      "y": 90
+    },
+    "facing=south,exterior=gray_concrete": {
+      "model": "atlc_core:block/composite_wall_gray_concrete",
+      "y": 180
+    },
+    "facing=west,exterior=gray_concrete": {
+      "model": "atlc_core:block/composite_wall_gray_concrete",
+      "y": 270
+    },
+    "facing=north,exterior=cut_copper": {
+      "model": "atlc_core:block/composite_wall_cut_copper"
+    },
+    "facing=east,exterior=cut_copper": {
+      "model": "atlc_core:block/composite_wall_cut_copper",
+      "y": 90
+    },
+    "facing=south,exterior=cut_copper": {
+      "model": "atlc_core:block/composite_wall_cut_copper",
+      "y": 180
+    },
+    "facing=west,exterior=cut_copper": {
+      "model": "atlc_core:block/composite_wall_cut_copper",
+      "y": 270
     }
   }
 }

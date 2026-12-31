@@ -7,6 +7,7 @@ import java.util.Optional;
 import com.allthechoices.core.colony.ATLCStatusSavedData;
 import com.allthechoices.core.item.ATLCDataComponents;
 import com.allthechoices.core.quality.ATLCBatchQuality;
+import com.allthechoices.core.quality.ATLCCatalogs;
 import com.allthechoices.core.quality.ATLCCitizenStats;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
@@ -58,6 +59,14 @@ public class ATLCArchitectsTableModule implements IAssignsJob {
     private final List<ItemStack> inputs = new ArrayList<>();
     /** The recipe being shaped this batch (null when idle / no material). */
     private IGenericRecipe currentRecipe;
+    /**
+     * Phase 3D Stage 4: when true, the batch shapes an ATLC wall segment instead of running a
+     * DO cutter recipe. Needed because MineColonies' architects-cutter crafting type only exposes
+     * DO recipes whose input block is an {@code IMateriallyTexturedBlock} — a plain-block cutter
+     * recipe (white_wool insulation, planks cladding) is loaded by DO but invisible to the table,
+     * so builders could never reach it. The role-stack fallback is the route that does reach them.
+     */
+    private boolean wallSegmentMode;
     /** Ticks shaped so far this batch — the assertable progression (kill 4). */
     private int workProgress;
     /** Ticks a full batch takes. */
@@ -255,15 +264,28 @@ public class ATLCArchitectsTableModule implements IAssignsJob {
     }
 
     /**
-     * Begin a batch: pick a recipe the inputs satisfy, reset the progression, and compute
-     * this batch's quality (skill from the assigned worker; neutral tools/facility/era).
+     * Begin a batch: pick what the table is shaping, reset the progression, and compute this
+     * batch's quality (skill from the assigned worker; neutral tools/facility/era).
+     *
+     * <p><b>Priority:</b> a complete wall role stack (load-bearing structure + at least one skin)
+     * wins over a DO cutter recipe. Without that priority the stacks also satisfy DO's
+     * {@code oak_planks -> fancy_door} recipe and the table would keep cutting doors while the
+     * builder is trying to raise a wall. A partial stack (single material, no structure) still
+     * falls through to the DO cutter recipe, so the Stage 3 door/shingle demo is unaffected.
      */
     public void beginWork() {
         workProgress = 0;
-        currentRecipe = level == null
+        wallSegmentMode = level != null
+                && ATLCArchitectsTableWorkLogic.isWallSegmentCraftable(inputs, ATLCCatalogs.loadFromJar());
+        currentRecipe = wallSegmentMode || level == null
                 ? null
                 : ATLCArchitectsTableWorkLogic.findRecipeFor(new ArrayList<>(inputs), level);
-        currentBatch = currentRecipe != null ? computeBatch() : null;
+        currentBatch = (currentRecipe != null || wallSegmentMode) ? computeBatch() : null;
+    }
+
+    /** True when this batch is shaping an ATLC wall segment rather than a DO cutter recipe. */
+    public boolean isWallSegmentMode() {
+        return wallSegmentMode;
     }
 
     /** Advance the progression by one shaping tick (called by the AI while SHAPING). */
@@ -282,24 +304,33 @@ public class ATLCArchitectsTableModule implements IAssignsJob {
     public List<ItemStack> completeWork() {
         batchesDone++;
         final List<ItemStack> outputs = new ArrayList<>();
-        if (currentRecipe != null && level != null) {
-            outputs.addAll(ATLCArchitectsTableWorkLogic.runCycle(currentRecipe, inputs));
-            if (!outputs.isEmpty()) {
-                // Stage 3 (kill 3): stamp the batch quality onto every produced stack so the
-                // workmanship rides the material downstream (DEC-037 rule 1).
-                final ATLCBatchQuality batch = currentBatch != null ? currentBatch : computeBatch();
-                final double quality = batch.quality();
-                for (final ItemStack out : outputs) {
-                    out.set(ATLCDataComponents.batchQuality(), (float) quality);
-                }
-                lastBatchQuality = quality;
-                lastOutputDesc = describeStacks(outputs) + " — "
-                        + ATLCBatchQuality.tierName(quality) + " batch (quality "
-                        + String.format("%.0f", quality) + "/100)";
-                grantWoodworkXp();
+        final ATLCBatchQuality batch = currentBatch != null ? currentBatch : computeBatch();
+        if (wallSegmentMode && level != null) {
+            // Layered-wall route: consume the role stack and stamp one wall_segment item with the
+            // outside->inside layer list (DEC-055). Batch quality rides every layer.
+            final ItemStack segment = ATLCArchitectsTableWorkLogic.craftWallSegment(
+                    inputs, ATLCCatalogs.loadFromJar(), batch.quality());
+            if (segment != null) {
+                outputs.add(segment);
             }
+        } else if (currentRecipe != null && level != null) {
+            outputs.addAll(ATLCArchitectsTableWorkLogic.runCycle(currentRecipe, inputs));
+        }
+        if (!outputs.isEmpty()) {
+            // Stage 3 (kill 3): stamp the batch quality onto every produced stack so the
+            // workmanship rides the material downstream (DEC-037 rule 1).
+            final double quality = batch.quality();
+            for (final ItemStack out : outputs) {
+                out.set(ATLCDataComponents.batchQuality(), (float) quality);
+            }
+            lastBatchQuality = quality;
+            lastOutputDesc = describeStacks(outputs) + " — "
+                    + ATLCBatchQuality.tierName(quality) + " batch (quality "
+                    + String.format("%.0f", quality) + "/100)";
+            grantWoodworkXp();
         }
         currentRecipe = null;
+        wallSegmentMode = false;
         currentBatch = null;
         markDirty();
         return outputs;
@@ -385,6 +416,14 @@ public class ATLCArchitectsTableModule implements IAssignsJob {
 
     /** Legible line: what the table is shaping + progress, or its idle state (kill 5). */
     public String describe() {
+        if (wallSegmentMode) {
+            final String q = currentBatch != null
+                    ? " — " + ATLCBatchQuality.tierName(currentBatch.quality()) + " batch (quality "
+                            + String.format("%.0f", currentBatch.quality()) + "/100)"
+                    : "";
+            return "Layering a composite wall (" + inputs.size() + " material stack(s))" + q
+                    + " — " + getProgressPercent() + "%";
+        }
         if (currentRecipe != null) {
             if (currentBatch != null) {
                 final double q = currentBatch.quality();

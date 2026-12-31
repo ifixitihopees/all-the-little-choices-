@@ -232,65 +232,40 @@ public final class ATLCArchitectsTableWorkLogic {
             }
         }
         
-        // Step 2: Check if we have at least one of each role type
-        boolean hasStructure = false;
-        boolean hasInsulation = false; 
-        boolean hasCladding = false;
-        
-        for (ATLCMaterial material : foundMaterials.values()) {
-            String category = material.category();
-            if ("wall".equals(category) && material.durability() >= 50) {
-                hasStructure = true;
-            } else if ("insulation".equals(category)) {
-                hasInsulation = true; 
-            } else if ("wall".equals(category)) {
-                hasCladding = true;
-            }
+        // Step 2: Assign each found material a DEC-054 role, then require a load-bearing core
+        // plus at least one skin layer. Role inference is provisional — DEC-055 says the role is
+        // a per-LAYER attribute chosen at assembly time, not a material property — but the table
+        // has no role picker yet, so the catalog's documented intent (materials.json header:
+        // structure/masonry vs exterior planks vs interior finishes) stands in until it does.
+        Map<String, String> roles = new LinkedHashMap<>();
+        for (final Map.Entry<String, ATLCMaterial> entry : foundMaterials.entrySet()) {
+            roles.put(entry.getKey(), roleFor(entry.getValue()));
         }
         
-        // Need at least structure + one other layer type
-        if (!hasStructure || !(hasInsulation || hasCladding)) {
+        boolean hasStructure = roles.containsValue("structure");
+        boolean hasSkin = roles.containsValue("exterior_finish") || roles.containsValue("interior_finish");
+        
+        // Need a load-bearing core + at least one skin layer
+        if (!hasStructure || !hasSkin) {
             return null;
         }
         
-        // Step 3: Build the wall segment layers (structure -> insulation/cladding)
+        // Step 3: Build the wall segment layers OUTSIDE -> INSIDE (DEC-055: ATLCWallSegment is an
+        // immutable outside->inside stack, and the BE/render path reads layer[0] as the exterior).
+        // Emitting structure first — as this method used to — put the cladding innermost, so
+        // getExteriorMaterial() never matched a real material and every cutter-made wall rendered
+        // the blank default face.
         List<ATLCRoomInstance.WallLayer> layers = new ArrayList<>();
-        
-        // Add structure layer(s) first
-        for (Map.Entry<String, ATLCMaterial> entry : foundMaterials.entrySet()) {
-            ATLCMaterial material = entry.getValue();
-            if ("wall".equals(material.category()) && material.durability() >= 50) {
+        for (final String role : new String[] {"exterior_finish", "structure", "insulation", "interior_finish"}) {
+            for (final Map.Entry<String, ATLCMaterial> entry : foundMaterials.entrySet()) {
+                if (!role.equals(roles.get(entry.getKey()))) {
+                    continue;
+                }
                 layers.add(new ATLCRoomInstance.WallLayer(
-                    material.id(), 
+                    entry.getKey(),
                     1.0, // thickness default
                     batchQuality,
-                    "structure"
-                ));
-            }
-        }
-        
-        // Add insulation if present
-        for (Map.Entry<String, ATLCMaterial> entry : foundMaterials.entrySet()) {
-            ATLCMaterial material = entry.getValue();
-            if ("insulation".equals(material.category())) {
-                layers.add(new ATLCRoomInstance.WallLayer(
-                    material.id(), 
-                    1.0,
-                    batchQuality,
-                    "insulation"
-                ));
-            }
-        }
-        
-        // Add cladding if present
-        for (Map.Entry<String, ATLCMaterial> entry : foundMaterials.entrySet()) {
-            ATLCMaterial material = entry.getValue();
-            if ("wall".equals(material.category()) && material.durability() < 50) {
-                layers.add(new ATLCRoomInstance.WallLayer(
-                    material.id(), 
-                    1.0,
-                    batchQuality,
-                    "exterior_finish"
+                    role
                 ));
             }
         }
@@ -327,6 +302,71 @@ public final class ATLCArchitectsTableWorkLogic {
         
         return segment;
     }
+
+    /**
+     * Phase 3D Stage 4: non-mutating check used by the table to decide whether the stacks
+     * on the table form a craftable wall segment WITHOUT a DO cutter recipe.
+     *
+     * <p>This path exists because MineColonies' {@code ArchitectsCutterCraftingType.findRecipes}
+     * only wraps DO cutter recipes whose input block implements {@code IMateriallyTexturedBlock}
+     * (bytecode-verified 2026-12-30) — so a {@code minecraft:white_wool} cutter recipe loads into
+     * DO's recipe manager but is silently dropped from the crafting type the Architect's Table
+     * reads. Builders would never see it. The role-stack fallback below is the ATLC-native route
+     * that actually reaches the builder.
+     */
+    public static boolean isWallSegmentCraftable(final List<ItemStack> available,
+                                                 final ATLCCatalogs catalogs) {
+        final Map<String, String> roles = wallRolesFor(available, catalogs);
+        return roles.containsValue("structure")
+                && (roles.containsValue("exterior_finish") || roles.containsValue("interior_finish"));
+    }
+
+    /** Resolve the stacks to catalog materials and assign each a DEC-054 role. */
+    private static Map<String, String> wallRolesFor(final List<ItemStack> available,
+                                                    final ATLCCatalogs catalogs) {
+        final Map<String, String> roles = new LinkedHashMap<>();
+        for (final ItemStack stack : available) {
+            if (!(stack.getItem() instanceof BlockItem blockItem)) {
+                continue;
+            }
+            final String blockId = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                    .getKey(blockItem.getBlock()).toString();
+            for (final ATLCMaterial material : catalogs.materials().values()) {
+                if (material.physicalBlock().equals(blockId)) {
+                    roles.putIfAbsent(material.id(), roleFor(material));
+                    break;
+                }
+            }
+        }
+        return roles;
+    }
+
+    /**
+     * Provisional DEC-054 role for a catalog material, from the catalog's own documented intent.
+     * Replace with an explicit table-side role picker when one exists (DEC-055: role is a
+     * per-layer assembly attribute, not a material property).
+     */
+    private static String roleFor(final ATLCMaterial material) {
+        if ("insulation".equals(material.category())) {
+            return "insulation";
+        }
+        if (INTERIOR_FINISHES.contains(material.id())) {
+            return "interior_finish";
+        }
+        if (EXTERIOR_CLADDINGS.contains(material.id())) {
+            return "exterior_finish";
+        }
+        return "wall".equals(material.category()) ? "structure" : "interior_finish";
+    }
+
+    /** DEC-055's three interior finishes. */
+    private static final java.util.Set<String> INTERIOR_FINISHES = java.util.Set.of(
+            "atlc:calcite", "atlc:deepslate_tiles", "atlc:polished_andesite");
+
+    /** DEC-055's exterior cladding planks (logs read as cladding too). */
+    private static final java.util.Set<String> EXTERIOR_CLADDINGS = java.util.Set.of(
+            "atlc:oak_planks", "atlc:spruce_planks", "atlc:birch_planks",
+            "atlc:dark_oak_planks", "atlc:spruce_log");
 
     private ATLCArchitectsTableWorkLogic() {
     }

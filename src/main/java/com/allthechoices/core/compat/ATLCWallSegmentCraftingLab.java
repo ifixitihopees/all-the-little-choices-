@@ -45,6 +45,7 @@ public final class ATLCWallSegmentCraftingLab {
             
             checkCraftWallSegmentWithValidInputs(catalogs);
             checkCraftWallSegmentInsufficientMaterials(catalogs);
+            checkCraftedSegmentIsOutsideInside(catalogs);
             checkDataComponentStamping(catalogs);
             checkReadSegmentRoundTrip(catalogs);
             checkMultipleLayersOrderPreserved(catalogs);
@@ -83,6 +84,50 @@ public final class ATLCWallSegmentCraftingLab {
                     remainingCobble == 0 && remainingWool == 0 && remainingPlanks == 0,
                     "remaining: cobble=" + remainingCobble + ", wool=" + remainingWool + ", planks=" + remainingPlanks);
         }
+    }
+
+    /**
+     * The regression this lab exists for: {@code craftWallSegment} used to emit layers in BUILD
+     * order (structure -> insulation -> cladding), but DEC-055 defines {@code ATLCWallSegment} as
+     * an immutable OUTSIDE->INSIDE stack and the BE/render path reads layer[0] as the exterior.
+     * That put the cladding innermost, so {@code getExteriorMaterial()} never matched a real
+     * material and every cutter-made wall rendered the blank default face — "the walls are still
+     * a solid block". The cladding must come out first.
+     */
+    private void checkCraftedSegmentIsOutsideInside(ATLCCatalogs catalogs) {
+        List<ItemStack> available = new ArrayList<>();
+        available.add(new ItemStack(Blocks.COBBLESTONE, 1));   // structure
+        available.add(new ItemStack(Blocks.WHITE_WOOL, 1));    // insulation
+        available.add(new ItemStack(Blocks.OAK_PLANKS, 1));    // exterior_finish
+
+        ItemStack segment = ATLCArchitectsTableWorkLogic.craftWallSegment(available, catalogs, 75.0);
+        if (segment == null) {
+            fail("outside/inside order check: no segment returned");
+            return;
+        }
+
+        com.allthechoices.core.quality.ATLCWallSegment parsed =
+                ATLCWallSegmentItem.readSegment(segment, catalogs);
+        if (parsed == null) {
+            fail("outside/inside order check: segment did not round-trip");
+            return;
+        }
+
+        List<ATLCRoomInstance.WallLayer> layers = parsed.layers();
+        String outermost = layers.isEmpty() ? "<none>" : layers.get(0).materialId();
+        String innermost = layers.isEmpty() ? "<none>" : layers.get(layers.size() - 1).materialId();
+
+        check("crafted segment is outside->inside (cladding outermost)",
+                "atlc:oak_planks".equals(outermost),
+                "outermost=" + outermost + ", innermost=" + innermost);
+
+        // The exterior material drives the render variant; it must resolve to a real one, not
+        // fall through to the blank DEFAULT face.
+        com.allthechoices.core.building.ATLCCompositeWall.ExteriorMaterial exterior =
+                com.allthechoices.core.building.ATLCCompositeWall.forMaterialId(outermost);
+        check("outermost layer resolves to a real render variant",
+                exterior != com.allthechoices.core.building.ATLCCompositeWall.ExteriorMaterial.DEFAULT,
+                "outermost=" + outermost + " -> " + exterior.getSerializedName());
     }
 
     private void checkCraftWallSegmentInsufficientMaterials(ATLCCatalogs catalogs) {

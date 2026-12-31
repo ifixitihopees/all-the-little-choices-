@@ -10,5 +10,7 @@
   "block.atlc_core.wear_wall": "Worn Wall",
   "item.atlc_core.wear_wall": "Worn Wall",
   "block.atlc_core.composite_wall": "Composite Wall",
-  "item.atlc_core.composite_wall": "Composite Wall"
+  "item.atlc_core.composite_wall": "Composite Wall",
+  "item.atlc_core.wall_segment": "Wall Segment",
+  "item.atlc_core.wall_segment.tooltip": "Crafted at the Architect's Table — cladding, framing, insulation, interior finish"
 }

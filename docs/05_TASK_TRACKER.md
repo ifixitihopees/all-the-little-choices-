@@ -9,8 +9,8 @@
 
 ---
 
-## CURRENT FOCUS (2026-12-30, UPDATED 22:45)
-**Phase 3D Stage 4: Inspector + Insulation Gap Closure — IN PROGRESS**
+## CURRENT FOCUS (2026-12-30, UPDATED 15:25 — Stage 4 visuals + craftability CLOSED)
+**Phase 3D Stage 4: Layered Wall Visuals + Builder Craftability — COMPLETE, pending client eyeball**
 
 ### Progress Checklist (Update as you go!)
 - [x] Increment 1: Material-Aware Rendering — COMPLETE (DEC-056, commit a29691e)
@@ -43,11 +43,23 @@
   - [x] Refactor inspector command to expose pure describe helper (delegate R/U to ATLCWallReaderRegistry)
   - [x] Create Stage 4 lab: test inspector legibility + insulation recipe crafting at era 2/rejected era 1
   - [x] Runtime test on fresh world — **PASS 3/3** ✅
-- [ ] Update COMMON_GOTCHAS.md if any new issues found
+- [x] Update COMMON_GOTCHAS.md — DONE (fake-pass lesson + IMateriallyTexturedBlock filter + layer order)
 - [ ] Commit + push all changes
+- [x] **Layered wall VISUALS** ← COMPLETE ✅ (DEC-057)
+  - [x] `cube_all` replaced with per-face element models (`outer`/`inner`/`section`)
+  - [x] `tools/gen_wall_visuals.py` emits 1 model per exterior material; blockstate applies Y rotation per `facing`
+  - [x] 84 variants / 21 models / 22 textures; outer face = the real vanilla material texture
+  - [x] `ExteriorMaterial` 4 → 21, catalog-driven (`ATLCCompositeWall.forMaterialId`)
+- [x] **Fix `craftWallSegment` layer order** ← COMPLETE ✅ — was inside-out; now outside→inside (DEC-055)
+- [x] **Kill the fake lab** ← COMPLETE ✅ — `ATLCCutterCraftLab` stubs deleted, replaced with real runtime lookups
+- [x] **Root-cause "cutter doesn't work for builders"** ← COMPLETE ✅ — MineColonies' `ArchitectsCutterCraftingType` drops any recipe whose input isn't an `IMateriallyTexturedBlock` (81 in DO vs 80 on the table's path)
+- [x] **Architect's Table crafts wall segments** ← COMPLETE ✅ — ATLC-native role-stack path, checked BEFORE the DO recipe so planks don't turn into doors
+- [x] `wall_segment` item model + lang entry ← COMPLETE ✅
+- [x] Runtime proof — `CutterCraftLab` **4/4**, `WallSegmentCraftingLab` **15/15**, `WallStage4Lab` **3/3**, `ArchitectsTableLab` **31/31** (no regression)
+- [ ] **USER EYEBALL** — `./gradlew runClient`, walk to the Showcase Yard coords the log prints, confirm cladding on one side / plaster on the other / strata at the corner + top
 
-**Last completed:** Phase 3D Stage 4 inspector + insulation gap closure — PASS 3/3 on fresh world
-**Currently working on:** Session complete — Stage 4 proven
+**Last completed:** Stage 4 layered-wall visuals + Architect's Table craftability (DEC-057) — all labs green on a fresh world
+**Currently working on:** waiting on the user's in-client visual confirmation before Stage 4 is marked killed
 **Next immediate task:** Commit + push, or proceed to next milestone
 
 ---
