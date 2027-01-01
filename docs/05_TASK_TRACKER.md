@@ -47,7 +47,7 @@
   - [x] Create Stage 4 lab: test inspector legibility + insulation recipe crafting at era 2/rejected era 1
   - [x] Runtime test on fresh world — **PASS 3/3** ✅
 - [x] Update COMMON_GOTCHAS.md — DONE (fake-pass lesson + IMateriallyTexturedBlock filter + layer order + 5 new 2026-12-31 gotchas)
-- [ ] Commit + push all changes ← **NEXT** (this session's work is uncommitted)
+- [x] Commit + push all changes — DONE (f07a7f7, pushed to origin/main)
 - [x] **Layered wall VISUALS** ← COMPLETE ✅ (DEC-057, corrected by DEC-058)
   - [x] `cube_all` replaced with per-face element models (`outer`/`inner`/`section`)
   - [x] `tools/gen_wall_visuals.py` emits 1 model per exterior material; blockstate applies Y rotation per `facing`
@@ -62,9 +62,9 @@
 - [x] Runtime proof — `CutterCraftLab` **4/4**, `WallSegmentCraftingLab` **21/21**, `WallStage4Lab` **3/3**, `ArchitectsTableLab` **31/31** (no regression)
 - [ ] **USER EYEBALL** — `./gradlew runClient`, then **`/atlc_wall_yard`** (teleports you in front of the 1-tall cutaway run); confirm cladding on one side / plaster on the other / strata at the cutaway top, the end faces and the L corner
 
-**Last completed:** wall-visuals review + repair (DEC-058) — all labs green on a fresh world, two consecutive server starts
+**Last completed:** wall-visuals review + repair (DEC-058) — all labs green on a fresh world, two consecutive server starts, committed + pushed (f07a7f7)
 **Currently working on:** waiting on the user's in-client visual confirmation before Stage 4 is marked killed
-**Next immediate task:** commit + push, then the user's eyeball, then DEC-053's angles/slopes follow-on
+**Next immediate task:** user runs `./gradlew runClient` then `/atlc_wall_yard` and confirms the layers are visible; after that, DEC-053's angles/slopes follow-on
 
 ### Carried follow-ons (not bugs, flagged in DEC-058)
 - Cross-section is a **schematic** (5 canonical bands), not a literal slice of that cell's stack; the inner face is generic plaster. Doing it properly needs the DEC-055 **role** on the BE layer + per-stack band textures or a BER.

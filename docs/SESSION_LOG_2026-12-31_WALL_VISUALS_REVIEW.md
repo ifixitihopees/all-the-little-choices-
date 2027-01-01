@@ -132,3 +132,9 @@ and around the L corner.
   loot table / segment return before builders use it for real).
 - **Files to review:** `tools/gen_wall_visuals.py`, `tools/verify_wall_visuals.py`,
   `ATLCWallShowcaseYard.java`, `ATLCWallSegmentItem.java`, `ATLCCompositeWall.java`.
+
+## Commits
+
+- `f07a7f7` — [Phase 3D Stage 4] Wall visuals review — the yard only ever built in the first world (DEC-058)
+- CI: on GitHub Actions `build.yml` (gradle build). Local: `./gradlew build` BUILD SUCCESSFUL;
+  `tools/verify_wall_visuals.py` PASS on all 84 variants.
