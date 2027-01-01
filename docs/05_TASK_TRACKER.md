@@ -9,8 +9,17 @@
 
 ---
 
-## CURRENT FOCUS (2026-12-30, UPDATED 15:25 — Stage 4 visuals + craftability CLOSED)
-**Phase 3D Stage 4: Layered Wall Visuals + Builder Craftability — COMPLETE, pending client eyeball**
+## CURRENT FOCUS (2026-12-31, UPDATED 15:20 — "I was unable to see it in world" root-caused + fixed)
+**Phase 3D Stage 4: Layered Wall Visuals — implementation reviewed, five defects fixed, still pending the client eyeball**
+
+### THIS SESSION (see `docs/SESSION_LOG_2026-12-31_WALL_VISUALS_REVIEW.md`, DEC-058)
+- [x] **Root cause of "couldn't see it": static `built` guard** — the Showcase Yard existed only in the FIRST world of a JVM session (the user's own client log: yard built 14:09 in New World (12), absent from (13) and (14)). Guard removed; rebuilds every server start.
+- [x] **Section strata were on the wrong axis on the cut ends** — face `rotation` 90 (east) / 270 (west) + flipped bottom UV; cladding band now on the OUTER edge of every section face at every facing
+- [x] **`tools/verify_wall_visuals.py`** — mirrors vanilla `FaceInfo` + `BlockFaceUV` + blockstate Y rotation; 252 failures on the DEC-057 assets → PASS on all 84 variants; `--preview` writes cube-net PNGs
+- [x] **Placement moved from `use()` to `useOn()`** — vanilla never calls `use()` for a block click; placement factored into `placeSegment(...)` and now REALLY proven in a lab
+- [x] `facing` → vanilla `HORIZONTAL_FACING` (Direction); yard self-verifies 74/74 cells; new 1-tall **cutaway** run; `/atlc_wall_yard` teleport command
+- [x] `ATLCCompositeWall.matchesBlueprintState` — both wall labs' stale "ZERO blockstate properties" assumption (Stage 2 run 2 was 18/19, now 19/19)
+- [x] Runtime proof, fresh world, two consecutive starts: Showcase 74/74 · WallSegmentCrafting 21/21 · WallAssembly 25/25 + 19/19 · Spike 10/10 + 4/4 · CutterCraft 4/4 · ArchitectsTable 31/31 · Stage4 3/3 · Wear 10/10 · DO 14/14 + 44/44 · Quality 14/14 · Bridge 11/11 · Status 22/22 · Batch 9/9 · WallSegment 11/11 · Ledger 10/10
 
 ### Progress Checklist (Update as you go!)
 - [x] Increment 1: Material-Aware Rendering — COMPLETE (DEC-056, commit a29691e)
@@ -22,45 +31,44 @@
   - [x] Add wall segment crafting recipes to ATLCArchitectsTableWorkLogic (craftWallSegment implemented)
   - [x] Create recipe that takes role-components (structure + insulation + cladding blocks)
   - [x] Produce wall_segment item with layer stack stamped via data component
-- [x] **Implement placement handler** ← COMPLETE ✅
-  - [x] Right-click with segment item → read JSON from data component (use() override)
+- [x] **Implement placement handler** ← COMPLETE ✅ — now on `useOn` (DEC-058)
+  - [x] Right-click a block face with segment item → read JSON from data component
   - [x] Build ATLCWallSegment from parsed layers (readSegment + wallLayer iteration)
   - [x] Stamp composite block BE with the layer stack (setLayers on ATLCCompositeWallBE)
 - [x] **Test full loop** ← COMPLETE ✅
   - [x] Create ATLCWallSegmentCraftingLab for automated verification
-  - [x] Run test on dev server to verify crafting logic — **PASS 13/13** (Step-5 consume fix verified)
-    - All checks green: valid inputs, insufficient materials rejection, data component stamping, JSON round-trip, layer order preservation
-  - [ ] Manually test placement in-world (requires client interaction) — deferred to next session
-- [x] Replace placeholder raycast in ATLCWallSegmentItem.use() with proper server-side trace ← COMPLETE ✅
-  - [x] Fixed lines 50-52: replaced incorrect lookAngle+offset with proper `player.pick(5.0, 1.0f, false)` raycast
-  - [x] Now uses vanilla HitResult.Type.BLOCK check + BlockHitResult cast for safe placement
-- [x] Replace placeholder raycast in ATLCWallSegmentItem.use() with proper server-side trace ← COMPLETE ✅
-  - [x] Fixed lines 50-52: replaced incorrect lookAngle+offset with proper `player.pick(5.0, 1.0f, false)` raycast
-  - [x] Now uses vanilla HitResult.Type.BLOCK check + BlockHitResult cast for safe placement
+  - [x] Run test on dev server — **PASS 21/21** (15 crafting + 6 placement round-trip checks)
+  - [ ] Manually test placement in-world (requires client interaction) — still the user's
+- [x] Replace placeholder raycast in ATLCWallSegmentItem ← COMPLETE ✅ — the whole `use()` handler was the placeholder; replaced by `useOn` (DEC-058)
 - [x] **Stage 4: Inspector + Close Insulation Gap** ← COMPLETE ✅
   - [x] Create insulation_board_cutter.json recipe (data-only, DO cutter schema)
   - [x] Wire era gate into ATLCArchitectsTableWorkLogic (reject over-era recipes)
   - [x] Refactor inspector command to expose pure describe helper (delegate R/U to ATLCWallReaderRegistry)
   - [x] Create Stage 4 lab: test inspector legibility + insulation recipe crafting at era 2/rejected era 1
   - [x] Runtime test on fresh world — **PASS 3/3** ✅
-- [x] Update COMMON_GOTCHAS.md — DONE (fake-pass lesson + IMateriallyTexturedBlock filter + layer order)
-- [ ] Commit + push all changes
-- [x] **Layered wall VISUALS** ← COMPLETE ✅ (DEC-057)
+- [x] Update COMMON_GOTCHAS.md — DONE (fake-pass lesson + IMateriallyTexturedBlock filter + layer order + 5 new 2026-12-31 gotchas)
+- [ ] Commit + push all changes ← **NEXT** (this session's work is uncommitted)
+- [x] **Layered wall VISUALS** ← COMPLETE ✅ (DEC-057, corrected by DEC-058)
   - [x] `cube_all` replaced with per-face element models (`outer`/`inner`/`section`)
   - [x] `tools/gen_wall_visuals.py` emits 1 model per exterior material; blockstate applies Y rotation per `facing`
   - [x] 84 variants / 21 models / 22 textures; outer face = the real vanilla material texture
   - [x] `ExteriorMaterial` 4 → 21, catalog-driven (`ATLCCompositeWall.forMaterialId`)
+  - [x] Section band orientation fixed + mechanically verified (`tools/verify_wall_visuals.py`, DEC-058)
 - [x] **Fix `craftWallSegment` layer order** ← COMPLETE ✅ — was inside-out; now outside→inside (DEC-055)
 - [x] **Kill the fake lab** ← COMPLETE ✅ — `ATLCCutterCraftLab` stubs deleted, replaced with real runtime lookups
 - [x] **Root-cause "cutter doesn't work for builders"** ← COMPLETE ✅ — MineColonies' `ArchitectsCutterCraftingType` drops any recipe whose input isn't an `IMateriallyTexturedBlock` (81 in DO vs 80 on the table's path)
 - [x] **Architect's Table crafts wall segments** ← COMPLETE ✅ — ATLC-native role-stack path, checked BEFORE the DO recipe so planks don't turn into doors
 - [x] `wall_segment` item model + lang entry ← COMPLETE ✅
-- [x] Runtime proof — `CutterCraftLab` **4/4**, `WallSegmentCraftingLab` **15/15**, `WallStage4Lab` **3/3**, `ArchitectsTableLab` **31/31** (no regression)
-- [ ] **USER EYEBALL** — `./gradlew runClient`, walk to the Showcase Yard coords the log prints, confirm cladding on one side / plaster on the other / strata at the corner + top
+- [x] Runtime proof — `CutterCraftLab` **4/4**, `WallSegmentCraftingLab` **21/21**, `WallStage4Lab` **3/3**, `ArchitectsTableLab` **31/31** (no regression)
+- [ ] **USER EYEBALL** — `./gradlew runClient`, then **`/atlc_wall_yard`** (teleports you in front of the 1-tall cutaway run); confirm cladding on one side / plaster on the other / strata at the cutaway top, the end faces and the L corner
 
-**Last completed:** Stage 4 layered-wall visuals + Architect's Table craftability (DEC-057) — all labs green on a fresh world
+**Last completed:** wall-visuals review + repair (DEC-058) — all labs green on a fresh world, two consecutive server starts
 **Currently working on:** waiting on the user's in-client visual confirmation before Stage 4 is marked killed
-**Next immediate task:** Commit + push, or proceed to next milestone
+**Next immediate task:** commit + push, then the user's eyeball, then DEC-053's angles/slopes follow-on
+
+### Carried follow-ons (not bugs, flagged in DEC-058)
+- Cross-section is a **schematic** (5 canonical bands), not a literal slice of that cell's stack; the inner face is generic plaster. Doing it properly needs the DEC-055 **role** on the BE layer + per-stack band textures or a BER.
+- Composite wall has `noLootTable()` — breaking one in survival drops nothing. Needs a loot table / segment return before builders use it for real.
 
 ---
 

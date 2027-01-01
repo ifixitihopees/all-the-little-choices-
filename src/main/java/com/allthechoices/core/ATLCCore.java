@@ -115,6 +115,8 @@ public class ATLCCore {
         NeoForge.EVENT_BUS.addListener(ATLCWearCommand::register);
         // Phase 3D Stage 4 wall inspector command.
         NeoForge.EVENT_BUS.addListener(ATLCWallInspectorCommand::register);
+        // Phase 3D Stage 4 showcase-yard teleport ("I was unable to see it in world").
+        NeoForge.EVENT_BUS.addListener(ATLCWallYardCommand::register);
         // Phase 3B DO cutter runtime recon (docs/17_PHASE3B_CUTTER_RECON.md, DEC-038):
         // MineColonies + domum_ornamentum-touching — only class-loaded inside the guards.
         NeoForge.EVENT_BUS.addListener(this::onServerStartedDOReconLab);

@@ -172,6 +172,25 @@ FACING_ROTATION = {
     "west": 270,
 }
 
+# Per-face UV orientation for the cross-section faces.
+#
+# The section texture is horizontal strata (row 0 = cladding, row 15 = interior finish). That
+# is the right layout for the TOP face: its V axis runs north->south, so the cladding band
+# lands on the outer (north) edge and lines up with the cladding face at the corner.
+#
+# The two END faces (east/west) span Y and Z, so a default UV puts the strata on the wrong
+# axis: the bands stack top-to-bottom, which reads as "the wall is layered like a cake" and
+# fails to line up with the top face at the corner. A 90/270 face rotation maps the texture's
+# V onto the face's Z axis, giving vertical bands with the cladding on the outer edge — the
+# real cross-section of a wall. The bottom face needs its V flipped so its band order matches
+# the top. Verified mechanically by tools/verify_wall_visuals.py (mirrors vanilla FaceBakery
+# vertex order + BlockFaceUV rotation; the 2026-12-30 assets FAIL its check, these pass).
+SECTION_FACE_OVERRIDES = {
+    "east": {"rotation": 90},
+    "west": {"rotation": 270},
+    "down": {"uv": [0, 16, 16, 0]},
+}
+
 
 def build_model(outer_texture, section_texture_name):
     face_textures = {}
@@ -195,7 +214,8 @@ def build_model(outer_texture, section_texture_name):
                 "from": [0, 0, 0],
                 "to": [16, 16, 16],
                 "faces": {
-                    face: {"uv": [0, 0, 16, 16], "texture": tex}
+                    face: {"uv": [0, 0, 16, 16], "texture": tex,
+                           **SECTION_FACE_OVERRIDES.get(face, {})}
                     for face, tex in face_textures.items()
                 },
             }

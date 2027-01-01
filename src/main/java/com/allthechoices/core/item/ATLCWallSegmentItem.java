@@ -12,16 +12,15 @@ import com.allthechoices.core.quality.ATLCRoomInstance;
 import com.allthechoices.core.quality.ATLCWallSegment;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * DEC-055 increment 2: a craftable wall segment item that carries the full layer stack
@@ -31,85 +30,120 @@ import net.minecraft.world.phys.BlockHitResult;
  * <p>The item is pure data carrier — it doesn't render as a special block, just carries
  * the {@link ATLCWallSegment} in NBT so the player can see what they're placing before
  * they place it. Per-layer batch quality rides on the segment (DEC-043 machinery).
+ *
+ * <p><b>Placement hangs off {@link #useOn}, not {@link #use}.</b> Vanilla only calls
+ * {@code Item.use} for a click on empty air; a click on a block goes to {@code useOn} and the
+ * {@code use} fall-through only happens after that returns PASS. The old handler lived in
+ * {@code use()} and re-raytraced the target itself, so a block click depended on the
+ * fall-through and the block location was re-derived server-side instead of taken from the
+ * click it answered. {@code useOn} hands us the clicked block, its face and the hand, which
+ * is also what makes the placement testable without a client ({@link #placeSegment}).
  */
 public class ATLCWallSegmentItem extends Item {
+
+    /** Default batch quality for a segment whose layer carries none (catalog neutral). */
+    private static final float DEFAULT_BATCH_QUALITY = 50.0f;
 
     public ATLCWallSegmentItem(Properties properties) {
         super(properties);
     }
 
     /**
-     * Phase 3D Increment 2: Placement handler — right-click with wall segment item.
-     * Reads the layer stack from data component, stamps composite block BE at target position.
+     * Phase 3D Increment 2: placement handler — right-click a block face with a wall segment.
+     * Places the composite wall cell against the clicked face, stamps its BE with the
+     * segment's layer stack, and derives the render state from that stack.
      */
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack held = player.getItemInHand(hand);
-        
+    public InteractionResult useOn(final UseOnContext context) {
+        final Level level = context.getLevel();
         if (!(level instanceof ServerLevel serverLevel)) {
-            return InteractionResultHolder.pass(held);
-        }
-        
-        // Use proper server-side raycast to find target position
-        net.minecraft.world.phys.HitResult hitResult = player.pick(5.0, 1.0f, false);
-        if (hitResult.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
-            return InteractionResultHolder.fail(held);
-        }
-        
-        BlockHitResult blockHit = (BlockHitResult) hitResult;
-        BlockPos placePos = blockHit.getBlockPos().relative(blockHit.getDirection());
-        
-        // Read segment data from the item
-        ATLCWallSegment segment = readSegment(held, ATLCCatalogs.loadFromJar());
-        if (segment == null) {
-            return InteractionResultHolder.fail(held);
-        }
-        
-        // Place composite wall block
-        final BlockState placed = ATLCCompositeBlocks.COMPOSITE_WALL.get().defaultBlockState();
-        if (!serverLevel.setBlockAndUpdate(placePos, placed)) {
-            return InteractionResultHolder.fail(held);
+            return InteractionResult.SUCCESS; // client predicts a placement; the server decides
         }
 
-        // Stamp the BE with the layer stack, then drive the render state from it.
-        if (serverLevel.getBlockEntity(placePos) instanceof ATLCCompositeWallBE be) {
-            List<ATLCCompositeWallBE.Layer> layers = new ArrayList<>();
-            for (ATLCRoomInstance.WallLayer wallLayer : segment.layers()) {
-                layers.add(new ATLCCompositeWallBE.Layer(
-                    wallLayer.materialId(),
-                    1, // thickness as int (each layer is 1 block thick)
-                    1.0f, // initial integrity
-                    wallLayer.batchQuality() != null ? wallLayer.batchQuality().floatValue() : 50.0f
-                ));
-            }
-            be.setLayers(layers);
-            ATLCCompositeWallVisuals.apply(serverLevel, placePos, placed, be,
-                    exteriorFacingToward(player, placePos));
+        final ItemStack held = context.getItemInHand();
+        final ATLCWallSegment segment = readSegment(held, ATLCCatalogs.loadFromJar());
+        if (segment == null) {
+            return InteractionResult.FAIL;
         }
-        
-        // Consume one segment item
+
+        final BlockPos placePos = context.getClickedPos().relative(context.getClickedFace());
+        if (!serverLevel.isInWorldBounds(placePos)
+                || !serverLevel.getBlockState(placePos).canBeReplaced()) {
+            return InteractionResult.FAIL; // occupied, or outside the world
+        }
+
+        if (context.getPlayer() != null && !serverLevel.mayInteract(context.getPlayer(), placePos)) {
+            return InteractionResult.FAIL;
+        }
+
+        if (!placeSegment(serverLevel, placePos, segment, claddingFacing(context))) {
+            return InteractionResult.FAIL;
+        }
+        // Say it happened: a silent placement reads as "nothing worked".
+        serverLevel.playSound(null, placePos, placedSound(serverLevel, placePos),
+                net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
+
         held.shrink(1);
-        
-        return InteractionResultHolder.success(held);
+        return InteractionResult.CONSUME;
+    }
+
+    private static net.minecraft.sounds.SoundEvent placedSound(final ServerLevel level, final BlockPos pos) {
+        return level.getBlockState(pos).getSoundType(level, pos, null).getPlaceSound();
     }
 
     /**
-     * Which way the cladding should face: horizontally toward whoever is placing it.
-     * With no building interior to reference yet, "the side the builder stands on" is the
-     * only sane default for the exterior face; the opposite side gets the interior finish.
+     * The placement itself, factored out of {@link #useOn} so the runtime labs can drive the
+     * exact same code path without a client (the handler used to be untested — that is how a
+     * placement path that could never fire stayed in the tree).
+     *
+     * @return true when the cell was placed, stamped and given its render state
      */
-    private static ATLCCompositeWall.WallFacing exteriorFacingToward(final Player player,
-                                                                     final BlockPos placePos) {
-        final double dx = player.getX() - (placePos.getX() + 0.5);
-        final double dz = player.getZ() - (placePos.getZ() + 0.5);
-        if (Math.abs(dx) > Math.abs(dz)) {
-            return dx > 0
-                    ? ATLCCompositeWall.WallFacing.EAST
-                    : ATLCCompositeWall.WallFacing.WEST;
+    public static boolean placeSegment(final ServerLevel level,
+                                       final BlockPos pos,
+                                       final ATLCWallSegment segment,
+                                       final Direction facing) {
+        final BlockState placed = ATLCCompositeBlocks.COMPOSITE_WALL.get().defaultBlockState();
+        if (!level.setBlockAndUpdate(pos, placed)) {
+            return false;
         }
-        return dz > 0
-                ? ATLCCompositeWall.WallFacing.SOUTH
-                : ATLCCompositeWall.WallFacing.NORTH;
+        if (!(level.getBlockEntity(pos) instanceof ATLCCompositeWallBE be)) {
+            return false;
+        }
+        be.setLayers(toBeLayers(segment));
+        ATLCCompositeWallVisuals.apply(level, pos, placed, be, facing);
+        return true;
+    }
+
+    /** Segment layers (outside -> inside) as BE layers. Integrity starts pristine. */
+    private static List<ATLCCompositeWallBE.Layer> toBeLayers(final ATLCWallSegment segment) {
+        final List<ATLCCompositeWallBE.Layer> layers = new ArrayList<>();
+        for (final ATLCRoomInstance.WallLayer wallLayer : segment.layers()) {
+            layers.add(new ATLCCompositeWallBE.Layer(
+                    wallLayer.materialId(),
+                    Math.max(1, (int) Math.round(wallLayer.thickness())),
+                    1.0f,
+                    wallLayer.batchQuality() != null
+                            ? wallLayer.batchQuality().floatValue()
+                            : DEFAULT_BATCH_QUALITY));
+        }
+        return layers;
+    }
+
+    /**
+     * Which way the cladding should face for this click.
+     *
+     * <p>Clicking a horizontal face puts the new cell on the side the player is standing on,
+     * so that face is the outside. Clicking a top/bottom face gives no side information, so
+     * the cladding faces away from whoever placed it — with no building interior to reference
+     * yet, that is the only sane default for the exterior face.
+     */
+    private static Direction claddingFacing(final UseOnContext context) {
+        final Direction clicked = context.getClickedFace();
+        if (clicked.getAxis().isHorizontal()) {
+            return clicked;
+        }
+        final Player player = context.getPlayer();
+        return player != null ? player.getDirection().getOpposite() : Direction.NORTH;
     }
 
     /** Create a segment item carrying the given layer stack. */

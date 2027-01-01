@@ -8,22 +8,36 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import com.allthechoices.core.building.ATLCArchitectsTableWorkLogic;
+import com.allthechoices.core.building.ATLCCompositeBlocks;
+import com.allthechoices.core.building.ATLCCompositeWall;
+import com.allthechoices.core.building.ATLCCompositeWallBE;
 import com.allthechoices.core.item.ATLCWallSegmentItem;
 import com.allthechoices.core.quality.ATLCCatalogs;
 import com.allthechoices.core.quality.ATLCRoomInstance;
+import com.allthechoices.core.quality.ATLCWallSegment;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Phase 3D Increment 2 — Wall Segment Crafting + Placement verification lab.
- * 
+ *
  * <p>Tests the complete workflow: craft a wall segment at Architect's Table from role-components,
- * verify item carries correct layer data via data component, then test placement handler logic.
- * 
- * <p>This is a pure computation + registry-reads lab (no world writes), re-run-safe.
+ * verify item carries correct layer data via data component, then PLACE it in the world and
+ * check what the world actually holds.
+ *
+ * <p>The placement check is new (2026-12-31). This lab's header claimed to test "placement
+ * handler logic" but only tested crafting and data — and the placement handler it did not
+ * test lived in {@code Item.use()}, which vanilla never calls for a click on a block, so it
+ * could not have placed anything. The check below drives the same method the click handler
+ * calls ({@link ATLCWallSegmentItem#placeSegment}) and reads the block, the BlockEntity and
+ * the blockstate back out of the world, so "placed" means placed.
+ *
+ * <p>Re-run-safe: the one world write is cleaned up at the end of the check.
  */
 public final class ATLCWallSegmentCraftingLab {
 
@@ -49,6 +63,7 @@ public final class ATLCWallSegmentCraftingLab {
             checkDataComponentStamping(catalogs);
             checkReadSegmentRoundTrip(catalogs);
             checkMultipleLayersOrderPreserved(catalogs);
+            checkPlacementStampsWall(level, catalogs);
         } catch (RuntimeException e) {
             fail("lab crashed: " + e.getMessage());
             LOGGER.error(TAG + "lab crashed", e);
@@ -235,6 +250,77 @@ public final class ATLCWallSegmentCraftingLab {
         } else {
             fail("could not parse segment for order check");
         }
+    }
+
+    // ---- placement (world round-trip) ----
+
+    /**
+     * Craft a segment from real blocks, place it through the click handler's own method, and
+     * assert what the world now holds: the composite wall block, the layer stack in the BE
+     * (outside -> inside, with the segment's batch quality), and the render state derived
+     * from that stack (exterior material + facing).
+     */
+    private void checkPlacementStampsWall(ServerLevel level, ATLCCatalogs catalogs) {
+        List<ItemStack> available = new ArrayList<>();
+        available.add(new ItemStack(Blocks.COBBLESTONE, 1));   // structure
+        available.add(new ItemStack(Blocks.WHITE_WOOL, 1));    // insulation
+        available.add(new ItemStack(Blocks.OAK_PLANKS, 1));    // exterior_finish
+
+        ItemStack crafted = ATLCArchitectsTableWorkLogic.craftWallSegment(available, catalogs, 75.0);
+        ATLCWallSegment segment = crafted == null ? null : ATLCWallSegmentItem.readSegment(crafted, catalogs);
+        if (segment == null || segment.layers().isEmpty()) {
+            fail("placement: no crafted segment to place");
+            return;
+        }
+
+        final BlockPos pos = new BlockPos(130, 80, 130);
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()); // clean slate for re-runs
+
+        final Direction facing = Direction.WEST;
+        final boolean placed = ATLCWallSegmentItem.placeSegment(level, pos, segment, facing);
+
+        final BlockState state = level.getBlockState(pos);
+        check("placement handler puts a composite wall cell in the world",
+                placed && state.is(ATLCCompositeBlocks.COMPOSITE_WALL.get()),
+                "placed=" + placed + ", block=" + state.getBlock());
+
+        if (state.is(ATLCCompositeBlocks.COMPOSITE_WALL.get())) {
+            final String wantExterior = segment.layers().get(0).materialId();
+            final ATLCCompositeWall.ExteriorMaterial exterior =
+                    state.getValue(ATLCCompositeWall.EXTERIOR_MATERIAL);
+            check("placed cell renders the segment's outermost material",
+                    exterior == ATLCCompositeWall.forMaterialId(wantExterior),
+                    "state exterior=" + exterior.getSerializedName()
+                            + ", outermost material=" + wantExterior);
+
+            check("placed cell carries the facing it was placed with",
+                    state.getValue(ATLCCompositeWall.FACING) == facing,
+                    "state facing=" + state.getValue(ATLCCompositeWall.FACING));
+
+            if (level.getBlockEntity(pos) instanceof ATLCCompositeWallBE be) {
+                final List<ATLCCompositeWallBE.Layer> beLayers = be.getLayers();
+                check("placed cell's BlockEntity carries the full layer stack",
+                        beLayers.size() == segment.layers().size(),
+                        "segment layers=" + segment.layers().size() + ", BE layers=" + beLayers.size());
+
+                boolean orderMatches = beLayers.size() == segment.layers().size();
+                for (int i = 0; orderMatches && i < beLayers.size(); i++) {
+                    orderMatches = beLayers.get(i).material()
+                            .equals(segment.layers().get(i).materialId());
+                }
+                check("placed layers keep the segment's outside->inside order", orderMatches,
+                        "BE materials=" + beLayers.stream()
+                                .map(ATLCCompositeWallBE.Layer::material).toList());
+            } else {
+                fail("placement: no composite wall BlockEntity at " + pos);
+            }
+        }
+
+        // Leave nothing behind — the lab re-runs on every server start.
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        check("placement check cleaned up after itself",
+                level.getBlockState(pos).isAir(),
+                "state after cleanup=" + level.getBlockState(pos).getBlock());
     }
 
     // ---- utilities ----

@@ -21,6 +21,7 @@ import com.mojang.logging.LogUtils;
 
 import com.allthechoices.core.ATLCCore;
 import com.allthechoices.core.building.ATLCCompositeBlocks;
+import com.allthechoices.core.building.ATLCCompositeWall;
 import com.allthechoices.core.building.ATLCCompositeWallBE;
 import com.allthechoices.core.quality.ATLCCatalogs;
 import com.allthechoices.core.quality.ATLCRoomInstance;
@@ -636,10 +637,12 @@ public final class ATLCWallAssemblyLab {
                     cells++;
                     final BlockPos worldPos = toWorld(localPos, center, anchorLocal);
                     final BlockState worldState = level.getBlockState(worldPos);
-                    // The composite wall has ZERO blockstate properties, so a plain
-                    // equals() is exact — no connection-drift tolerance needed (unlike
-                    // the thick-wall lab's glass-pane case, DEC-034).
-                    if (!worldState.equals(blueprintState)) {
+                    // Since Phase 3D Stage 4 the composite wall DOES carry blockstate
+                    // properties: `exterior` and `facing`, both derived from the BE layer
+                    // stack / the placement click. A blueprint only holds block identity, so
+                    // those two are excluded from the comparison (the layer stack is verified
+                    // separately, field by field).
+                    if (!ATLCCompositeWall.matchesBlueprintState(worldState, blueprintState)) {
                         mismatches++;
                         if (mismatches <= 5) {
                             LOGGER.error(TAG + " MISMATCH at world {} (local {}): world={} blueprint={}",

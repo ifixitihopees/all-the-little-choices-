@@ -19,6 +19,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
@@ -45,6 +48,10 @@ public final class ATLCWallInspectorCommand {
         }
         event.getDispatcher().register(
                 Commands.literal("atlc_inspect_wall")
+                        // With no arguments: inspect whatever block the player is looking at.
+                        // The old form required typed coordinates, which is how the command
+                        // "did not work" in play — the user had no idea what to type.
+                        .executes(ctx -> inspectLookingAt(ctx.getSource()))
                         .then(Commands.argument("x", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
                                 .then(Commands.argument("y", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
                                         .then(Commands.argument("z", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
@@ -53,11 +60,28 @@ public final class ATLCWallInspectorCommand {
                                                         com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "x"),
                                                         com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "y"),
                                                         com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "z")))))));
-        LOGGER.info(TAG + "registered /atlc_inspect_wall <x> <y> <z> (wallInspector config enabled)");
+        LOGGER.info(TAG + "registered /atlc_inspect_wall [<x> <y> <z>] (wallInspector config enabled)");
+    }
+
+    /** Bare form: resolve the target from the player's look ray, then inspect it. */
+    private static int inspectLookingAt(final CommandSourceStack source) {
+        if (!(source.getEntity() instanceof net.minecraft.world.entity.player.Player player)) {
+            source.sendFailure(Component.literal(
+                    "/atlc_inspect_wall needs a player to look at the wall, or x y z arguments."));
+            return 0;
+        }
+        final net.minecraft.world.phys.HitResult hit = player.pick(8.0, 1.0f, false);
+        if (!(hit instanceof net.minecraft.world.phys.BlockHitResult blockHit)) {
+            source.sendFailure(Component.literal(
+                    "No block in view — look at a wall (within 8 blocks) or pass x y z."));
+            return 0;
+        }
+        final BlockPos pos = blockHit.getBlockPos();
+        return inspect(source, pos.getX(), pos.getY(), pos.getZ());
     }
 
     private static int inspect(final CommandSourceStack source, final int x, final int y, final int z) {
-        final ServerLevel level = source.getServer().overworld();
+        final ServerLevel level = source.getLevel();
         final BlockPos pos = new BlockPos(x, y, z);
         
         // Check if there's a composite wall BE at this position

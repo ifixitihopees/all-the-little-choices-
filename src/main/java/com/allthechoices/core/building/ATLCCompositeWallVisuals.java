@@ -1,6 +1,8 @@
 package com.allthechoices.core.building;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -34,7 +36,7 @@ public final class ATLCCompositeWallVisuals {
      */
     public static BlockState withVisuals(final BlockState state,
                                          final ATLCCompositeWallBE be,
-                                         final ATLCCompositeWall.WallFacing facing) {
+                                         final Direction facing) {
         BlockState result = state;
         if (!be.getLayers().isEmpty()) {
             result = result.setValue(ATLCCompositeWall.EXTERIOR_MATERIAL, be.getExteriorMaterial());
@@ -52,7 +54,24 @@ public final class ATLCCompositeWallVisuals {
                              final BlockPos pos,
                              final BlockState placedState,
                              final ATLCCompositeWallBE be,
-                             final ATLCCompositeWall.WallFacing facing) {
+                             final Direction facing) {
         level.setBlock(pos, withVisuals(placedState, be, facing), UPDATE_NEIGHBORS_AND_CLIENTS);
+    }
+
+    /**
+     * Re-derive the render state of a wall cell that is already in the world, keeping the
+     * facing it already has. Used after a layer stack changes (stamping, degradation) so the
+     * blockstate can never keep showing a material the BE no longer carries.
+     */
+    public static void refresh(final ServerLevel level, final BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof ATLCCompositeWallBE be)) {
+            return;
+        }
+        final BlockState current = level.getBlockState(pos);
+        if (!current.is(ATLCCompositeBlocks.COMPOSITE_WALL.get())) {
+            return;
+        }
+        final Direction facing = current.getValue(ATLCCompositeWall.FACING);
+        level.setBlock(pos, withVisuals(current, be, facing), UPDATE_NEIGHBORS_AND_CLIENTS);
     }
 }

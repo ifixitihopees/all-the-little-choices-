@@ -1,8 +1,10 @@
 package com.allthechoices.core.building;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -10,7 +12,9 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 
 /**
  * The composite wall block (Phase 3D Stage 0b, DEC-053 D1 a'): ONE physical block per
@@ -128,39 +132,14 @@ public class ATLCCompositeWall extends Block implements EntityBlock {
      * hidden by neighbouring blocks inside a run, so the strata only become visible at
      * wall ends, corners and the top course — "until the corner then you only should see
      * the outside". Runs along X and runs along Z both render correctly because this says
-     * which axis is the wall plane rather than hard-coding north/south.
+     * which side is outside rather than hard-coding north/south.
+     *
+     * <p>This is vanilla's own {@code facing} property ({@code BlockStateProperties.HORIZONTAL_FACING})
+     * rather than a private enum: the blockstate JSON is identical (`facing=north|east|south|west`),
+     * and blueprints, debug tools and other mods already understand the standard property.
+     * The model binds the cladding to its north face; the blockstate supplies the Y rotation.
      */
-    public enum WallFacing implements StringRepresentable {
-        NORTH("north"),
-        SOUTH("south"),
-        EAST("east"),
-        WEST("west");
-
-        private final String serializedName;
-
-        WallFacing(final String serializedName) {
-            this.serializedName = serializedName;
-        }
-
-        @Override
-        public String getSerializedName() {
-            return serializedName;
-        }
-
-        /** The opposite horizontal facing (the interior-facing side). */
-        public WallFacing opposite() {
-            return switch (this) {
-                case NORTH -> SOUTH;
-                case SOUTH -> NORTH;
-                case EAST -> WEST;
-                case WEST -> EAST;
-            };
-        }
-    }
-
-    /** Blockstate property for the wall plane orientation. */
-    public static final EnumProperty<WallFacing> FACING =
-            EnumProperty.create("facing", WallFacing.class);
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public ATLCCompositeWall() {
         super(Properties.of()
@@ -169,7 +148,7 @@ public class ATLCCompositeWall extends Block implements EntityBlock {
                 .noLootTable());
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(EXTERIOR_MATERIAL, ExteriorMaterial.DEFAULT)
-                .setValue(FACING, WallFacing.NORTH));
+                .setValue(FACING, Direction.NORTH));
     }
 
     @Override
@@ -180,5 +159,35 @@ public class ATLCCompositeWall extends Block implements EntityBlock {
     @Override
     public BlockEntity newBlockEntity(final BlockPos pos, final BlockState state) {
         return new ATLCCompositeWallBE(pos, state);
+    }
+
+    /**
+     * True when a world state faithfully satisfies a blueprint cell.
+     *
+     * <p>A blueprint carries block identity and properties — it never carries a BlockEntity
+     * layer stack. {@link #EXTERIOR_MATERIAL} and {@link #FACING} are RENDER properties
+     * derived from that stack and from the placement click (Phase 3D Stage 4), so a placed
+     * wall always differs from the blueprint's default variant in exactly those two. They are
+     * therefore excluded from the blueprint contract; the layer stack itself is compared
+     * field-by-field by the labs.
+     *
+     * <p>(This replaces the pre-Stage-4 assumption, written into both wall labs, that the
+     * composite wall had "ZERO blockstate properties" — true until the visuals landed, and
+     * the reason the Stage 2 save/load run started reporting 36/36 mismatches.)
+     */
+    public static boolean matchesBlueprintState(final BlockState world, final BlockState blueprint) {
+        if (world.getBlock() != blueprint.getBlock()) {
+            return false;
+        }
+        if (!(world.getBlock() instanceof ATLCCompositeWall)) {
+            return world.equals(blueprint);
+        }
+        final Map<Property<?>, Comparable<?>> worldProps = new HashMap<>(world.getValues());
+        worldProps.remove(EXTERIOR_MATERIAL);
+        worldProps.remove(FACING);
+        final Map<Property<?>, Comparable<?>> blueprintProps = new HashMap<>(blueprint.getValues());
+        blueprintProps.remove(EXTERIOR_MATERIAL);
+        blueprintProps.remove(FACING);
+        return worldProps.equals(blueprintProps);
     }
 }

@@ -18,3 +18,9 @@ python3 atlc_growth_house.py --no-deploy
 
 echo "################ wear textures (Phase 3A) ################"
 python3 wear_textures.py
+
+echo "################ composite-wall layered visuals (Phase 3D Stage 4, DEC-058) ################"
+# Mirrors vanilla FaceInfo + BlockFaceUV + the blockstate Y rotation and asserts, per
+# blockstate variant, which world edge each face's strata band touches. Regenerate with
+# `python3 ../gen_wall_visuals.py` first if you changed the wall models.
+python3 ../verify_wall_visuals.py

@@ -34,7 +34,8 @@
             16,
             16
           ],
-          "texture": "#section"
+          "texture": "#section",
+          "rotation": 90
         },
         "south": {
           "uv": [
@@ -52,7 +53,8 @@
             16,
             16
           ],
-          "texture": "#section"
+          "texture": "#section",
+          "rotation": 270
         },
         "up": {
           "uv": [
@@ -66,9 +68,9 @@
         "down": {
           "uv": [
             0,
-            0,
             16,
-            16
+            16,
+            0
           ],
           "texture": "#section"
         }

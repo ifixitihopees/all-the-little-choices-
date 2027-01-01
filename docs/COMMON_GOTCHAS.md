@@ -226,3 +226,43 @@ layer stack, and only when the stack carries a valid `wall_segment_layers` data 
 `tools/`-free one-liner: parse the blockstate, walk every variant's model, resolve each texture
 id to `assets/<ns>/textures/<path>.png`. Catches typos that would otherwise show up in-game as
 magenta/black. Vanilla `minecraft:` refs will "fail" the filesystem check and should be ignored.
+
+### `private static boolean built` makes a dev demo exist in ONE world only
+A static flag is per class-loader, not per server. `ATLCWallShowcaseYard` returned early once it
+was set, so in a dev client the yard appeared in the first world of the session and was **absent
+from every world after that** — i.e. absent from exactly the fresh-world check the docs tell you
+to run. Symptom: the `[ATLC ShowcaseYard] ... built at` line appears once per JVM, no matter how
+many worlds you open. Fix: rebuild at every server start (make the builder idempotent — clear
+your own footprint first), like `ATLCWearYard`. Never gate a demo behind a static "already done".
+
+### A ground scan that reads the yard's own blocks drifts upward every restart
+Scanning "highest solid block" over a footprint that contains your own previous build makes the
+yard climb (first restart after the guard was removed landed at `floor Y=79` instead of 76 — one
+wall height up). Skip your own block type in the scan (`state.is(COMPOSITE_WALL.get())`), and
+skip leaves/logs so a tree can't lift the whole build onto a plinth.
+
+### `Item.use` is NOT the block-click hook — `useOn` is
+`ServerPlayerGameMode.useItemOn` calls `ItemStack.useOn(request)`; `Item.use` only runs for an
+empty-air click (the client reaches `gameMode.useItem` only after `useItemOn` returns PASS).
+A placement handler written in `use()` therefore depends on an accidental fall-through and has to
+re-raytrace the target itself. Put placement in `useOn(UseOnContext)` (clicked block + face + hand
+for free), factor the world write into a pure helper, and drive that helper from a lab — the
+`ATLCWallSegmentItem` handler lived in `use()`, could not be tested, and a lab that claimed to
+cover "placement logic" never called it.
+
+### Block-face UV orientation is invisible in a JSON diff — verify it mechanically
+`"rotation": 90|180|270` on an element face is applied by `BlockFaceUV.getShiftedIndex`
+(`(index + rotation/90) % 4`) over the vertex order in `net.minecraft.client.renderer.FaceInfo`.
+Guessing goes wrong: our section strata were horizontal bands, correct on the top face but on the
+wrong axis on the east/west cut ends, so the cross-section did not line up at the corner.
+`tools/verify_wall_visuals.py` mirrors that math (plus the blockstate `y` rotation) and asserts
+which world edge each face's cladding band touches, per variant — run it after any model change;
+`--preview` writes a cube-net PNG so you can look at it without a client.
+
+### A block that gains blockstate properties breaks "world == blueprint" comparisons
+Both wall labs asserted `worldState.equals(blueprintState)` under a comment saying the composite
+wall had *zero* blockstate properties. After DEC-056/057 it carries `exterior` + `facing`, both
+derived from the BE / the placement click, so every placed cell "mismatched" the blueprint's
+default variant (Stage 2 run 2: 36/36 mismatches, 18/19). Blueprints hold block identity, not
+BE-derived render state — use `ATLCCompositeWall.matchesBlueprintState(world, blueprint)`, which
+excludes the render properties by name.
